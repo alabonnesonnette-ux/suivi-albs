@@ -2201,15 +2201,16 @@ function attVals(l){const s=l.attest||{},pr=prospects.find(p=>p.logementId===l.i
   const P={proprio:socP?pv.soc_nom:[pv.prop_nom,pv.ctr_p2_nom].filter(Boolean).join(" et "),qualite:socP?[pv.ctr_soc_forme,pv.ctr_soc_rcs].filter(Boolean).join(", "):"",proprio_adr:String((socP?pv.ctr_soc_siege:"")||pv.prop_adr||"").replace(/\n/g,", "),signe:"",effet:pv.ctr_debut||"",clause:pv.ctr_debut?"renonce":""};
   const C=c?{proprio:c.proprio,qualite:c.qualite,proprio_adr:c.proprio_adr,signe:c.signe,effet:c.effet,clause:c.clause||"aucune",log_adr:pick.adr||(c.logements||[])[0]||""}:{};
   const v={};for(const k of ["proprio","qualite","proprio_adr","signe","effet","clause"])v[k]=s[k]!==undefined?s[k]:(C[k]!==undefined&&C[k]!==""?C[k]:(P[k]||""));
+  if(!v.proprio){const L=String((((l.fiche||{}).proprio)||{}).valeur||"").split("\n").map(x=>x.trim()).filter(Boolean);let n=(L.find(x=>/^(nom|propri)/i.test(x))||L[0]||"").replace(/^(nom|propri[ée]taires?)\s*[:：-]\s*/i,"");n=n.split(/\s[·|–—-]\s|,|;|\s(?=\+?\d[\d .]{7,})|\S+@\S+|\b(?:t[ée]l|tel|mail|email|portable)\b/i)[0].trim();if(n&&!/\d{4}/.test(n)){v.proprio=n;v.fromFiche=true}}
   v.log_adr=s.log_adr!==undefined&&s.log_adr!==""?s.log_adr:(C.log_adr||fa||"");v.ctrId=c?c.id:"";v.ctr=c;v.auto=!!(c&&s.ctrId===undefined);v.cands=K.list;v.saved=!!s.maj;return v}
 const attFd=x=>x?String(x).slice(0,10).split("-").reverse().join("/"):"";
-function attWarn(v,y){if(!v.proprio)return "Propriétaire à indiquer";if(!v.effet)return "Date de prise d'effet du contrat à indiquer";if(v.effet>y+"-01-01")return "Le contrat a pris effet le "+attFd(v.effet)+", après le 1er janvier "+y+" : l'attestation ne couvre pas le 1er janvier "+y;return ""}
+function attWarn(v,y){if(!v.proprio)return "Propriétaire à indiquer";if(!v.effet)return "Date de prise d'effet du contrat à indiquer";return ""}
 function ctrZoneHtml(l,v){v=v||attVals(l);const CF=techFiles(l,"ctr"),cim=CF.filter(x=>!/pdf/.test(x.type||"")),cpd=CF.filter(x=>/pdf/.test(x.type||""));
   return `<div class="ctrz" style="margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface-2,rgba(168,147,49,.08))"><b>📄 Contrat de conciergerie</b>
       ${cim.length?`<div class="thumbs" style="margin-top:6px">${cim.map(x=>thumbHtml("ctr",x,true)).join("")}</div>${renRow("ctr",cim)}`:""}${cpd.length?`<div class="pdfs">${cpd.map(x=>pdfRowHtml("ctr",x,true)).join("")}</div>`:""}
       <div style="margin:6px 0 2px;font-size:15px">Début du contrat : <b>${v.effet?attFd(v.effet):"—"}</b></div>
       ${ctrBusy===l.id?`<div class="hint" id="ctrStep">Lecture du contrat…</div>`:`<div style="margin:8px 0 4px"><label class="btn">📎 ${CF.length?"Ajouter un autre contrat":"Ajouter le contrat (PDF ou photos)"}<input type="file" id="ctrUp" hidden multiple accept="application/pdf,image/*,.heic,.heif"></label></div>
-      <div class="hint">Le contrat est lu automatiquement : date de début, propriétaire, adresse. Plusieurs photos = les pages d'un même contrat.</div>`}</div>`}
+      ${CF.length?`<button class="btn ghost" type="button" id="ctrRe" style="margin-left:8px">🔄 Relire le contrat</button>`:""}<div class="hint">Le contrat est lu automatiquement : date de début, propriétaire, adresse. Plusieurs photos = les pages d'un même contrat.</div>`}</div>`}
 function attBoxHtml(l){const v=attVals(l),y=attYear,w=attWarn(v,y);
   if(attEdit===l.id){const opt=c=>`<option value="${esc(c.id)}" ${c.id===v.ctrId?"selected":""}>${esc(c.proprio+" · "+((c.logements||[])[0]||"")+(c.effet?" · "+attFd(c.effet):""))}</option>`;
     const sug=v.cands.map(o=>o.c),rest=CTRS().filter(c=>!sug.includes(c)).sort((a,b)=>a.proprio.localeCompare(b.proprio,"fr"));
@@ -2224,9 +2225,10 @@ function attBoxHtml(l){const v=attVals(l),y=attYear,w=attWarn(v,y);
   return `<div class="box" id="attBox"><div class="boxhead"><h3>🧾 Attestation (logement non occupé par le propriétaire)</h3><button class="lnk" type="button" id="attMod">Modifier</button></div>
     ${ctrZoneDone===l.id?"":ctrZoneHtml(l,v)}
     ${v.proprio?`<div class="note" style="white-space:pre-wrap"><b>${esc(v.proprio)}</b>${v.qualite?" · "+esc(v.qualite):""}\n${esc(v.log_adr||"Adresse du logement à indiquer")}\nContrat ${v.signe?"signé le "+attFd(v.signe)+", ":""}${v.effet?"en vigueur depuis le "+attFd(v.effet):"date de prise d'effet à indiquer"}</div>
-      ${v.auto?`<div class="hint">Trouvé automatiquement dans les contrats du Drive (${esc(v.ctr.fichier||"")}) : vérifiez puis « Modifier » pour confirmer ou corriger.</div>`:""}`:`<div class="hint">Aucun contrat trouvé pour ce logement : cliquez sur « Modifier » pour choisir le contrat ou remplir les informations.</div>`}
+      ${v.fromFiche?`<div class="hint">Nom repris de la rubrique « Propriétaire (contact) » : vérifiez avec « Modifier ».</div>`:""}
+      ${v.auto?`<div class="hint">Trouvé automatiquement dans les contrats du Drive (${esc(v.ctr.fichier||"")}) : vérifiez puis « Modifier » pour confirmer ou corriger.</div>`:""}`:(techFiles(l,"ctr").length?`<div class="hint">Le contrat est bien ajouté dans la rubrique Propriétaire, mais le nom du propriétaire n'a pas pu y être lu : cliquez sur « Relire le contrat » ou sur « Modifier » pour l'indiquer.</div>`:`<div class="hint">Aucun contrat trouvé pour ce logement : ajoutez-le dans la rubrique Propriétaire (« 📎 Ajouter le contrat ») ou cliquez sur « Modifier ».</div>`)}
     ${w?`<div class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc(w)}</div>`:""}
-    <div class="inline" style="margin-top:8px;align-items:center"><label for="attY" class="hint" style="margin:0">Année</label><select id="attY" class="fmois">${[y-2,y-1,y,y+1].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option ${x===attYear?"selected":""}>${x}</option>`).join("")}</select><button class="btn" type="button" id="attPdf" ${v.proprio?"":"disabled"}>⬇ Attestation (PDF)</button></div></div>`}
+    <div class="inline" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="attPdf" ${v.proprio?"":"disabled"}>⬇ Attestation (PDF)</button></div></div>`}
 function pnBind(l){if($("#pnMod"))$("#pnMod").onclick=()=>{pnEdit=l.id;renderLogSheet();const t=$("#pnTxt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
   if($("#pnNo"))$("#pnNo").onclick=()=>{pnEdit=null;renderLogSheet()};
   if($("#pnSave"))$("#pnSave").onclick=async()=>{const t=$("#pnTxt").value.trim();$("#pnSave").disabled=true;try{await db.doc("logements/"+l.id).update({propNote:t,propNoteMaj:nowIso(),propNotePar:who()});l.propNote=t;pnEdit=null;toast(t?"Note enregistrée":"Note retirée");renderLogSheet()}catch(e){$("#pnSave").disabled=false;toast(failMsg(e))}}}
@@ -2239,11 +2241,10 @@ function attBind(l){if(!$("#attBox"))return;
     const out=[];let bad=0;step("Envoi du contrat…");
     for(const f of files){try{if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){const r=await assets.upload(f,{type:"application/pdf"});out.push({a:r.id,type:"application/pdf",name:f.name.replace(/\.pdf$/i,"")||"Contrat",at:nowIso(),par:who()})}else out.push({a:await uploadOne(f),type:"image",name:f.name,desc:"Contrat",at:nowIso(),par:who()})}catch(err){bad++}}
     if(!out.length){ctrBusy=null;renderLogSheet();return toast("Le contrat n'a pas pu être envoyé, réessayez")}
-    let o={};try{step("Lecture du contrat…");o=ctrParse(await ctrText(files,step))}catch(err){console.warn("lecture contrat",err)}
-    const cur=l.attest||{},v=attVals(l),A={...Object.fromEntries(["proprio","qualite","proprio_adr","log_adr","signe","effet"].map(k=>[k,v[k]||""])),...cur};for(const k of ["proprio","qualite","proprio_adr","log_adr","signe","effet"])if(o[k])A[k]=o[k];
-    A.ctrId="";A.maj=nowIso();A.par=who();A.lu={at:nowIso(),trouve:Object.keys(o).filter(k=>o[k]&&k!=="clause")};
-    try{await db.doc("logements/"+l.id).update({techPhotos:{ctr:Object.fromEntries(out.map((f,i)=>["c"+Date.now().toString(36)+i,f]))},attest:A});l.attest=A}catch(err){ctrBusy=null;renderLogSheet();return toast(failMsg(err))}
-    ctrBusy=null;renderLogSheet();toast(o.effet?"Contrat ajouté : début le "+attFd(o.effet)+(o.proprio?" · "+o.proprio:"")+" (vérifiez avec « Modifier »)":"Contrat ajouté, mais la date de début n'a pas pu être lue : indiquez-la avec « Modifier »")};
+    await ctrApply(l,files,step,{techPhotos:{ctr:Object.fromEntries(out.map((f,i)=>["c"+Date.now().toString(36)+i,f]))}},"Contrat ajouté")};
+  if($("#ctrRe"))$("#ctrRe").onclick=async()=>{const CF=techFiles(l,"ctr");if(!CF.length)return;ctrBusy=l.id;renderLogSheet();const step=t=>{const z=$("#ctrStep");if(z)z.textContent=t};step("Récupération du contrat…");
+    let files=[];try{files=await Promise.all(CF.map(async x=>{const r=await fetch(blob(x.a));if(!r.ok)throw new Error("fetch");const b=await r.blob();const pdf=/pdf/.test(x.type||"")||/pdf/.test(b.type);return new File([b],(x.name||"contrat")+(pdf?".pdf":".jpg"),{type:pdf?"application/pdf":(b.type||"image/jpeg")})}))}catch(e){ctrBusy=null;renderLogSheet();return toast("Le contrat n'a pas pu être récupéré, vérifiez la connexion")}
+    await ctrApply(l,files,step,{},"Contrat relu")};
   if($("#attY"))$("#attY").onchange=e=>{attYear=+e.target.value;renderLogSheet()};
   if($("#attPdf"))$("#attPdf").onclick=()=>{const v=attVals(l);const w=attWarn(v,attYear);if(w)toast("⚠ "+w);attPdf([{l,v}],attYear)};
   if($("#attCancel"))$("#attCancel").onclick=()=>{attEdit=null;renderLogSheet()};
@@ -2261,7 +2262,7 @@ function ctrParse(raw){const t=String(raw||"").replace(/\s+/g," "),o={};const R=
   let e=R("commen[cç]ant [àa] courir.{0,60}?compter du\\s*"+CTR_D)||R("DUR[EÉ]E DU CONTRAT.{0,300}?compter du\\s*"+CTR_D);if(e)o.effet=ctrDate(e);
   const fa=[...t.matchAll(new RegExp("Fait [àa] [^,]{1,40}?,?\\s*[Ll]e\\s*"+CTR_D,"g"))].map(m=>ctrDate(m[1])).filter(Boolean);
   const es=[...t.matchAll(/Signature Date:\s*(\d{4}-\d\d-\d\d)/g)].map(m=>m[1]).sort();o.signe=es.length?es[es.length-1]:(fa[fa.length-1]||"");
-  let p=R("D.une part,?\\s*ET\\s*(.{3,400}?)\\s*Ci-apr[èe]s");if(p){p=p.replace(/^Ci-apr[èe]s d[ée]nomm[ée]e?s?\s*/i,"").replace(/soci[ée]t[ée] civile immobili[eè]re\s*(?:\(SCI\)\s*)?/i,"SCI ");
+  let p=R("D.une part,?\\s*ET\\s*(.{3,400}?)\\s*Ci-apr[èe]s");if(!p||p.length<3)p=R("D.une part,?\\s*ET\\s*Ci-apr[èe]s d[ée]nomm[ée]e?s?\\s*(.{3,160}?)\\s*[«\"“]\\s*(?:Le|La|Les)\\s+(?:propri|client)");if(p){p=p.replace(/^Ci-apr[èe]s d[ée]nomm[ée]e?s?\s*/i,"").replace(/soci[ée]t[ée] civile immobili[eè]re\s*(?:\(SCI\)\s*)?/i,"SCI ");
     const da=p.match(/demeurants?\s+(?:au|à|a)\s+([^.]{5,120})/i);if(da)o.proprio_adr=da[1].trim().replace(/[.,]$/,"");
     const soc=/soci[ée]t[ée]|^\s*(?:la\s+)?(?:sci|sarl|sas|eurl)\b/i.test(p);
     if(soc){const q=p.match(/((?:immatricul|dont|domicili|sous le|SIRET|n°|num[ée]ro).*)$/i);o.qualite=q?q[1].replace(/[.,\s]+$/,""):"";o.proprio=(q?p.slice(0,q.index):p).replace(/^(la|le)\s+/i,"").replace(/[,.\s]+$/,"").replace(/^soci[ée]t[ée]\s+/i,"");
@@ -2282,6 +2283,12 @@ async function ctrText(files,step){let txt="";const toOcr=[];
       for(const n of pages){const pg=await pdf.getPage(n),vp=pg.getViewport({scale:2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;const cx=c.getContext("2d");cx.fillStyle="#fff";cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:vp}).promise;toOcr.push(c)}}
     else{const im=await decodeImg(f),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,sc=Math.min(1,2400/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);if(im.close)im.close();toOcr.push(c)}}
   if(toOcr.length){step&&step("Lecture du contrat scanné ("+toOcr.length+" page"+(toOcr.length>1?"s":"")+")… cela peut prendre une minute");txt+=await ctrOcr(toOcr)}return txt}
+async function ctrApply(l,files,step,extra,label){let o={};try{step("Lecture du contrat…");o=ctrParse(await ctrText(files,step))}catch(err){console.warn("lecture contrat",err)}
+  const K=["proprio","qualite","proprio_adr","log_adr","signe","effet"],cur=l.attest||{},v=attVals(l),A={...Object.fromEntries(K.map(k=>[k,v[k]||""])),...cur};for(const k of K)if(o[k])A[k]=o[k];
+  A.ctrId="";A.maj=nowIso();A.par=who();A.lu={at:nowIso(),trouve:Object.keys(o).filter(k=>o[k]&&k!=="clause")};
+  try{await db.doc("logements/"+l.id).update({...extra,attest:A});l.attest=A}catch(err){ctrBusy=null;renderLogSheet();return toast(failMsg(err))}
+  ctrBusy=null;renderLogSheet();const miss=[!A.proprio&&"le propriétaire",!A.effet&&"la date de début"].filter(Boolean);
+  toast(label+(o.effet?" : début le "+attFd(o.effet):"")+(o.proprio?" · "+o.proprio:"")+(miss.length?" · à compléter avec « Modifier » : "+miss.join(" et "):" (vérifiez avec « Modifier »)"))}
 /* PDF : une attestation pour un ou plusieurs logements du même propriétaire */
 async function attPdf(items,year){const SO=SOC();if(!items.length)return;items=items.map(i=>({...i,v:{...i.v,log_adr:String(i.v.log_adr||"").replace(/m²/g,"m2").replace(/²/g,"2")}}));toast("Préparation de l'attestation…");try{await loadJsPdf()}catch(e){return toast("Le PDF n'a pas pu se préparer : vérifiez la connexion")}
   const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});const W=210,H=297,M=22,CW=W-2*M,GOLD=[168,147,49],DARK=[42,38,20],MUT=[110,102,74];let y=22;
@@ -2328,7 +2335,7 @@ function attOpen(){document.getElementById("attChooser")?.remove();const o=docum
     const gs=[...G.values()].sort((a,b)=>a.nom.localeCompare(b.nom,"fr"));
     o.innerHTML=`<div class="chooser-in"><div class="boxhead"><h3>🧾 Attestations taxe d'habitation</h3><button class="btn ghost" type="button" id="attX">Fermer</button></div>
       <div class="hint">Une attestation par propriétaire, qui reprend tous ses logements. Pour un seul logement : ouvrez la fiche du logement.</div>
-      <div class="inline" style="margin:10px 0;align-items:center"><label for="attY2" class="hint" style="margin:0">Taxe d'habitation</label><select id="attY2" class="fmois">${[y-2,y-1,y,y+1].map(x=>`<option ${x===attYear?"selected":""}>${x}</option>`).join("")}</select>
+      <div class="inline" style="margin:10px 0;align-items:center">
         <label class="btn" style="margin-left:auto">${CTRS().length?"Réimporter les contrats":"Importer les contrats du Drive"}<input type="file" id="attImp" accept=".json,application/json" hidden></label></div>
       <div class="hint">${CTRS().length?CTRS().length+" contrats importés"+(ctrsCfg.maj?" le "+fmtAt(ctrsCfg.maj):""):"Contrats du Drive pas encore importés : choisissez le fichier « contrats-proprietaires.json »."}</div>
       ${gs.map((g,i)=>{const ws=g.items.map(it=>attWarn(it.v,y)).filter(Boolean);return `<div class="box" style="margin-top:10px"><div class="boxhead"><b>${esc(g.nom)}</b><button class="btn" type="button" data-attg="${i}">⬇ PDF</button></div>
@@ -2336,7 +2343,7 @@ function attOpen(){document.getElementById("attChooser")?.remove();const o=docum
         ${ws.length?`<div class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc([...new Set(ws)].join(" · "))}</div>`:""}</div>`}).join("")||`<div class="empty">Aucun propriétaire identifié pour l'instant.</div>`}
       ${sans.length?`<details class="pers" style="margin-top:12px"><summary>${sans.length} logement${sans.length>1?"s":""} sans propriétaire identifié</summary>${sans.sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(l=>`<div class="hint">• <button class="lnk" type="button" data-attlog="${esc(l.nom)}">${esc(l.nom)}</button></div>`).join("")}<div class="hint">Ouvrez le logement → onglet Fiche → « Attestation taxe d'habitation » → Modifier.</div></details>`:""}
       ${libres.length?`<details class="pers" style="margin-top:8px"><summary>${libres.length} contrat${libres.length>1?"s":""} du Drive rattaché${libres.length>1?"s":""} à aucun logement</summary>${libres.map(c=>`<div class="hint">• ${esc(c.proprio)} · ${esc((c.logements||[]).join(" / "))}${c.effet?" · "+attFd(c.effet):""}</div>`).join("")}<div class="hint">Anciens clients ou noms de logement différents : vous pouvez les choisir dans la fiche du logement.</div></details>`:""}</div>`;
-    o.querySelector("#attX").onclick=close;o.querySelector("#attY2").onchange=e=>{attYear=+e.target.value;draw()};
+    o.querySelector("#attX").onclick=close;
     o.querySelectorAll("[data-attg]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.attg];const ws=g.items.map(it=>attWarn(it.v,y)).filter(Boolean);if(ws.length)toast("⚠ "+ws[0]);attPdf(g.items,y)});
     o.querySelectorAll("[data-attlog]").forEach(b=>b.onclick=()=>{close();openLogSheet(b.dataset.attlog);lsTab="fiche";renderLogSheet()});
     o.querySelector("#attImp").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const d=JSON.parse(await f.text());if(d.type!=="albs-contrats-proprietaires"||!Array.isArray(d.contrats))return toast("Ce fichier n'est pas le fichier des contrats");
