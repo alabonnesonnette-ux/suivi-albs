@@ -188,6 +188,11 @@ textarea{min-height:76px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 .empty{border:1px dashed var(--line);border-radius:var(--r);padding:22px 16px;color:var(--muted);text-align:center;font-size:14px}
+.botfab{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--surface);box-shadow:0 4px 14px rgb(0 0 0/.18);font-size:26px;z-index:50}
+.botin{display:flex;flex-direction:column;height:85vh}.botlog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px 0 10px}
+.botm{max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.45;font-size:15px;white-space:normal}.botm.me{align-self:flex-end;background:var(--brand);color:var(--brand-ink);border-bottom-right-radius:4px}
+.botm.bot{align-self:flex-start;background:var(--surface-2,rgba(168,147,49,.1));border-bottom-left-radius:4px}.botr{margin-top:8px}.botl{font-weight:600;font-size:13px;opacity:.85}.botv{white-space:pre-wrap;margin-top:2px}
+.botchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.botf{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding-top:10px}.botf input{flex:1;min-width:0}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--brand);color:var(--brand-ink);border:0;border-radius:999px;padding:14px 20px;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgb(0 0 0/.22);z-index:6}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
 .btn.pri{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
@@ -460,7 +465,7 @@ details.pers .list{margin-top:10px}
   <main id="main"><div class="empty">Chargement des dossiers partagés…</div></main>
 </div>
 <datalist id="logList"></datalist>
-<button class="fab" id="fab" type="button">+ Signaler un souci</button>
+<button class="fab" id="fab" type="button">+ Signaler un souci</button><button class="botfab" id="botFab" type="button" aria-label="Poser une question sur un logement" hidden>💬</button>
 <div class="sheet" id="sheet" hidden></div>
 <div class="toast" id="toast" hidden></div>
 <div id="auth"><div class="authbox"><div class="authlogo img"><img src="logo-albs.png" alt="À La Bonne Sonnette, conciergerie"></div><p class="hint">Chargement…</p></div></div>
@@ -804,6 +809,7 @@ function render(){
   const nav=$("#tabs");
   nav.innerHTML=T.map(([k,l])=>`<button role="tab" type="button" data-view="${k}" aria-selected="${k===view}">${ico(k)}<span>${l}</span></button>`).join("");
   $("#modeLbl").textContent=mode==="menage"?(me.role==="menage"?moi:"Aperçu · "+moi):(me.prenom||"Mon compte");$("#modeBtn").classList.toggle("men",mode==="menage");
+  if($("#botFab"))$("#botFab").hidden=mode!=="equipe";
   $("#fab").textContent=mode==="menage"?"+ Commencer un ménage":view==="fac"?"+ Ajouter à facturer":view==="pros"?"+ Nouveau prospect":"+ Signaler un souci";
   $("#logList").innerHTML=logements.map(l=>`<option value="${esc(l.nom)}">${esc(l.lieu||"")}</option>`).join("");
   const m=$("#main");
@@ -2591,6 +2597,71 @@ function prosTouch(){prosDirty=true;prosCur.majLe=nowIso();clearTimeout(prosT);p
 async function prosFlush(){clearTimeout(prosT);if(!prosCur||!prosDirty)return;if(prosSaving){prosT=setTimeout(prosFlush,400);return}
   prosSaving=true;prosDirty=false;const id=prosCur.id,{id:_,...data}=prosCur;
   try{await db.doc("prospects/"+id).set(JSON.parse(JSON.stringify(data)));prestSync(prosCur)}catch(e){prosDirty=true;toast(failMsg(e))}prosSaving=false}
+/* ---------- assistant « Demander » : réponses tirées des fiches infos (sans IA, rien ne sort de l'appli) ---------- */
+const BOT_TOP=[
+ ["boite",["code","codes","boite","cle","cles","cadenas","nuki","serrure","digicode","keybox"],"🔑"],
+ ["wifi",["wifi","wi fi","internet","box","freebox","livebox","reseau","mot de passe","mdp","connexion"],"📶"],
+ ["tv",["tele","tv","television","telecommande","netflix","chaine","chaines","canal","prime"],"📺"],
+ ["parking",["parking","garer","stationnement","stationner","voiture","place","garage"],"🚗"],
+ ["poubelles",["poubelle","poubelles","dechet","dechets","tri","ordure","ordures","container","conteneur","collecte"],"🗑"],
+ ["linge",["linge","drap","draps","lit","lits","couchage","couchages","serviette","serviettes","couette","oreiller","parure","canape"],"🛏"],
+ ["acces",["acces","entree","entrer","interphone","sonnette","sonner","etage","ascenseur","escalier","porte","arriver","rentrer"],"🚪"],
+ ["equip",["equipement","equipements","cuisine","four","lave","machine","cafe","cafetiere","chauffage","radiateur","radiateurs","clim","climatisation","ballon","eau chaude","plaque","frigo","micro","seche","fer","aspirateur"],"🧰"],
+ ["horaires",["heure","heures","horaire","horaires","arrivee","depart","check","checkin","checkout","partir","tot","tard"],"🕓"],
+ ["consignes",["menage","consigne","consignes","femme de menage"],"🧹"],
+ ["depannage",["panne","coupure","fuite","probleme","depannage","marche pas","fonctionne pas","disjoncteur","eau chaude","urgence"],"🛠"],
+ ["proprio",["proprietaire","proprio","whatsapp"],"👤"],
+ ["contacts",["contact","contacts","technicien","telephone","numero","appeler"],"📞"],
+ ["adresse",["adresse","ou se trouve","situe","gps","rue"],"📍"],
+ ["logement",["surface","capacite","combien de personnes","chambre","chambres","m2","personnes"],"🏠"],
+ ["batiment",["etage","ascenseur","batiment","annee"],"🏢"],
+ ["quartier",["commerce","commerces","bus","tram","restaurant","boulangerie","supermarche","autour","visiter"],"🗺"]];
+const BOT_STOP=new Set("le la les l de du des d un une et ou a au aux en pour par sur dans quel quelle quels quelles est c ce cet cette ca comment qui que quoi qu il elle on y me moi je tu vous nous fonctionne fonctionnement marche donne donner dis dire savoir sais connait logement appart appartement chez code pas".split(" "));
+let botCtx=null,botLog=[];
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+const botN=s=>" "+normA(s).replace(/[^a-z0-9]+/g," ").trim()+" ";
+function botFindLog(q){const Q=botN(q),qw=Q.trim().split(" ");const act=logements.filter(l=>l.id&&!l.ancien);let best=[],bs=0;
+  for(const l of act){const N=botN(l.nom).trim(),nw=N.split(" ").filter(w=>w.length>=3&&!BOT_STOP.has(w));let sc=0;
+    if(N&&Q.includes(" "+N+" "))sc=100+N.length;
+    else{let hit=0;for(const w of nw){if(Q.includes(" "+w+" "))hit+=2;else if(w.length>=4&&qw.some(x=>x.length>=4&&lev(x,w)<=(w.length>=7?2:1)))hit+=1.5}sc=nw.length?hit*10/nw.length+hit:0}
+    const st=attStreet(String(((l.fiche||{}).adresse||{}).valeur||"").split("\n")[0]);if(st&&st.words.length&&st.words.every(w=>Q.includes(" "+w+" ")))sc+=15;
+    if(sc>bs){bs=sc;best=[l]}else if(sc&&sc===bs)best.push(l)}
+  return bs>=8?best:[]}
+function botTopics(q){const Q=botN(q);return BOT_TOP.filter(([,kw])=>kw.some(k=>Q.includes(" "+k+" ")||(k.length>=6&&Q.includes(" "+k))))}
+function botRubs(l){const F=l.fiche||{},out=[];for(const [k,r] of Object.entries(F)){if(!r||r.supprime||!String(r.valeur||"").trim())continue;const t=FICHE_TPL.find(x=>x[0]===k);out.push({k,label:r.label||(t?t[1]:k),v:String(r.valeur)})}
+  const ent=String((l.entree||{}).texte||"").trim();if(ent)out.push({k:"_entree",label:"Onglet Entrée (envoyé aux voyageurs)",v:ent});return out}
+function botAnswer(q){const qn=botN(q);let L=botFindLog(q);const T=botTopics(q);
+  if(L.length>1){return {html:`Plusieurs logements correspondent, lequel ?`,chips:L.slice(0,8).map(l=>({t:l.nom,q:l.nom+" "+q}))}}
+  let l=L[0]||null;if(!l&&!T.length&&qn.trim().split(" ").length<=3&&!/code|wifi/.test(qn))return {html:`Bonjour ! Donnez-moi le nom du logement et ce que vous cherchez, par exemple « Le Riedi, code » ou « wifi Tanneurs ».`};
+  if(!l&&botCtx)l=logements.find(x=>x.id===botCtx);
+  if(!l)return {html:`Pour quel logement ? Écrivez son nom, par exemple « ${esc((logements.find(x=>x.id&&!x.ancien)||{nom:"Le Riedi"}).nom)}, code de la boîte ».`,chips:[]};
+  botCtx=l.id;const R=botRubs(l);const head=`<b>${esc(l.nom)}</b>`;
+  if(!R.length)return {html:head+` : la fiche info est encore vide.`,open:l};
+  let picks=[];
+  for(const [k,,ico] of T){if(k==="boite"){const r=R.find(x=>x.k==="boite");if(r)picks.push({...r,ico});else{const c=entKeys((l.entree||{}).texte||"").code;if(c)picks.push({k:"boite",label:"Code (onglet Entrée)",v:c,ico})}const a=R.find(x=>x.k==="acces");if(a&&!picks.some(p=>p.k==="acces")&&!R.find(x=>x.k==="boite")){const ls=a.v.split("\n").filter(x=>/code|nuki|serrure|bo[iî]te/i.test(x));if(ls.length)picks.push({...a,v:ls.join("\n"),ico:"🚪"})}continue}
+    const r=R.find(x=>x.k===k);if(!r||picks.some(p=>p.k===k))continue;
+    if(["equip","depannage","quartier","consignes","linge","acces"].includes(k)){const kw=BOT_TOP.find(t=>t[0]===k)[1].filter(w=>qn.includes(" "+w+" ")&&!["equipement","equipements","probleme","depannage","consigne","consignes","linge","acces","entree"].includes(w));
+      if(kw.length){const ls=r.v.split("\n").filter(x=>kw.some(w=>botN(x).includes(" "+w+" ")||botN(x).includes(" "+w)));if(ls.length){picks.push({...r,v:ls.join("\n"),ico});continue}}}
+    picks.push({...r,ico})}
+  /* recherche dans le texte de toutes les rubriques (ex. « eau chaude » rangée dans Équipements) */
+  const kws=qn.trim().split(" ").filter(w=>w.length>=3&&!BOT_STOP.has(w)&&!botN(l.nom).includes(" "+w+" "));
+  const T2=T.flatMap(t=>t[1]).filter(k=>qn.includes(" "+k+" ")),terms=[...new Set([...T2,...kws])];
+  if(terms.length){const lines=[];for(const r of R){if(picks.some(p=>p.k===r.k))continue;for(const ln of r.v.split("\n")){const n=botN(ln);if(terms.some(t=>n.includes(" "+t+" ")||(t.length>=5&&n.includes(" "+t))))lines.push({r,ln})}}
+    if(lines.length)picks.push({k:"_lines",label:"Trouvé aussi dans la fiche",ico:"🔎",v:lines.slice(0,6).map(x=>"• "+x.ln.trim()+"  ("+x.r.label+")").join("\n")})}
+  if(picks.length)return {html:head+picks.map(p=>`<div class="botr"><div class="botl">${p.ico||"•"} ${esc(p.label)}</div><div class="botv">${linkify(esc(p.v))}</div></div>`).join(""),open:l};
+  return {html:head+(T.length?` : rien trouvé sur ce sujet dans la fiche. Voici ce qu'elle contient :`:` : que voulez-vous savoir ?`),chips:R.filter(r=>r.k!=="_entree").slice(0,14).map(r=>({t:r.label.replace(/\s*\(.*\)$/,""),q:l.nom+" "+r.label.replace(/\s*\(.*\)$/,"")})),open:l}}
+const linkify=h=>h.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+function botOpen(){document.getElementById("botSheet")?.remove();const o=document.createElement("div");o.id="botSheet";o.className="chooser";document.body.appendChild(o);const close=()=>o.remove();o.onclick=e=>{if(e.target===o)close()};
+  const draw=()=>{o.innerHTML=`<div class="chooser-in botin"><div class="boxhead"><h3>💬 Demander</h3><button class="btn ghost" type="button" id="botX">Fermer</button></div>
+    <div class="botlog" id="botLog">${botLog.length?"":`<div class="botm bot">Posez une question sur un logement, par exemple :<br>« <i>Le Riedi, code de la boîte à clés</i> », « <i>wifi Tanneurs</i> », « <i>comment marche la télé au Petit Riedi ?</i> »<br><span class="hint">Les réponses viennent des fiches infos des logements.</span></div>`}
+      ${botLog.map(m=>m.me?`<div class="botm me">${esc(m.t)}</div>`:`<div class="botm bot">${m.html}${m.chips&&m.chips.length?`<div class="botchips">${m.chips.map((c,i)=>`<button type="button" class="chip" data-botq="${esc(c.q)}">${esc(c.t)}</button>`).join("")}</div>`:""}${m.open?`<div style="margin-top:6px"><button class="lnk" type="button" data-botopen="${esc(m.open.nom)}">Ouvrir la fiche de ${esc(m.open.nom)} →</button></div>`:""}</div>`).join("")}</div>
+    <form id="botF" class="botf" autocomplete="off"><input id="botQ" type="text" placeholder="Votre question…" aria-label="Votre question" enterkeyhint="send">${SR?`<button type="button" class="mic mini" data-mic="botQ" aria-label="Dicter">🎤</button>`:""}<button class="btn pri" type="submit">Envoyer</button></form></div>`;
+    const lg=o.querySelector("#botLog");lg.scrollTop=lg.scrollHeight;o.querySelector("#botX").onclick=close;
+    const ask=q=>{q=String(q||"").trim();if(!q)return;botLog.push({me:1,t:q});try{botLog.push(botAnswer(q))}catch(e){console.warn(e);botLog.push({html:"Je n'ai pas réussi à chercher, reformulez la question."})}if(botLog.length>60)botLog=botLog.slice(-60);draw();setTimeout(()=>o.querySelector("#botQ")?.focus(),50)};
+    o.querySelector("#botF").onsubmit=e=>{e.preventDefault();ask(o.querySelector("#botQ").value)};
+    o.querySelectorAll("[data-botq]").forEach(b=>b.onclick=()=>ask(b.dataset.botq));
+    o.querySelectorAll("[data-botopen]").forEach(b=>b.onclick=()=>{close();openLogSheet(b.dataset.botopen);lsTab="fiche";renderLogSheet()})};
+  draw();setTimeout(()=>o.querySelector("#botQ")?.focus(),80)}
 /* ---- import de fiches (fichier « fiches ») : retrouver le logement par id, nom, autre nom ou adresse ---- */
 function impFind(key,F){const byId=logements.find(l=>l.id===key);if(byId)return byId;const act=logements.filter(l=>l.id&&!l.ancien),names=[F._nom,...(F._noms||[])].filter(Boolean).map(normA);
   let L=act.find(l=>names.includes(normA(l.nom)));if(L)return L;
@@ -3154,6 +3225,7 @@ document.addEventListener("click",e=>{
   else if(t.dataset.edlog)openLogForm(t.dataset.edlog);
   else if(t.dataset.log)openLogSheet(t.dataset.log);
 });
+$("#botFab").onclick=botOpen;
 $("#fab").onclick=()=>mode==="menage"?openStart():view==="fac"?openFacForm():view==="pros"?newProspect():openForm(null,view==="lit"?"litige":"suivi");
 $("#modeBtn").onclick=openAccount;
 $("#lb").onclick=()=>{$("#lb").hidden=true;$("#lbImg").removeAttribute("src")};
