@@ -2228,6 +2228,7 @@ function attBoxHtml(l){const v=attVals(l),y=attYear,w=attWarn(v,y);
       ${v.fromFiche?`<div class="hint">Nom repris de la rubrique « Propriétaire (contact) » : vérifiez avec « Modifier ».</div>`:""}
       ${v.auto?`<div class="hint">Trouvé automatiquement dans les contrats du Drive (${esc(v.ctr.fichier||"")}) : vérifiez puis « Modifier » pour confirmer ou corriger.</div>`:""}`:(techFiles(l,"ctr").length?`<div class="hint">Le contrat est bien ajouté dans la rubrique Propriétaire, mais le nom du propriétaire n'a pas pu y être lu : cliquez sur « Relire le contrat » ou sur « Modifier » pour l'indiquer.</div>`:`<div class="hint">Aucun contrat trouvé pour ce logement : ajoutez-le dans la rubrique Propriétaire (« 📎 Ajouter le contrat ») ou cliquez sur « Modifier ».</div>`)}
     ${w?`<div class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc(w)}</div>`:""}
+    ${signCfg.img?"":`<div class="hint" style="color:var(--warn)">✍️ Votre signature n'est pas encore ajoutée : <button class="lnk" type="button" id="attSignGo">Mon compte → Nos informations → Signature</button>. En attendant, l'attestation sort avec le cachet seul.</div>`}
     <div class="inline" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="attPdf" ${v.proprio?"":"disabled"}>⬇ Attestation (PDF)</button></div></div>`}
 function pnBind(l){if($("#pnMod"))$("#pnMod").onclick=()=>{pnEdit=l.id;renderLogSheet();const t=$("#pnTxt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
   if($("#pnNo"))$("#pnNo").onclick=()=>{pnEdit=null;renderLogSheet()};
@@ -2246,6 +2247,7 @@ function attBind(l){if(!$("#attBox"))return;
     let files=[];try{files=await Promise.all(CF.map(async x=>{const r=await fetch(blob(x.a));if(!r.ok)throw new Error("fetch");const b=await r.blob();const pdf=/pdf/.test(x.type||"")||/pdf/.test(b.type);return new File([b],(x.name||"contrat")+(pdf?".pdf":".jpg"),{type:pdf?"application/pdf":(b.type||"image/jpeg")})}))}catch(e){ctrBusy=null;renderLogSheet();return toast("Le contrat n'a pas pu être récupéré, vérifiez la connexion")}
     await ctrApply(l,files,step,{},"Contrat relu")};
   if($("#attY"))$("#attY").onchange=e=>{attYear=+e.target.value;renderLogSheet()};
+  if($("#attSignGo"))$("#attSignGo").onclick=()=>{openAccount();setTimeout(()=>{const z=$("#signIn");z&&z.closest(".rub").scrollIntoView({block:"center"})},300)};
   if($("#attPdf"))$("#attPdf").onclick=()=>{const v=attVals(l);const w=attWarn(v,attYear);if(w)toast("⚠ "+w);attPdf([{l,v}],attYear)};
   if($("#attCancel"))$("#attCancel").onclick=()=>{attEdit=null;renderLogSheet()};
   if($("#att_ctr"))$("#att_ctr").onchange=e=>{const c=CTRS().find(x=>x.id===e.target.value);if(!c)return;const o=(attVals(l).cands.find(x=>x.c===c)||{}).adr||(c.logements||[])[0]||"";
