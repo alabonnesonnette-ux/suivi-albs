@@ -463,6 +463,35 @@ details.pers .list{margin-top:10px}
 .okko .kob[aria-pressed="true"]{background:var(--crit);border-color:var(--crit);color:#fff}
 .okko .nab[aria-pressed="true"]{background:var(--sunk);border-color:var(--muted);color:var(--ink)}
 .okko .okb{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)} .okko .kob{color:var(--crit);border-color:var(--crit);background:var(--crit-bg)}
+.dgville{display:flex;flex-direction:column;margin-top:14px}
+.dgvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px}
+.dgvh>span:first-child{font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:.01em}
+.dgvh .hint{color:inherit;opacity:.85}
+.dgvh .tko{color:#ffb4a8}
+.dgtype{display:flex;align-items:center;gap:10px;margin:14px 2px 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
+.dgtype i{flex:1;height:1px;background:var(--line)}
+.dgtyp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 10px}
+.dgtools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block:6px 2px}
+.dgrp{border-top:1px solid var(--line);padding-block:4px}
+.dgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px}
+.dgrp>summary::-webkit-details-marker{display:none}
+.dgrp>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+.dgrp[open]>summary::before{transform:rotate(90deg)}
+.dgn{flex:1;min-width:0;font-family:var(--f-display);font-weight:700;font-size:19px;color:var(--ink)}
+.dgc{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.dgb{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sunk);color:var(--ink)}
+.dgb.c{background:var(--crit-bg);color:var(--crit)} .dgb.w{background:var(--warn-bg);color:var(--warn)} .dgb.o{background:var(--mnt-bg);color:var(--mnt)}
+.dgrp .list{padding-bottom:10px}
+.dgrp .card .lgname{visibility:hidden;height:0}
+.dgrp .card .cardtop:not(:has(.catb)){display:none}
+.cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cardtop .lgname{min-width:0}
+.catb{flex:none;font-size:12.5px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.catb.mnt{background:var(--mnt);color:var(--surface)}
+.catb.men{background:var(--men);color:var(--surface)}
+.card.cat-mnt{border-left:6px solid var(--mnt)}
+.card.cat-men{border-left:6px solid var(--men)}
+.dgtype+.dgrp{border-top:0}
 .tko{color:var(--crit);font-weight:700}
 .tok{color:var(--ok);font-weight:700}
 .aitem.oui{background:linear-gradient(90deg,var(--ok-bg),transparent 70%);margin-inline:-14px;padding-inline:14px}
@@ -596,6 +625,7 @@ const ICO={
 const ico=k=>ICO[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`:"";
 const TABS={equipe:[["prio","Priorités"],["dos","Dossiers"],["log","Logements"],["audit","Audit"],["lit","Litiges"],["fac","Facturation"],["pros","Prospects"]],menage:[["mm","Mes ménages"],["mlog","Logements"]]};
 const FICHE_TPL=[["adresse","Adresse",true],["batiment","Bâtiment (étages, année de construction)",true],["boite","Code boîte à clés",true],["acces","Accès / entrée",true],["wifi","Wi-Fi (nom et mot de passe)",true],["tv","Télévision (fonctionnement)",true],["parking","Parking",true],["poubelles","Poubelles / tri",true],["linge","Linge et lits",true],["packs","Options et packs",true],["consignes","Consignes ménage",true],["equip","Équipements",true],["proprio","Propriétaire (contact)",false],["cles","Clés (remise)",false],["airbnb","Codes Airbnb et plateformes",false],["mairie","Mairie et taxe de séjour (extranet)",false],["annonce","Pour l'annonce (Marion)",false]];
+let dosTri=(()=>{try{return localStorage.getItem("albs-dtri")||"log"}catch(e){return "log"}})(), dosFold=new Set();
 let auditCfg={}, auditForm=false, audits=[], auditOpen=null, grEdit=false, audUp={};
 const GR0=[
  ["Entrée et accès",["Boîte à clés / serrure connectée fonctionne","Porte d'entrée, poignée et serrure","Éclairage de l'entrée","Détecteur de fumée présent et fonctionnel"]],
@@ -744,14 +774,17 @@ function sortKey(d){const u0=urgency(d),u={l:typeof u0.l==="number"?u0.l:0};cons
 function byUrgency(a,b){const ka=sortKey(a),kb=sortKey(b);for(let i=0;i<3;i++){if(ka[i]!==kb[i])return ka[i]-kb[i]}return 0}
 
 /* ---------- render ---------- */
+/* Catégorie bien visible : bandeau de couleur à gauche et étiquette 🔧 Maintenance / 🧽 Ménage */
+const catK=d=>d.categorie==="Maintenance"?"mnt":d.categorie==="Ménage"?"men":"";
+const catBadge=d=>{const k=catK(d);return k?`<span class="catb ${k}">${k==="mnt"?"🔧 Maintenance":"🧽 Ménage"}</span>`:""};
 function card(d){
   const u=urgency(d), s=stepsOf(d), ns=nextStep(d), ot=openTasks(d);
   const L=d.type==="litige",mt=L?(d.montantDemande??d.montant):d.montant;
   const meta=[d.dateIncident?("le "+fmt(d.dateIncident)):null, L?d.voyageur:d.intervenant, mt!=null?(L?"demandé ":"")+eur(mt):null].filter(Boolean).map(esc).join(" · ");
   const bars=L?litSteps(d).map(x=>x[2]):s.map(([k])=>!!d.etapes?.[k]?.done);
-  return `<button class="card" type="button" data-open="${esc(d.id)}">
-    <div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>
-    <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie?` · <span style="${d.categorie==="Maintenance"?"color:var(--mnt)":d.categorie==="Ménage"?"color:var(--men)":""}">${esc(d.categorie)}</span>`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
+  return `<button class="card ${catK(d)?"cat-"+catK(d):""}" type="button" data-open="${esc(d.id)}">
+    <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>${catBadge(d)}</div>
+    <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${(()=>{const a=attenteOf(d);return a?`<div class="attline att-${a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>`:""})()}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
@@ -847,6 +880,12 @@ const logSort=a=>[...a].sort((x,y)=>((x.ordre??1e9)-(y.ordre??1e9))||x.nom.local
 let logOrg=false,colPick=null,logMasq={};
 async function logMove(arr,id,dir){const L=logSort(arr).filter(x=>x.id),i=L.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];
   try{for(let k=0;k<L.length;k++){const o=(k+1)*10;if(L[k].ordre!==o){L[k].ordre=o;await db.doc("logements/"+L[k].id).update({ordre:o})}}render()}catch(e){toast(failMsg(e))}}
+/* Taille d'un logement : choisie sur le logement, sinon reprise du dossier prospect, sinon devinée dans son nom */
+const LOG_TYPES=["Studio","T1","T2","T3","T4 et +","Maison"];
+const LOG_TYPES_ORD=t=>{const i=LOG_TYPES.indexOf(t);return i<0?99:i};
+function logType(l){if(l.typeLog)return l.typeLog;const p=prospectOf(l),v=p?pV(p):{};if(v.log_type&&LOG_TYPES.includes(v.log_type))return v.log_type;
+  const n=String(l.nom||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(/studio/.test(n))return "Studio";if(/maison/.test(n))return "Maison";
+  const m=n.match(/\b[tf] ?(\d)\b/);if(m)return +m[1]>=4?"T4 et +":"T"+m[1];return ""}
 function groupLog(L){const lieux=[];for(const x of [...LIEUX,...L.map(l=>l.lieu)])if(x&&!lieux.some(y=>lieuKey(y)===lieuKey(x)))lieux.push(x);const g=lieux.map(li=>[li,L.filter(l=>l.lieu&&lieuKey(l.lieu)===lieuKey(li))]).filter(([,a])=>a.length);const sans=L.filter(l=>!l.lieu);if(sans.length)g.push(["Sans localisation",sans]);return g}
 async function saveCfg(patchObj,msg){try{await db.doc("config/menage").set({protocole:cfgM.protocole||[],equipe:cfgM.equipe||[],...patchObj,at:nowIso()});toast(msg)}catch(e){toast(failMsg(e))}}
 async function exportCsv(rows){
@@ -937,16 +976,37 @@ function render(){
     const avantSec=list;list=list.filter(inSec);const avantAtt=list;list=list.filter(inAtt);
     if(fQ){const q=norm(fQ);list=list.filter(d=>norm([d.titre,d.logement,d.categorie].join(" ")).includes(q))}
     list.sort(fType!=="ouverts"?(a,b)=>(Date.parse(b.updatedAt||0)||0)-(Date.parse(a.updatedAt||0)||0):byUrgency);
+    /* Ouverts : classés par logement (ordre alphabétique), urgences en haut de chaque logement */
+    const parLog=fType==="ouverts"&&dosTri==="log";
+    /* Classement par ville (ordre de l'onglet Logements), puis par taille de logement, puis par nom */
+    const grpHtml=()=>{const G=new Map();for(const d of list){const k=(d.logement||"").trim()||"Logement non précisé";if(!G.has(k))G.set(k,[]);G.get(k).push(d)}
+      const ent=[...G.keys()].map(k=>{const l=logByName(k);return {k,l,lieu:l&&l.lieu?l.lieu:null,typ:l?logType(l):""}});
+      const villes=groupLog(ent.filter(e=>e.l).map(e=>({...e,lieu:e.lieu})));const sansLog=ent.filter(e=>!e.l);if(sansLog.length)villes.push(["Logement non retrouvé",sansLog]);
+      const box=e=>{const a=G.get(e.k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
+        return `<details class="dgrp" data-dg="${esc(e.k)}" ${dosFold.has(e.k)?"":"open"}><summary><span class="dgn">${esc(e.k)}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
+          ${e.l&&!e.typ&&me.role==="equipe"?`<div class="dgtyp"><span class="hint">Taille du logement :</span>${LOG_TYPES.map(t=>`<button type="button" class="chip" data-settyp="${esc(e.l.id)}|${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
+          <div class="list">${a.map(card).join("")}</div></details>`};
+      const nL=ent.length;
+      return `<div class="dgtools"><span class="hint">${nL} logement${nL>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${ent.every(e=>dosFold.has(e.k))?"Tout déplier":"Tout replier"}</button></div>
+        ${villes.map(([v,arr])=>{const nb=arr.reduce((t,e)=>t+G.get(e.k).length,0),nu=arr.reduce((t,e)=>t+G.get(e.k).filter(d=>urgency(d).l===3).length,0);
+          const T=new Map();for(const e of arr.slice().sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||x.k.localeCompare(y.k,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e)}
+          return `<div class="dgville"><div class="dgvh"><span>${esc(v)}</span><span class="hint">${arr.length} logement${arr.length>1?"s":""} · ${nb} dossier${nb>1?"s":""}${nu?` · <b class="tko">${nu} urgent${nu>1?"s":""}</b>`:""}</span></div>
+            ${[...T].map(([t,es])=>`<div class="dgtype"><span>${esc(t)}</span><i></i></div>${es.map(box).join("")}`).join("")}</div>`}).join("")}`};
     m.innerHTML=`<div class="filters">
       <div class="seg ${FT.length===3?"st3":""}">${FT.map(([k,l])=>`<button type="button" data-ft="${k}" aria-pressed="${fType===k}"><i class="sd"></i>${l} · ${dossiers.filter(d=>inTab(d)&&inF(d,k)).length}</button>`).join("")}</div>
       <input type="search" id="fQ" placeholder="Chercher un logement, un problème…" value="${esc(fQ)}">
       ${secChips(avantSec)}
       ${fType==="clos"?"":attChips(avantAtt)}
       ${fLog?`<div class="chips"><button class="chip" type="button" aria-pressed="true" id="clearLog">${esc(fLog)} ✕</button></div>`:""}
+      ${fType==="ouverts"?`<div class="seg"><button type="button" data-dtri="log" aria-pressed="${dosTri==="log"}">Par logement</button><button type="button" data-dtri="urg" aria-pressed="${dosTri!=="log"}">Par urgence</button></div>`:""}
     </div>
-    ${list.length?(fType!=="ouverts"?byMonth(list):`<div class="list">${list.map(card).join("")}</div>`):`<div class="empty">${fType==="info"?"Aucun dossier « info ». Utilisez ce statut pour une remarque à garder en mémoire, sans action à faire.":"Aucun "+(view==="lit"?"litige":"dossier")+" "+(fType==="clos"?"clos":"ouvert")+"."}</div>`}`;
+    ${list.length?(fType!=="ouverts"?byMonth(list):parLog?grpHtml():`<div class="list">${list.map(card).join("")}</div>`):`<div class="empty">${fType==="info"?"Aucun dossier « info ». Utilisez ce statut pour une remarque à garder en mémoire, sans action à faire.":"Aucun "+(view==="lit"?"litige":"dossier")+" "+(fType==="clos"?"clos":"ouvert")+"."}</div>`}`;
     const q=$("#fQ");q.oninput=e=>{fQ=e.target.value;clearTimeout(q.t);q.t=setTimeout(()=>{render();const n=$("#fQ");n.focus();n.setSelectionRange(n.value.length,n.value.length)},300)};
     if(fLog)$("#clearLog").onclick=()=>{fLog=null;render()};
+    m.querySelectorAll("[data-settyp]").forEach(b=>b.onclick=async()=>{const [id,t]=b.dataset.settyp.split("|");try{await db.doc("logements/"+id).update({typeLog:t});toast("Taille enregistrée : "+t)}catch(e){toast(failMsg(e))}});
+    m.querySelectorAll("[data-dtri]").forEach(b=>b.onclick=()=>{dosTri=b.dataset.dtri;try{localStorage.setItem("albs-dtri",dosTri)}catch(e){}render()});
+    m.querySelectorAll("[data-dg]").forEach(d=>d.ontoggle=()=>{d.open?dosFold.delete(d.dataset.dg):dosFold.add(d.dataset.dg)});
+    if($("#dgAll"))$("#dgAll").onclick=()=>{const ks=[...m.querySelectorAll("[data-dg]")].map(d=>d.dataset.dg);if(ks.every(k=>dosFold.has(k)))dosFold.clear();else ks.forEach(k=>dosFold.add(k));render()};
   } else if(view==="audit"){
     const tot=logements.length, done=logements.filter(auditDone).length, pct=tot?Math.round(done/tot*100):0;
     const groups=groupLog(logements.filter(l=>!l.ancien));
@@ -1016,7 +1076,7 @@ function renderDetail(){
   }
   s.innerHTML=`<div class="wrap">
   <div class="sheethead"><h2>${esc(d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
-  ${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:""}
+  <div class="cardtop">${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:"<span></span>"}${catBadge(d)}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
   ${dlHtml}
   ${rappelHtml(d)}
