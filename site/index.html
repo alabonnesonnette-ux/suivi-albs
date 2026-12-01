@@ -126,6 +126,9 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .absb{border:1.5px dashed var(--crit);background:transparent;color:var(--crit);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
 .rubact{display:flex;align-items:center;gap:6px;flex:none}
 .techacts{display:flex;flex-wrap:wrap;gap:6px}
+.techacts:empty{display:none}
+.techtr{display:flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
+.techtr .hidb{font-size:11.5px;padding:2px 8px}
 .hidb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .hidb.armed{background:var(--crit);border-color:var(--crit);color:var(--surface)}
 .technote{width:100%;min-height:40px;resize:vertical;font:inherit;font-size:14px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -1691,19 +1694,19 @@ function techHtml(l,team){
   const n=TECH.reduce((t,[k])=>t+techFiles(l,k).length,0);
   const NOTE=l.techNotes||{},HID=l.techMasque||{};
   if(!team&&!n&&!Object.values(l.techAbsent||{}).some(Boolean)&&!TECH.some(([k])=>!HID[k]&&(NOTE[k]||"").trim()))return"";
-  const noteHtml=k=>team?`<textarea class="technote" data-technote="${k}" rows="1" placeholder="Texte libre : précisions, emplacement, mode d'emploi…">${esc(NOTE[k]||"")}</textarea>`:(NOTE[k]||"").trim()?`<div class="technote-v">${esc(NOTE[k])}</div>`:"";
-  const acts=(k,abs)=>team?`<div class="techacts">${k!=="autre"&&!abs?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}<button class="hidb" type="button" data-techhide="${k}">🗑 Ne pas afficher</button></div>`:"";
+  const noteHtml=k=>team?`<textarea class="technote" data-technote="${k}" data-nomic rows="1" placeholder="✎ Texte libre…">${esc(NOTE[k]||"")}</textarea>`:(NOTE[k]||"").trim()?`<div class="technote-v">${esc(NOTE[k])}</div>`:"";
+  const acts=(k,abs)=>team?`<div class="techacts">${k!=="autre"&&!abs?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}</div>`:"";
+  const hidB=k=>team?`<button class="hidb" type="button" data-techhide="${k}" aria-label="Ne pas afficher cet élément">🗑 Ne pas afficher</button>`:"";
   const ABS=l.techAbsent||{};
   return `<div class="box"><h3>Photos techniques</h3>${TECH.map(([k,lab,sub])=>{const fs=techFiles(l,k),im=fs.filter(x=>!/pdf/.test(x.type||"")),pd=fs.filter(x=>/pdf/.test(x.type||"")),abs=k!=="autre"&&!!ABS[k];
     if(HID[k])return"";
-    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span>${team?`<button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>`:""}</div>${noteHtml(k)}${acts(k,true)}</div>`;
+    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span>${team?`<span class="techtr"><button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>${hidB(k)}</span>`:""}</div>${noteHtml(k)}</div>`;
     if(!team&&!fs.length&&!(NOTE[k]||"").trim())return"";
-    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span>${fs.length?`<span class="hint">${fs.length}</span>`:""}</div>
+    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span><span class="techtr">${fs.length?`<span class="hint">${fs.length}</span>`:""}${hidB(k)}</span></div>
     ${noteHtml(k)}
     ${im.length?`<div class="thumbs">${im.map(x=>thumbHtml(k,x,team)).join("")}</div>${renRow(k,im)}`:""}
     ${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(k,x,team)).join("")}</div>`:""}
-    ${!fs.length&&team?`<div class="hint">Aucune photo pour l'instant.</div>`:""}
-    ${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}</div>${acts(k,fs.length>0)}`:""}
+    ${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}${!fs.length&&k!=="autre"?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}</div>`:""}
     ${team&&techImp===k?`<div class="quipick"><span class="hint">Touchez les fichiers du dossier prospect à ranger dans « ${esc(lab)} ».</span>
       <div class="impgrid">${pf.map(f=>{const img=/^image/.test(f.type||"");return `<button type="button" class="impit ${techSel.has(f.id)?"sel":""}" data-techpick="${esc(f.id)}" aria-pressed="${techSel.has(f.id)}" ${used.has(f.id)?'title="Déjà rangé dans une rubrique"':""}>${img?`<img src="${blob(f.id)}" alt="" loading="lazy">`:`<span class="pdfbig">PDF</span>`}<span class="impn">${used.has(f.id)?"✓ déjà rangé · ":""}${esc(f.name||"")}</span></button>`}).join("")}</div>
       <div class="inline"><button class="btn pri" type="button" id="techImpOk" ${techSel.size?"":"disabled"}>Importer ${techSel.size||""}</button><button class="btn ghost" type="button" id="techImpNo">Annuler</button></div></div>`:""}
@@ -1832,14 +1835,14 @@ function ficheHtml(l,team){ctrZoneDone=null;
   const AS=Object.entries(l.aSavoir||{}).filter(([,a])=>!a.supprime).map(([id,a])=>({id,...a})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const hasInv=!!((l.inventaire||{}).groupes||[]).length;const all=ficheRows(l).filter(x=>!(hasInv&&x.k==="equip")&&x.k!=="stock").filter(x=>team||(x.vis&&x.val)),prow=all.find(x=>x.k==="proprio"),rows=all.filter(x=>x.k!=="proprio");
   return `${proprioHtml(l,team,prow)}
+  <div class="box"><h3>À savoir · nouveautés</h3>
+    <div class="inline"><textarea id="asTxt" placeholder="Ex. : nouvelle cafetière, le code a changé, il manque des verres…" style="min-height:52px"></textarea><button class="btn pri" type="button" id="asAdd" style="flex:0 0 auto;align-self:flex-end">Ajouter</button></div>
+    <div>${AS.map(a=>`<div class="note"><span class="who">${fmtAt(a.at)} · ${esc(a.par||"")} ${daysSince(a.at)<=7?`<span class="new">Nouveau</span>`:""}</span><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><p style="flex:1">${esc(a.texte)}</p>${team?`<button class="btn ghost" type="button" data-delas="${esc(a.id)}" aria-label="Retirer" style="padding:2px 8px">✕</button>`:""}</div></div>`).join("")||`<div class="hint">Rien de nouveau pour l'instant.</div>`}</div></div>
   <div class="box"><h3>Fiche du logement</h3><div>
     ${rows.map(x=>rubRow(x,team,l)).join("")||`<div class="hint">Aucune information partagée pour ce logement.</div>`}
     ${team?(addRub?rubForm(null):`<div style="padding-top:10px"><button class="btn" type="button" id="rubNew">+ Ajouter une rubrique</button></div>`):""}
     ${team?(()=>{const F=l.fiche||{},gone=Object.keys(F).filter(k=>F[k]&&F[k].supprime&&k!=="stock"&&(F[k].label||FICHE_TPL.some(t=>t[0]===k)));return gone.length?`<details class="rubgone"><summary>${gone.length} rubrique${gone.length>1?"s":""} effacée${gone.length>1?"s":""} · rétablir</summary><div class="chips">${gone.map(k=>`<button type="button" class="chip" data-rubback="${esc(k)}">↶ ${esc(F[k].label||(FICHE_TPL.find(t=>t[0]===k)||[,k])[1])}</button>`).join("")}</div></details>`:""})():""}
   </div></div>
-  <div class="box"><h3>À savoir · nouveautés</h3>
-    <div class="inline"><textarea id="asTxt" placeholder="Ex. : nouvelle cafetière, le code a changé, il manque des verres…" style="min-height:52px"></textarea><button class="btn pri" type="button" id="asAdd" style="flex:0 0 auto;align-self:flex-end">Ajouter</button></div>
-    <div>${AS.map(a=>`<div class="note"><span class="who">${fmtAt(a.at)} · ${esc(a.par||"")} ${daysSince(a.at)<=7?`<span class="new">Nouveau</span>`:""}</span><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><p style="flex:1">${esc(a.texte)}</p>${team?`<button class="btn ghost" type="button" data-delas="${esc(a.id)}" aria-label="Retirer" style="padding:2px 8px">✕</button>`:""}</div></div>`).join("")||`<div class="hint">Rien de nouveau pour l'instant.</div>`}</div></div>
   ${techHtml(l,team)}
   ${invHtml(l,team)}`;
 }
