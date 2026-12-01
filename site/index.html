@@ -121,11 +121,27 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .chip.attc[aria-pressed="true"],.pick button.attc[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--surface)}
 .chip.attc[aria-pressed="true"] .adot,.pick button.attc[aria-pressed="true"] .adot{background:var(--surface)}
 .techrub{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
-.techrub.tabsent .rub-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.techrub.tabsent .rub-l{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0}
 .bigx{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--crit);color:var(--surface);font-size:24px;font-weight:900;line-height:1;flex:none}
 .absb{border:1.5px dashed var(--crit);background:transparent;color:var(--crit);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
 .rubact{display:flex;align-items:center;gap:6px;flex:none}
 .techacts{display:flex;flex-wrap:wrap;gap:6px}
+.techrub>.rub-h>.rub-l{font-weight:800;color:var(--ink);font-size:13.5px}
+.techrub>.rub-h>.rub-l .techsub{font-weight:400}
+.techrow{display:flex;gap:8px;align-items:flex-start}
+.techleft{flex:0 1 auto;max-width:55%;display:flex;flex-direction:column;gap:6px;min-width:0}
+.techleft .thumbs{flex-wrap:wrap}
+.techrow>.technote,.techrow>.technote-v{flex:1 1 0;min-width:0}
+.techleft>.chips{flex-direction:column;align-items:stretch;gap:6px}
+.techleft>.chips>*{text-align:center;justify-content:center}
+.techleft .absb{opacity:.35;border-color:var(--line);color:var(--muted);font-weight:500}
+.techleft .absb:hover,.techleft .absb:focus-visible{opacity:1;border-color:var(--crit);color:var(--crit)}
+.techacts:empty{display:none}
+.techtr{display:flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
+.techtr .hidb{font-size:11.5px;padding:2px 8px}
+.techtr .hidb:not(.armed){opacity:.35;font-weight:500}
+.techtr .hidb:not(.armed):hover,.techtr .hidb:not(.armed):focus-visible{opacity:1}
+.tabsent .techtr{flex-direction:column;align-items:flex-end;gap:4px}
 .hidb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .hidb.armed{background:var(--crit);border-color:var(--crit);color:var(--surface)}
 .technote{width:100%;min-height:40px;resize:vertical;font:inherit;font-size:14px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -145,6 +161,15 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .techadd{background:var(--sunk);border-radius:12px;padding:12px;border-top:0;margin-top:8px}
 .box.proprio .pname{font-family:var(--f-display);font-size:21px;font-weight:700;color:var(--ink);line-height:1.2}
 .pinfos{display:flex;flex-direction:column;gap:6px}
+.pcontact{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;background:var(--sunk);border-radius:10px;padding:10px 12px;margin-block:6px}
+.pcontact.edit{flex-direction:column;align-items:stretch}
+.pcontact.edit .field{margin:0}
+.pcbtns{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+.pcok{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pcl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pcl .pv{font-size:16px;font-weight:600;color:var(--ink);overflow-wrap:anywhere;text-decoration:none}
+.pcl a.pv{color:var(--brand)}
+.pcl .pv.vide{font-weight:400;font-style:italic;color:var(--muted)}
 .pinfos>div{display:flex;flex-direction:column;gap:1px}
 .pinfos .pv{font-size:15px;color:var(--ink);overflow-wrap:anywhere;white-space:pre-line}
 .oblig{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:1px 6px;margin-left:4px;text-transform:none;letter-spacing:0}
@@ -1691,19 +1716,16 @@ function techHtml(l,team){
   const n=TECH.reduce((t,[k])=>t+techFiles(l,k).length,0);
   const NOTE=l.techNotes||{},HID=l.techMasque||{};
   if(!team&&!n&&!Object.values(l.techAbsent||{}).some(Boolean)&&!TECH.some(([k])=>!HID[k]&&(NOTE[k]||"").trim()))return"";
-  const noteHtml=k=>team?`<textarea class="technote" data-technote="${k}" rows="1" placeholder="Texte libre : précisions, emplacement, mode d'emploi…">${esc(NOTE[k]||"")}</textarea>`:(NOTE[k]||"").trim()?`<div class="technote-v">${esc(NOTE[k])}</div>`:"";
-  const acts=(k,abs)=>team?`<div class="techacts">${k!=="autre"&&!abs?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}<button class="hidb" type="button" data-techhide="${k}">🗑 Ne pas afficher</button></div>`:"";
+  const noteHtml=k=>team?`<textarea class="technote" data-technote="${k}" data-nomic rows="1" placeholder="✎ Texte libre…">${esc(NOTE[k]||"")}</textarea>`:(NOTE[k]||"").trim()?`<div class="technote-v">${esc(NOTE[k])}</div>`:"";
+  const acts=(k,abs)=>team?`<div class="techacts">${k!=="autre"&&!abs?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}</div>`:"";
+  const hidB=k=>team?`<button class="hidb" type="button" data-techhide="${k}" aria-label="Ne pas afficher cet élément">🗑 Ne pas afficher</button>`:"";
   const ABS=l.techAbsent||{};
   return `<div class="box"><h3>Photos techniques</h3>${TECH.map(([k,lab,sub])=>{const fs=techFiles(l,k),im=fs.filter(x=>!/pdf/.test(x.type||"")),pd=fs.filter(x=>/pdf/.test(x.type||"")),abs=k!=="autre"&&!!ABS[k];
     if(HID[k])return"";
-    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span>${team?`<button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>`:""}</div>${noteHtml(k)}${acts(k,true)}</div>`;
+    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span><span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span></span>${team?`<span class="techtr"><button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>${hidB(k)}</span>`:""}</div>${noteHtml(k)}</div>`;
     if(!team&&!fs.length&&!(NOTE[k]||"").trim())return"";
-    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span>${fs.length?`<span class="hint">${fs.length}</span>`:""}</div>
-    ${noteHtml(k)}
-    ${im.length?`<div class="thumbs">${im.map(x=>thumbHtml(k,x,team)).join("")}</div>${renRow(k,im)}`:""}
-    ${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(k,x,team)).join("")}</div>`:""}
-    ${!fs.length&&team?`<div class="hint">Aucune photo pour l'instant.</div>`:""}
-    ${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}</div>${acts(k,fs.length>0)}`:""}
+    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span><span class="techtr">${fs.length?`<span class="hint">${fs.length}</span>`:""}${hidB(k)}</span></div>
+    <div class="techrow"><div class="techleft">${im.length?`<div class="thumbs">${im.map(x=>thumbHtml(k,x,team)).join("")}</div>${renRow(k,im)}`:""}${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(k,x,team)).join("")}</div>`:""}${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}${!fs.length&&k!=="autre"?`<button class="absb" type="button" data-techabs="${k}|1" title="Pas dans ce logement" aria-label="${esc(lab)} : pas dans ce logement">✕ Absent</button>`:""}</div>`:""}</div>${noteHtml(k)}</div>
     ${team&&techImp===k?`<div class="quipick"><span class="hint">Touchez les fichiers du dossier prospect à ranger dans « ${esc(lab)} ».</span>
       <div class="impgrid">${pf.map(f=>{const img=/^image/.test(f.type||"");return `<button type="button" class="impit ${techSel.has(f.id)?"sel":""}" data-techpick="${esc(f.id)}" aria-pressed="${techSel.has(f.id)}" ${used.has(f.id)?'title="Déjà rangé dans une rubrique"':""}>${img?`<img src="${blob(f.id)}" alt="" loading="lazy">`:`<span class="pdfbig">PDF</span>`}<span class="impn">${used.has(f.id)?"✓ déjà rangé · ":""}${esc(f.name||"")}</span></button>`}).join("")}</div>
       <div class="inline"><button class="btn pri" type="button" id="techImpOk" ${techSel.size?"":"disabled"}>Importer ${techSel.size||""}</button><button class="btn ghost" type="button" id="techImpNo">Annuler</button></div></div>`:""}
@@ -1738,11 +1760,14 @@ function proprioHtml(l,team,row){
   if(!team)return"";
   const p=prospectOf(l),v=p?pV(p):{};
   const nom=[v.prop_nom,v.soc_nom].filter(Boolean).join(" · ");
-  const lines=[["Téléphone",v.prop_tel],["E-mail",v.prop_mail],["Adresse",v.prop_adr],...pOwners(v).filter(o=>(o.nom||"").trim()).map((o,i)=>["Propriétaire "+(i+2),[o.nom,o.tel,o.mail,o.adr].filter(Boolean).join(" · ")]),["Préfère être contacté par",Array.isArray(v.prop_contact)?v.prop_contact.join(", "):v.prop_contact],["Formule",v.formule],["Travaux sans validation jusqu'à",v.travaux]].filter(([,x])=>x);
+  const tel=String(l.propTel!=null?l.propTel:(v.prop_tel||"")).trim(),mail=String(l.propMail!=null?l.propMail:(v.prop_mail||"")).trim();
+  const lines=[["Adresse",v.prop_adr],...pOwners(v).filter(o=>(o.nom||"").trim()).map((o,i)=>["Propriétaire "+(i+2),[o.nom,o.tel,o.mail,o.adr].filter(Boolean).join(" · ")]),["Préfère être contacté par",Array.isArray(v.prop_contact)?v.prop_contact.join(", "):v.prop_contact],["Formule",v.formule],["Travaux sans validation jusqu'à",v.travaux]].filter(([,x])=>x);
   const avoir=[v.prop_notes,...["Rendez-vous","Identité","Accord avec la conciergerie"].map(t=>v[snKey(t)])].filter(x=>x&&String(x).trim());
   const pn=String(l.propNote||"").trim();
   return `<div class="box proprio"><h3>Propriétaire</h3>
     ${nom?`<div class="pname">${esc(nom)}</div>`:""}
+    ${pcEdit===l.id?`<div class="pcontact edit"><div class="field"><label for="pcTel">Téléphone</label><input type="tel" id="pcTel" data-nomic value="${esc(tel)}" placeholder="06 12 34 56 78" autocomplete="off"></div><div class="field"><label for="pcMail">E-mail de contact</label><input type="email" id="pcMail" data-nomic value="${esc(mail)}" placeholder="nom@exemple.fr" autocomplete="off"></div><div class="pcbtns"><button class="lnk" type="button" id="pcNo">Annuler</button><button class="pcok" type="button" id="pcSave">✓ Enregistrer</button></div></div>`
+      :`<div class="pcontact"><div class="pcl"><span class="lbl">📞 Téléphone</span>${tel?`<a class="pv" href="tel:${esc(tel.replace(/[^\d+]/g,""))}">${esc(tel)}</a>`:`<span class="pv vide">à indiquer</span>`}</div><div class="pcl"><span class="lbl">✉️ E-mail</span>${mail?`<a class="pv" href="mailto:${esc(mail)}">${esc(mail)}</a>`:`<span class="pv vide">à indiquer</span>`}</div><button class="lnk" type="button" id="pcMod">${tel||mail?"Modifier":"+ Ajouter"}</button></div>`}
     ${lines.length?`<div class="pinfos">${lines.map(([k,x])=>`<div><span class="lbl">${esc(k)}</span><span class="pv">${esc(x)}</span></div>`).join("")}</div>`:""}
     ${pnEdit===l.id?`<div class="pavoir"><b>💡 À savoir sur le propriétaire</b><textarea id="pnTxt" rows="4" placeholder="Ex. : pour les litiges, ne pas déranger le propriétaire ; il s'occupe lui-même du jardin…">${esc(l.propNote||"")}</textarea>${micBtn("pnTxt")}<div class="inline"><button class="btn pri" type="button" id="pnSave">Enregistrer</button><button class="btn ghost" type="button" id="pnNo">Annuler</button></div></div>`
       :(avoir.length||pn?`<div class="pavoir"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>💡 À savoir sur le propriétaire</b><button class="lnk" type="button" id="pnMod">${pn?"Modifier":"Ajouter une note"}</button></div>${pn?`<div>${esc(pn)}</div>`:""}${avoir.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`
@@ -1832,14 +1857,14 @@ function ficheHtml(l,team){ctrZoneDone=null;
   const AS=Object.entries(l.aSavoir||{}).filter(([,a])=>!a.supprime).map(([id,a])=>({id,...a})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const hasInv=!!((l.inventaire||{}).groupes||[]).length;const all=ficheRows(l).filter(x=>!(hasInv&&x.k==="equip")&&x.k!=="stock").filter(x=>team||(x.vis&&x.val)),prow=all.find(x=>x.k==="proprio"),rows=all.filter(x=>x.k!=="proprio");
   return `${proprioHtml(l,team,prow)}
+  <div class="box"><h3>À savoir · nouveautés</h3>
+    <div class="inline"><textarea id="asTxt" placeholder="Ex. : nouvelle cafetière, le code a changé, il manque des verres…" style="min-height:52px"></textarea><button class="btn pri" type="button" id="asAdd" style="flex:0 0 auto;align-self:flex-end">Ajouter</button></div>
+    <div>${AS.map(a=>`<div class="note"><span class="who">${fmtAt(a.at)} · ${esc(a.par||"")} ${daysSince(a.at)<=7?`<span class="new">Nouveau</span>`:""}</span><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><p style="flex:1">${esc(a.texte)}</p>${team?`<button class="btn ghost" type="button" data-delas="${esc(a.id)}" aria-label="Retirer" style="padding:2px 8px">✕</button>`:""}</div></div>`).join("")||`<div class="hint">Rien de nouveau pour l'instant.</div>`}</div></div>
   <div class="box"><h3>Fiche du logement</h3><div>
     ${rows.map(x=>rubRow(x,team,l)).join("")||`<div class="hint">Aucune information partagée pour ce logement.</div>`}
     ${team?(addRub?rubForm(null):`<div style="padding-top:10px"><button class="btn" type="button" id="rubNew">+ Ajouter une rubrique</button></div>`):""}
     ${team?(()=>{const F=l.fiche||{},gone=Object.keys(F).filter(k=>F[k]&&F[k].supprime&&k!=="stock"&&(F[k].label||FICHE_TPL.some(t=>t[0]===k)));return gone.length?`<details class="rubgone"><summary>${gone.length} rubrique${gone.length>1?"s":""} effacée${gone.length>1?"s":""} · rétablir</summary><div class="chips">${gone.map(k=>`<button type="button" class="chip" data-rubback="${esc(k)}">↶ ${esc(F[k].label||(FICHE_TPL.find(t=>t[0]===k)||[,k])[1])}</button>`).join("")}</div></details>`:""})():""}
   </div></div>
-  <div class="box"><h3>À savoir · nouveautés</h3>
-    <div class="inline"><textarea id="asTxt" placeholder="Ex. : nouvelle cafetière, le code a changé, il manque des verres…" style="min-height:52px"></textarea><button class="btn pri" type="button" id="asAdd" style="flex:0 0 auto;align-self:flex-end">Ajouter</button></div>
-    <div>${AS.map(a=>`<div class="note"><span class="who">${fmtAt(a.at)} · ${esc(a.par||"")} ${daysSince(a.at)<=7?`<span class="new">Nouveau</span>`:""}</span><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><p style="flex:1">${esc(a.texte)}</p>${team?`<button class="btn ghost" type="button" data-delas="${esc(a.id)}" aria-label="Retirer" style="padding:2px 8px">✕</button>`:""}</div></div>`).join("")||`<div class="hint">Rien de nouveau pour l'instant.</div>`}</div></div>
   ${techHtml(l,team)}
   ${invHtml(l,team)}`;
 }
@@ -2859,7 +2884,11 @@ function attBoxHtml(l){const v=attVals(l),y=attYear,w=attWarn(v,y);
     ${w?`<div class="hint" style="color:var(--warn);font-weight:600">⚠ ${esc(w)}</div>`:""}
     ${signCfg.img?"":`<div class="hint" style="color:var(--warn)">✍️ Votre signature n'est pas encore ajoutée : <button class="lnk" type="button" id="attSignGo">Mon compte → Nos informations → Signature</button>. En attendant, l'attestation sort avec le cachet seul.</div>`}
     <div class="inline" style="margin-top:8px;align-items:center"><button class="btn" type="button" id="attPdf" ${v.proprio?"":"disabled"}>⬇ Attestation (PDF)</button></div></div>`}
-function pnBind(l){if($("#pnMod"))$("#pnMod").onclick=()=>{pnEdit=l.id;renderLogSheet();const t=$("#pnTxt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
+let pcEdit=null;
+function pnBind(l){if($("#pcMod"))$("#pcMod").onclick=()=>{pcEdit=l.id;renderLogSheet();$("#pcTel")?.focus()};
+  if($("#pcNo"))$("#pcNo").onclick=()=>{pcEdit=null;renderLogSheet()};
+  if($("#pcSave"))$("#pcSave").onclick=async()=>{const t=$("#pcTel").value.trim(),m=$("#pcMail").value.trim();if(m&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m))return toast("L'adresse e-mail n'a pas l'air complète");$("#pcSave").disabled=true;
+    try{await db.doc("logements/"+l.id).update({propTel:t,propMail:m});l.propTel=t;l.propMail=m;pcEdit=null;toast("Contact du propriétaire enregistré");renderLogSheet()}catch(e){$("#pcSave").disabled=false;toast(failMsg(e))}};if($("#pnMod"))$("#pnMod").onclick=()=>{pnEdit=l.id;renderLogSheet();const t=$("#pnTxt");if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
   if($("#pnNo"))$("#pnNo").onclick=()=>{pnEdit=null;renderLogSheet()};
   if($("#pnSave"))$("#pnSave").onclick=async()=>{const t=$("#pnTxt").value.trim();$("#pnSave").disabled=true;try{await db.doc("logements/"+l.id).update({propNote:t,propNoteMaj:nowIso(),propNotePar:who()});l.propNote=t;pnEdit=null;toast(t?"Note enregistrée":"Note retirée");renderLogSheet()}catch(e){$("#pnSave").disabled=false;toast(failMsg(e))}}}
 /* note propriétaire rappelée en haut de l'onglet Suivi (litiges) */
