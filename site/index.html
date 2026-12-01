@@ -475,13 +475,27 @@ details.pers .list{margin-top:10px}
 .tcard.fait{opacity:.65}.tcard.fait .tti{text-decoration:line-through}
 .tchk{flex:none;padding:2px}.tchk input{width:22px;height:22px;accent-color:var(--ac)}
 .tbody{flex:1;min-width:0;text-align:left;background:none;border:0;padding:0;font:inherit;color:inherit;display:flex;flex-direction:column;gap:3px;cursor:pointer}
-.tti{font-weight:600;font-size:14.5px;line-height:1.3;overflow-wrap:break-word;hyphens:auto}
+.tti{font-weight:600;font-size:14.5px;line-height:1.3;overflow-wrap:break-word}
 .turg{background:var(--crit);color:var(--surface);border-radius:999px;padding:0 6px;font-size:11px;font-weight:800;vertical-align:1px}
 .tmeta{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:var(--muted)}
 .tcard.late .tdue{color:var(--crit);font-weight:700}
 .tnote{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tdone>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ac);padding:4px 2px}
-.tpour button[aria-pressed="true"]{background:var(--ac);color:var(--surface);border-color:var(--ac)}
+.tpour{display:flex;flex-wrap:wrap;gap:6px}
+.tpour button{border:2px solid var(--ac);background:var(--ac-bg);color:var(--ac);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
+.tpour button[aria-pressed="true"]{background:var(--ac);color:var(--surface)}
+.tsec{margin:20px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tboard.small{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:700px){.tboard.small{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tboard.small .tcol{border-top-width:4px;padding:8px}
+.tboard.small .tcn{font-size:18px}
+.tboard.small .tadd{padding:4px 8px;font-size:13px}
+.tboard.small .tcs{font-size:12px}
+.tcn{font-size:28px}
+.tboard.small .tti{font-size:13.5px}
+.tcf0{--ac:#7B4FA6;--ac-bg:#EFE6F7}.tcf1{--ac:#B03A6F;--ac-bg:#FBE3EE}.tcf2{--ac:#3F7A4D;--ac-bg:#E2F0E3}.tcf3{--ac:#9A4A2A;--ac-bg:#F6E3D9}.tcf4{--ac:#5B6B2A;--ac-bg:#EBF0D8}.tcf5{--ac:#4A5A8C;--ac-bg:#E3E7F4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root:not([data-theme="light"]) .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root:not([data-theme="light"]) .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root:not([data-theme="light"]) .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root:not([data-theme="light"]) .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root:not([data-theme="light"]) .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}}
+:root[data-theme="dark"] .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root[data-theme="dark"] .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root[data-theme="dark"] .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root[data-theme="dark"] .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root[data-theme="dark"] .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root[data-theme="dark"] .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}
 @media (max-width:380px){.tboard{gap:6px}.tcol{padding:8px 6px}.tcn{font-size:20px}}
 .dgville{display:flex;flex-direction:column;margin-top:14px}
 .dgvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px}
@@ -667,7 +681,12 @@ function audStats(a){let c=0,ok=0,nok=0,na=0;const it=audItems(a);for(const x of
 const fmtLong=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return fmt(d)}};
 const enCoursOf=nom=>audits.find(x=>x.statut!=="termine"&&norm(x.logement)===norm(nom));
 /* Tâches de Franck et Julien : tableau double dans le premier onglet */
-const TAC_PERS=[["Franck","franck"],["Julien","julien"]];
+const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
+/* Petites colonnes : PH puis chaque femme de ménage (liste « Équipe ménage »), une couleur chacune */
+const tacPetits=()=>{const fdm=(cfgM.equipe||[]).filter(n=>n&&!TAC_PERS.some(([x])=>norm(x)===norm(n))&&norm(n)!=="ph");
+  const extra=[...new Set(taches.map(t=>t.pour).filter(n=>n&&!TAC_PERS.some(([x])=>x===n)&&n!=="PH"&&!fdm.includes(n)))];
+  return [["PH","att-ph"],...[...fdm,...extra].map((n,i)=>[n,"tcf"+(i%6)])]};
+const tacTous=()=>[...TAC_PERS,...tacPetits()];
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
@@ -678,11 +697,13 @@ function tacCard(t,k){return `<div class="tcard ${t.fait?"fait":""} ${tacRetard(
 function tacView(){
   const bkOld=!sauvegarde.lastAt||daysSince(sauvegarde.lastAt)>30;
   const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length;
-    return `<section class="tcol att-${k}"><div class="tch"><span class="tcn">${n}</span><span class="tcs">${af.length} à faire${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${n}" aria-label="Ajouter une tâche pour ${n}">+ Ajouter</button></div>
+    return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${af.length} à faire${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
       <div class="tlist">${af.map(t=>tacCard(t,k)).join("")||`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
-      ${fa.length?`<details class="tdone" data-tfa="${n}" ${tacFaites.has(n)?"open":""}><summary>Faites (${fa.length})</summary><div class="tlist">${fa.slice(0,30).map(t=>tacCard(t,k)).join("")}</div></details>`:""}</section>`};
+      ${fa.length?`<details class="tdone" data-tfa="${esc(n)}" ${tacFaites.has(n)?"open":""}><summary>Faites (${fa.length})</summary><div class="tlist">${fa.slice(0,30).map(t=>tacCard(t,k)).join("")}</div></details>`:""}</section>`};
   return `${bkOld?`<div class="band" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>💾 ${sauvegarde.lastAt?"Dernière sauvegarde il y a plus d'un mois.":"Aucune sauvegarde de secours pour l'instant."}</span><button class="lnk" type="button" id="bkGo">Faire la sauvegarde</button></div>`:""}
-  <div class="tboard">${TAC_PERS.map(col).join("")}</div>`}
+  <div class="tboard">${TAC_PERS.map(col).join("")}</div>
+  <div class="tsec">PH et équipe ménage</div>
+  <div class="tboard small">${tacPetits().map(col).join("")}</div>`}
 function tacBind(m){
   m.querySelectorAll("[data-tdone]").forEach(c=>c.onchange=async()=>{const t=taches.find(x=>x.id===c.dataset.tdone);if(!t)return;
     try{await db.doc("taches/"+t.id).update(c.checked?{fait:true,faitLe:nowIso(),faitPar:who()}:{fait:false,faitLe:null,faitPar:null});toast(c.checked?"Tâche faite ✓":"Tâche remise à faire")}catch(e){c.checked=!c.checked;toast(failMsg(e))}});
@@ -690,10 +711,10 @@ function tacBind(m){
   m.querySelectorAll("[data-tnew]").forEach(b=>b.onclick=()=>openTache(null,b.dataset.tnew));
   m.querySelectorAll("[data-tfa]").forEach(d=>d.ontoggle=()=>{d.open?tacFaites.add(d.dataset.tfa):tacFaites.delete(d.dataset.tfa)});
   if($("#bkGo"))$("#bkGo").onclick=openAccount}
-function openTache(id,pour){const t=id?taches.find(x=>x.id===id):null;let qui=t?t.pour:(pour||TAC_PERS[0][0]),urg=!!t?.urgent;
+function openTache(id,pour){const t=id?taches.find(x=>x.id===id):null;let qui=t?t.pour:(pour||TAC_PERS[0][0]),P=tacTous(),urg=!!t?.urgent;
   const s=$("#sheet");s.hidden=false;openId=null;formState=null;
   s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>${t?"Modifier la tâche":"Nouvelle tâche"}</h2><button class="btn ghost" type="button" data-close>Annuler</button></div>
-  <div class="field"><label>Pour qui ?</label><div class="seg tpour">${TAC_PERS.map(([n,k])=>`<button type="button" class="att-${k}" data-tqui="${n}" aria-pressed="${qui===n}">${n}</button>`).join("")}</div></div>
+  <div class="field"><label>Pour qui ?</label><div class="tpour">${P.map(([n,k])=>`<button type="button" class="${k}" data-tqui="${esc(n)}" aria-pressed="${qui===n}">${esc(n)}</button>`).join("")}</div></div>
   <div class="field"><label for="tTit">Tâche</label><textarea id="tTit" rows="2" maxlength="300" placeholder="Ex. : Changer l'ampoule de la salle de bain">${esc(t?.titre||"")}</textarea></div>
   <div class="field"><label for="tLog">Logement (facultatif)</label><input type="text" id="tLog" list="logList" value="${esc(t?.logement||"")}" placeholder="Tapez le nom du logement" autocomplete="off"></div>
   <div class="grid2"><div class="field"><label for="tEch">À faire pour le (facultatif)</label><input type="date" id="tEch" value="${esc(t?.echeance||"")}"></div>
