@@ -1689,8 +1689,14 @@ function renderAudit(){
     <span class="hint">Pour chaque point : <b style="color:var(--ok)">✓</b> conforme, <b style="color:var(--crit)">✗</b> problème, « Autre » pour écrire une remarque quand ce n'est ni conforme ni un problème. Un ✗ ne crée un dossier que si vous choisissez 🔧 Maintenance ou 🧽 Ménage (le ménage arrive dans la rubrique Ménage du logement, « Contrôle qualité suite à l'audit »). Repasser le point en ✓ clôt ce dossier.</span></div>
   </div>`;
   s.querySelectorAll("[data-anote]").forEach(t=>{const k="n:"+t.dataset.anote;if(k in keep)t.value=keep[k]});s.querySelectorAll("[data-anew]").forEach(t=>{const k="w:"+t.dataset.anew;if(k in keep)t.value=keep[k]});s.querySelectorAll("[data-akdue]").forEach(t=>{const k="d:"+t.dataset.akdue;if(k in keep)t.value=keep[k]});["aRem","aSecNew"].forEach(i=>{if(i in keep&&$("#"+i))$("#"+i).value=keep[i]});s.querySelectorAll("[data-asecnote]").forEach(t=>{if(t.id in keep)t.value=keep[t.id]});
-  if(fk){const el=fk.startsWith("n:")?s.querySelector(`[data-anote="${CSS.escape(fk.slice(2))}"]`):fk.startsWith("w:")?s.querySelector(`[data-anew="${CSS.escape(fk.slice(2))}"]`):document.getElementById(fk);if(el){el.focus();if(el.setSelectionRange&&el.value!=null)try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
+  if(fk){const el=fk.startsWith("n:")?s.querySelector(`[data-anote="${CSS.escape(fk.slice(2))}"]`):fk.startsWith("w:")?s.querySelector(`[data-anew="${CSS.escape(fk.slice(2))}"]`):document.getElementById(fk);if(el){el.focus({preventScroll:true});if(el.setSelectionRange&&el.value!=null)try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
   s.scrollTop=sy;
+  /* Garder le point touché au même endroit de l'écran, et ne pas renvoyer le curseur dans un champ quand on touche un bouton */
+  if(audAnc){const n=s.querySelector(audAnc.sel);if(n)s.scrollTop+=n.getBoundingClientRect().top-audAnc.top;audAnc=null}
+  if(!s.dataset.audcap){s.dataset.audcap="1";s.addEventListener("pointerdown",e=>{if(!auditOpen||crOpen)return;const el=e.target.closest("button,label,summary,[role=button]");if(!el)return;
+      const ae=document.activeElement;if(ae&&ae!==el&&s.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!el.contains(ae))ae.blur();
+      const at=[...el.attributes].find(x=>x.name.startsWith("data-a")),sel=at?`[${at.name}="${CSS.escape(at.value)}"]${el.dataset.v?`[data-v="${CSS.escape(el.dataset.v)}"]`:""}`:el.id?"#"+CSS.escape(el.id):null;
+      audAnc=sel?{sel,top:el.getBoundingClientRect().top}:null},true)}
   $("#aDateEd").onchange=async e=>{const v=e.target.value;if(!v)return;await audUpd(a,{date:v});const L=logByName(a.logement);const ent=L&&Object.entries(L.audits||{}).find(([,h])=>h.auditId===a.id);if(ent)try{await db.doc("logements/"+L.id).update({audits:{[ent[0]]:{date:v}}})}catch(err){}toast("Date mise à jour")};
   s.querySelectorAll("[data-actl]").forEach(c=>c.onchange=()=>audUpd(a,{items:{[c.dataset.actl]:c.checked?{controle:true,at:nowIso()}:{controle:false,rep:null}}}));
   s.querySelectorAll("[data-arep]").forEach(b=>b.onclick=async()=>{const k=b.dataset.arep,v=b.dataset.v,cur=audSt(a,k),on=!!cur.controle&&cur.rep===v,pt=on?{controle:false,rep:null}:{controle:true,rep:v,at:nowIso()};
@@ -1763,7 +1769,7 @@ function pdfLogo(doc,lg,x,y,maxW,maxH,pad=2.5){let w=maxW,h=lg.h*w/lg.w;if(h>max
   doc.setFillColor(255,255,255);doc.roundedRect(x,y,w+2*pad,h+2*pad,2.5,2.5,"F");doc.addImage(lg.u,lg.fmt,x+pad,y+pad,w,h);return{w:w+2*pad,h:h+2*pad}}
 /* ===== Compte rendu propriétaire (fiche à part, après un audit) =====
    Brouillon gardé sur l'audit (crDoc), modèles de textes par propriétaire dans config/crModeles. */
-let crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
+let audAnc=null, crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
 const CR_STD={
   grand:"AUDIT REPORT", sous:"ANALYSE ET RECOMMANDATIONS",
   intro:"Bonjour,\n\nDans le cadre de notre démarche qualité, nous avons réalisé un audit complet du logement {logement}. Cette visite nous a permis de vérifier en détail la literie, les équipements, les salles de bain, le mobilier et l’état général du logement.",
