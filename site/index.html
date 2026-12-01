@@ -1837,11 +1837,11 @@ function ficheHtml(l,team){ctrZoneDone=null;
     ${team?(addRub?rubForm(null):`<div style="padding-top:10px"><button class="btn" type="button" id="rubNew">+ Ajouter une rubrique</button></div>`):""}
     ${team?(()=>{const F=l.fiche||{},gone=Object.keys(F).filter(k=>F[k]&&F[k].supprime&&k!=="stock"&&(F[k].label||FICHE_TPL.some(t=>t[0]===k)));return gone.length?`<details class="rubgone"><summary>${gone.length} rubrique${gone.length>1?"s":""} effacée${gone.length>1?"s":""} · rétablir</summary><div class="chips">${gone.map(k=>`<button type="button" class="chip" data-rubback="${esc(k)}">↶ ${esc(F[k].label||(FICHE_TPL.find(t=>t[0]===k)||[,k])[1])}</button>`).join("")}</div></details>`:""})():""}
   </div></div>
-  ${invHtml(l,team)}
   <div class="box"><h3>À savoir · nouveautés</h3>
     <div class="inline"><textarea id="asTxt" placeholder="Ex. : nouvelle cafetière, le code a changé, il manque des verres…" style="min-height:52px"></textarea><button class="btn pri" type="button" id="asAdd" style="flex:0 0 auto;align-self:flex-end">Ajouter</button></div>
     <div>${AS.map(a=>`<div class="note"><span class="who">${fmtAt(a.at)} · ${esc(a.par||"")} ${daysSince(a.at)<=7?`<span class="new">Nouveau</span>`:""}</span><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><p style="flex:1">${esc(a.texte)}</p>${team?`<button class="btn ghost" type="button" data-delas="${esc(a.id)}" aria-label="Retirer" style="padding:2px 8px">✕</button>`:""}</div></div>`).join("")||`<div class="hint">Rien de nouveau pour l'instant.</div>`}</div></div>
-  ${techHtml(l,team)}`;
+  ${techHtml(l,team)}
+  ${invHtml(l,team)}`;
 }
 function bindFiche(l,team){
   const s=$("#sheet");bindInv(l);
