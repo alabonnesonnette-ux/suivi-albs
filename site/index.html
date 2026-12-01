@@ -539,14 +539,12 @@ details.pers .list{margin-top:10px}
 .catb.men{background:var(--men);color:var(--surface)}
 .card.cat-mnt{border-left:6px solid var(--mnt)}
 .card.cat-men{border-left:6px solid var(--men)}
-.cwrap{display:flex;flex-direction:column}
-.cwrap>.card{border-bottom-left-radius:0;border-bottom-right-radius:0}
-.cardq{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;background:var(--surface);border:1px solid var(--line);border-top:1px dashed var(--line);border-radius:0 0 var(--r) var(--r)}
-.cwrap.cat-mnt .cardq,.cwrap.cat-mnt .cqp{border-left:6px solid var(--mnt)}.cwrap.cat-men .cardq,.cwrap.cat-men .cqp{border-left:6px solid var(--men)}
-.cqb{border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.cqb[aria-expanded="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
-.cqp{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--sunk);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);margin-top:-1px}
-.cwrap:has(.cqp) .cardq{border-radius:0}
+.card[data-open]{cursor:pointer}
+.attrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.cqi{border:1.5px dashed var(--muted);background:transparent;color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.3;vertical-align:1px}
+.card .next .cqi{margin-left:4px}
+.cqi[aria-expanded="true"]{border-style:solid;background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.cqp{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--sunk);border-radius:10px;cursor:default}
 .tko{color:var(--crit);font-weight:700}
 .tok{color:var(--ok);font-weight:700}
 .aitem.oui{background:linear-gradient(90deg,var(--ok-bg),transparent 70%);margin-inline:-14px;padding-inline:14px}
@@ -931,24 +929,25 @@ function card(d){
   const L=d.type==="litige",mt=L?(d.montantDemande??d.montant):d.montant;
   const meta=[d.dateIncident?("le "+fmt(d.dateIncident)):null, L?d.voyageur:d.intervenant, mt!=null?(L?"demandé ":"")+eur(mt):null].filter(Boolean).map(esc).join(" · ");
   const bars=L?litSteps(d).map(x=>x[2]):s.map(([k])=>!!d.etapes?.[k]?.done);
-  const q=cardQuick(d);
-  return `${q?`<div class="cwrap ${catK(d)?"cat-"+catK(d):""}">`:""}<button class="card ${catK(d)?"cat-"+catK(d):""}" type="button" data-open="${esc(d.id)}">
+  const qk=cqOk(d),q=qk?cardQuick(d):"",id=esc(d.id),op=qk&&cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;
+  const qb=(k,t)=>qk?` <button type="button" class="cqi" data-cq="${id}|${k}" aria-expanded="${op===k}">${t}</button>`:"";
+  return `<div class="card ${catK(d)?"cat-"+catK(d):""}" role="button" tabindex="0" data-open="${id}">
     <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>${catBadge(d)}</div>
     <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
-    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?FDM_TACHES.findIndex(x=>norm(x)===norm(a.nom)):-1;return a?`<div class="attline ${fi>=0?"tcf"+(fi%6):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>`:""})()}
+    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?FDM_TACHES.findIndex(x=>norm(x)===norm(a.nom)):-1;return a?`<div class="attrow"><div class="attline ${fi>=0?"tcf"+(fi%6):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
-    ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}</div>`:""}
-  </button>${q?q+"</div>":""}`;
+    ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
+  ${q}</div>`;
 }
 /* Barre rapide sous la carte : attribuer à quelqu'un ou ajouter une étape sans ouvrir le dossier */
 let cqOpen=null, cqQui="";
 const quiVal=n=>{const x=norm(n);return x==="franck"?"franck":x==="julien"?"julien":x==="ph"?"ph":x==="manon"?"manon":x==="marion"?"marion":/^propri/.test(x)?"proprietaire":"autre:"+n};
-function cardQuick(d){if(mode!=="equipe"||!isOpen(d)||!dossiers.includes(d)||d.statut==="info")return "";const id=esc(d.id),a=attenteOf(d),op=cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;
+const cqOk=d=>mode==="equipe"&&isOpen(d)&&d.statut!=="info"&&dossiers.includes(d);
+function cardQuick(d){const id=esc(d.id),op=cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;if(!op)return "";
   const chips=(attr,cur)=>INTERV().map(([n,c])=>`<button type="button" class="attc ${c}" ${attr}="${esc(n)}" aria-pressed="${norm(cur)===norm(n)}"><i class="adot"></i>${esc(n)}</button>`).join("");
-  return `<div class="cardq"><button type="button" class="cqb" data-cq="${id}|att" aria-expanded="${op==="att"}">👤 ${a||d.intervenant?"Changer la personne":"Attribuer à…"}</button>${d.type!=="litige"?`<button type="button" class="cqb" data-cq="${id}|step" aria-expanded="${op==="step"}">+ Ajouter une étape</button>`:""}</div>
-  ${op==="att"?`<div class="cqp"><div class="pick">${chips("data-cqv",d.intervenant||"")}</div>
+  return `${op==="att"?`<div class="cqp"><div class="pick">${chips("data-cqv",d.intervenant||"")}</div>
     <div class="addrow"><input type="text" id="cqIn" data-cqid="${id}" data-cqk="att" placeholder="Autre intervenant : plombier, serrurier…" maxlength="80"><button class="btn" type="button" data-cqok="${id}|att">OK</button></div>
     ${d.intervenant?`<button type="button" class="lnk" data-cqv="" style="align-self:flex-start">Retirer « ${esc(d.intervenant)} »</button>`:""}</div>`:""}
   ${op==="step"?`<div class="cqp"><div class="addrow"><input type="text" id="cqIn" data-cqid="${id}" data-cqk="step" placeholder="Nouvelle étape…" maxlength="120"><button class="btn" type="button" data-cqok="${id}|step">Ajouter</button></div>
@@ -959,12 +958,13 @@ async function cqAssign(d,n){cqOpen=null;const cs=curStep(d),up={intervenant:n||
   await patch(d,up,n?"On attend sur : "+n:"Personne retirée");cqRerender()}
 async function cqStep(d){const el=$("#cqIn"),v=(el&&el.value||"").trim();if(!v)return toast("Écrivez l'étape");const k="x"+Date.now().toString(36),q=cqQui;cqOpen=null;cqQui="";
   await patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:quiVal(q)}}:{})},q?"Étape ajoutée pour "+q:"Étape ajoutée");cqRerender()}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq]");if(!b||!b.closest(".cwrap"))return;
-  const id=(b.closest(".cwrap").querySelector("[data-open]")||{}).dataset?.open,d=dossiers.find(x=>x.id===id);if(!d)return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq]");if(!b||!b.closest(".card[data-open]"))return;
+  const id=b.closest(".card[data-open]").dataset.open,d=dossiers.find(x=>x.id===id);if(!d)return;
   if(b.dataset.cq!==undefined){cqOpen=cqOpen===b.dataset.cq?null:b.dataset.cq;cqQui="";cqRerender();setTimeout(()=>{const i=$("#cqIn");if(i&&cqOpen&&cqOpen.endsWith("step"))i.focus({preventScroll:true})},30);return}
   if(b.dataset.cqv!==undefined)return cqAssign(d,b.dataset.cqv);
   if(b.dataset.cqq!==undefined){cqQui=cqQui===b.dataset.cqq?"":b.dataset.cqq;b.parentElement.querySelectorAll("[data-cqq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cqq===cqQui));return}
   if(b.dataset.cqok){const k=b.dataset.cqok.split("|")[1];if(k==="step")return cqStep(d);const n=($("#cqIn").value||"").trim();if(!n)return toast("Écrivez le nom de l'intervenant");return cqAssign(d,n)}});
+document.addEventListener("keydown",e=>{const c=e.target;if((e.key==="Enter"||e.key===" ")&&c&&c.matches&&c.matches("div.card[data-open]")){e.preventDefault();c.click();return}});
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!e.target||e.target.id!=="cqIn")return;e.preventDefault();const d=dossiers.find(x=>x.id===e.target.dataset.cqid);if(!d)return;
   if(e.target.dataset.cqk==="step")cqStep(d);else{const n=e.target.value.trim();if(n)cqAssign(d,n)}});
 function grilleBox(){const G=grille(),n=G.reduce((x,g)=>x+g.items.length,0);
@@ -3749,6 +3749,7 @@ function openLogForm(id){
 /* ---------- events ---------- */
 function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
 document.addEventListener("click",e=>{
+  if(e.target.closest(".cqi,.cqp"))return;
   const t=e.target.closest("[data-open],[data-close],[data-view],[data-ft],[data-log],[data-edlog],[data-men],[data-mode],[data-lstab],[data-thumb],[data-delph],[data-aud],[data-pf],[data-sec],[data-att]");if(!t)return;
   if(t.dataset.aud){openAudit(t.dataset.aud);return}
   if(t.dataset.thumb){$("#lbImg").src=blob(t.dataset.thumb);$("#lb").hidden=false;return}
