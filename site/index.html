@@ -136,6 +136,54 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .pinfos .pv{font-size:15px;color:var(--ink);overflow-wrap:anywhere;white-space:pre-line}
 .oblig{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:1px 6px;margin-left:4px;text-transform:none;letter-spacing:0}
 .facbox.manque{border-color:var(--crit);box-shadow:0 0 0 2px var(--crit-bg)}
+.crwrap{gap:12px}
+.crbar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--bg);padding-block:8px;border-bottom:1px solid var(--line);margin-inline:-2px}
+.crbar #crSaved{flex:1;text-align:center;min-width:0}
+.crsec.off{opacity:.75}
+.crsech{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crtit{flex:1 1 auto;width:0;min-width:140px;font-family:var(--f-display);font-size:18px;font-weight:600;color:#A8932F;background:var(--sunk);border:1px solid transparent;border-radius:10px;padding:8px 10px}
+.crtit:focus{border-color:var(--line);background:var(--surface)}
+.crtog{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.crtog input{width:20px;height:20px}
+.crquick{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn.sm{font-size:13px;padding:5px 12px}
+.crgrp{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface)}
+.crgrp summary{cursor:pointer;font-weight:700;padding:4px 0;display:flex;justify-content:space-between;gap:8px}
+.crpt{display:flex;flex-direction:column;gap:6px;padding:7px 0;border-top:1px solid var(--line)}
+.crpt label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.crpt label input{width:20px;height:20px;flex:none;margin-top:1px}
+.crpt label>span{display:flex;flex-direction:column;min-width:0}
+.crpt.on{background:var(--ok-bg);margin-inline:-10px;padding-inline:10px}
+.crpt>input{margin-left:30px;width:calc(100% - 30px);box-sizing:border-box;max-width:calc(100% - 30px)}
+.crresd{flex:1 1 100%}
+.crresd summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand);padding:4px 0}
+.crresd .crres{margin-top:6px}
+.crres{align-items:flex-start}
+.crlib{display:flex;flex-direction:column;gap:6px}
+.critem{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.crih{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px}
+.crih .crmv{grid-column:1/-1;grid-row:1;justify-self:end}
+.crih .crarr,.crih input{grid-row:2}
+.crih input{width:100%;max-width:none;min-width:0;box-sizing:border-box;font-weight:700}
+.crarr{flex:none;font-weight:700}
+.crmv{display:flex;gap:4px;flex:none}
+.crmv button{width:30px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0;cursor:pointer;color:var(--ink)}
+.crmv button:disabled{opacity:.35;cursor:default}
+.crmv .del{color:var(--crit)}
+.crres{display:flex;flex-wrap:wrap;gap:5px}
+.crres button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);border-radius:999px;padding:4px 9px;cursor:pointer;text-align:left}
+.crres button.auto{background:var(--brand);color:var(--surface);border-color:var(--brand);font-weight:700}
+.crphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.crph{display:flex;flex-direction:column;gap:4px;min-width:0}
+.crph>button{position:relative;padding:0;border:2px solid var(--ok);border-radius:9px;overflow:hidden;aspect-ratio:3/4;background:var(--sunk);cursor:pointer}
+.crph img{width:100%;height:100%;object-fit:cover;display:block}
+.crph .crck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;line-height:22px;font-weight:700}
+.crph.off>button{border-color:var(--line);opacity:.45}
+.crph.off .crck{background:rgb(0 0 0/.35)}
+.crph input{font-size:12px;padding:5px 7px}
+.crpts{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.crpts button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;cursor:pointer;color:var(--ink)}
+.crcall{border-top:1px solid var(--line);padding-top:10px}
 .impgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
 .impit{display:flex;flex-direction:column;gap:4px;border:2px solid transparent;background:var(--surface);border-radius:10px;padding:4px;font:inherit;cursor:pointer;min-width:0;text-align:left}
 .impit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;display:block}
@@ -1589,6 +1637,7 @@ function openAudit(id){const r=logOpen||retLog;openId=null;formState=null;logOpe
 const audUpd=(a,obj,msg)=>enqueue(()=>db.doc("audits/"+a.id).update(obj)).then(()=>{if(msg)toast(msg)},e=>toast(failMsg(e)));
 let delAsk=null;
 function renderAudit(){
+  if(crOpen&&crOpen===auditOpen){if(!crD)renderCr();return}
   const a=audits.find(x=>x.id===auditOpen),s=$("#sheet");
   if(!a){s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>Audit introuvable</h2><button class="btn ghost" type="button" data-close>Fermer</button></div></div>`;return}
   const keep={},act=document.activeElement,fk=act&&s.contains(act)?(act.dataset.anote?"n:"+act.dataset.anote:act.dataset.anew?"w:"+act.dataset.anew:act.id||null):null,sy=s.scrollTop;
@@ -1624,8 +1673,9 @@ function renderAudit(){
       <button class="btn ${done?"pri":""}" type="button" data-apdf="">📄 Audit complet</button>
       <button class="kbtn men" type="button" data-apdf="men" aria-pressed="true">📄 Partie ménage</button>
       <button class="kbtn mnt" type="button" data-apdf="mnt" aria-pressed="true">📄 Partie maintenance</button>
-      <button class="btn" type="button" data-apdf="proprio">📄 Pour le propriétaire</button></div>
-      <span class="hint">« Pour le propriétaire » : première version simple (bilan, points à corriger avec photos, remarque générale), à retravailler.</span></div>`:""}
+</div></div>`:""}
+    <div class="pdfzone crcall"><span class="lbl">Pour le propriétaire</span><button class="btn pri" type="button" id="aCr">📝 ${a.crDoc?"Reprendre le compte rendu propriétaire":"Préparer le compte rendu propriétaire"}</button>
+      <span class="hint">Fiche à part : vous choisissez les points de l'audit, les textes et les photos, puis vous générez le PDF « Audit report » avec votre logo.${a.crMaj?" Brouillon modifié le "+fmtAt(a.crMaj)+".":""}</span></div>
     <button class="btn" type="button" id="aInfo">🔔 ${a.info&&a.info.at?"Informer à nouveau":"Informer Marion"}</button>
     <button class="btn" type="button" id="aCopy">Copier le résumé</button>
     ${["mnt","men"].some(K=>kItemsG(a,K).length||kDoc(a,K))?`<button class="btn" type="button" id="aSync">${["mnt","men"].some(K=>kDoc(a,K))?"Mettre à jour les suivis":"Créer les suivis maintenant"}</button>`:""}
@@ -1673,6 +1723,7 @@ function renderAudit(){
   if($("#aEnd"))$("#aEnd").onclick=()=>{const rest=st.tot-st.c;$("#aEndZone").innerHTML=`<div class="confirm">${rest?rest+" point"+(rest>1?"s":"")+" non contrôlé"+(rest>1?"s":"")+". ":""}Terminer l'audit ?<button class="btn pri" type="button" id="aEndYes">Oui, terminer</button><button class="btn ghost" type="button" id="aEndNo">Annuler</button></div>`;
     $("#aEndYes").onclick=async()=>{await audUpd(a,{statut:"termine",finLe:nowIso()},"Audit terminé");if(kItemsG(a,"mnt").length||kItemsG(a,"men").length){try{await syncAll(a)}catch(e){toast(failMsg(e))}}};$("#aEndNo").onclick=renderAudit};
   if($("#aReopen"))$("#aReopen").onclick=()=>audUpd(a,{statut:"en_cours",finLe:null},"Audit rouvert");
+  if($("#aCr"))$("#aCr").onclick=()=>{crOpen=a.id;crD=crLoad(a);crPick=null;crAsk=null;s.scrollTop=0;renderCr()};
   s.querySelectorAll("[data-apdf]").forEach(b=>b.onclick=async()=>{const k=b.dataset.apdf||null,lab=b.textContent;b.disabled=true;b.textContent="Préparation du PDF…";try{if(k==="synth")await synthPdf(a);else await auditPdf(a,k)}catch(e){if(!(e&&e.code==="declined"))toast("Le PDF n'a pas pu être créé, réessayez")}b.disabled=false;b.textContent=lab});
   $("#aCopy").onclick=()=>{const t=auditText(a);const show=()=>{$("#aCopyZone").innerHTML=`<textarea class="copybox" readonly></textarea><span class="hint">Sélectionnez et copiez le texte.</span>`;const ta=$("#aCopyZone textarea");ta.value=t;ta.focus();ta.select()};
     try{navigator.clipboard.writeText(t).then(()=>toast("Résumé copié, prêt à coller"),show)}catch(e){show()}};
@@ -1708,6 +1759,210 @@ function albsLogo(){
 /* Pose le logo dans un cartouche blanc arrondi ; renvoie la largeur occupée */
 function pdfLogo(doc,lg,x,y,maxW,maxH,pad=2.5){let w=maxW,h=lg.h*w/lg.w;if(h>maxH){h=maxH;w=lg.w*h/lg.h}
   doc.setFillColor(255,255,255);doc.roundedRect(x,y,w+2*pad,h+2*pad,2.5,2.5,"F");doc.addImage(lg.u,lg.fmt,x+pad,y+pad,w,h);return{w:w+2*pad,h:h+2*pad}}
+/* ===== Compte rendu propriétaire (fiche à part, après un audit) =====
+   Brouillon gardé sur l'audit (crDoc), modèles de textes par propriétaire dans config/crModeles. */
+let crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
+const CR_STD={
+  grand:"AUDIT REPORT", sous:"ANALYSE ET RECOMMANDATIONS",
+  intro:"Bonjour,\n\nDans le cadre de notre démarche qualité, nous avons réalisé un audit complet du logement {logement}. Cette visite nous a permis de vérifier en détail la literie, les équipements, les salles de bain, le mobilier et l’état général du logement.",
+  constat:{titre:"Constat général",texte:"L’audit a permis d’identifier quelques ajustements simples, que nous avons déjà pris en charge à nos frais, ainsi que certaines interventions liées à l’usure naturelle du logement ou à des dégradations occasionnées lors de précédents séjours et que nous avons déclarées en litige. Ces améliorations pourront être envisagées progressivement, avec votre accord."},
+  remise:{titre:"Remise à niveau immédiate",intro:"Les actions suivantes ont déjà été réalisées dans le logement par nos soins :",apres:""},
+  couettes:{on:true,titre:"Couettes et coussins",texte:"Nous préconisons un lavage complet des couettes et des coussins afin de garantir une literie propre, fraîche et accueillante pour les prochains voyageurs.\n\nTARIF : 20 euros par lit double, nous fournissons les couettes de rechange à laisser dans les appartements pour la rotation."},
+  mobilier:{titre:"Mobilier"}, maint:{titre:"Maintenances"},
+  prio:{titre:"Priorités et prochaines étapes",texte:"Les différents points relevés peuvent être réalisés progressivement, selon les priorités et le budget disponible.\n\nNous restons bien entendu disponibles pour échanger sur ces recommandations, organiser les interventions souhaitées et transmettre les devis nécessaires."},
+  fin:"À bientôt,\nL’équipe À La Bonne Sonnette"};
+/* Actions de base proposées dans « Remise à niveau immédiate » (les 6 premières : actions habituelles) */
+const CR_BASE=["lavage des alèses","remise du chauffage en mode hiver et remplacement des piles","nettoyage à l’éponge magique des traces pouvant être retirées sur les murs","réalisation d’un cycle d’entretien du lave-vaisselle","détartrage de la bouilloire et de la machine à café","contrôle complet du ménage et reprise des derniers détails nécessaires",
+  "complément du linge de lit et de toilette","complément de la vaisselle et des ustensiles de cuisine","réassort des consommables (papier toilette, savon, produits d’entretien, café, thé)","remplacement des ampoules défectueuses","remplacement des piles des télécommandes","test des détecteurs de fumée",
+  "nettoyage des filtres de la hotte","nettoyage du filtre et du joint de la machine à laver","dégivrage et nettoyage du réfrigérateur et du congélateur","détartrage des robinets, de la douche et des pommeaux","nettoyage des siphons et des évacuations","nettoyage des vitres",
+  "dépoussiérage des radiateurs, plinthes et luminaires","resserrage des poignées, charnières et meubles","graissage des portes et serrures qui grincent","vérification du Wi-Fi et redémarrage de la box","nettoyage du balcon ou de la terrasse","aération du logement et traitement des odeurs","mise à jour du livret d’accueil et des consignes"];
+const CR_RESOS=["Nous préconisons son remplacement.","Prévoir une retouche.","Il conviendrait de reprendre la fixation.","Faire constater, reboucher et repeindre après vérification de l’origine.","Nous l’avons déjà pris en charge, à nos frais.","Dégradation déclarée en litige auprès de la plateforme.","Un devis peut vous être transmis sur demande.","À prévoir avec votre accord, selon vos priorités."];
+const crUid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const crFold=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function crOwner(a){const l=logByName(a.logement),p=l&&prospectOf(l),v=p?pV(p):{};const nom=[v.prop_nom,v.soc_nom].filter(Boolean).join(" · ");
+  return nom?{key:"p_"+crFold(nom).replace(/[^a-z0-9]+/g,"_"),nom}:{key:"l_"+crFold(a.logement).replace(/[^a-z0-9]+/g,"_"),nom:"le propriétaire de "+a.logement}}
+function crTpl(a){let m=null;try{const r=crModeles[crOwner(a).key];m=r&&r.json?JSON.parse(r.json):null}catch(e){}
+  const T=JSON.parse(JSON.stringify(CR_STD));if(m)for(const k of Object.keys(T)){if(m[k]==null)continue;if(typeof T[k]==="object")Object.assign(T[k],m[k]);else T[k]=m[k]}return T}
+function crReso(t){t=crFold(t);
+  if(/enduit|platre|placo|peinture|fissur|trou|reboucher/.test(t))return CR_RESOS[3];
+  if(/trace|marque|tache|rayure|salit|sale\b|eclat/.test(t))return CR_RESOS[1];
+  if(/fix|branl|instable|decroch|tombe|bouge|desserr/.test(t))return CR_RESOS[2];
+  if(/cass|abim|endommag|fonctionne pas|marche pas|\bhs\b|manqu|incomplet|use|remplac|perce|dechir|fuit|fuite/.test(t))return CR_RESOS[0];
+  return "Nous vous proposons de prévoir une intervention, avec votre accord."}
+function crPropose(a,it){const n=(audSt(a,it.k).note||"").trim(),c=n?n.charAt(0).toUpperCase()+n.slice(1)+(/[.!?…]$/.test(n)?"":"."):"";return (c?c+"\n":"")+crReso(it.label+" "+n)}
+const crItemFrom=(a,it)=>({id:crUid(),k:it.k,titre:it.label,texte:crPropose(a,it),photos:audPhotos(a,it.k).map(p=>({a:p.a,on:true,leg:""}))});
+const crPtTxt=(a,it)=>{const n=(audSt(a,it.k).note||"").trim();return n?it.label+" : "+n:it.label};
+function crNew(a){const T=crTpl(a),nom=a.logement,S=t=>String(t||"").split("{logement}").join(nom);
+  const maint=audItems(a).filter(it=>{const x=audSt(a,it.k);return x.controle&&x.rep==="non"&&x.maint}).map(it=>crItemFrom(a,it));
+  return {v:1,nom,grand:S(T.grand),sous:S(T.sous),intro:S(T.intro),
+    constat:{on:true,titre:S(T.constat.titre),texte:S(T.constat.texte)},
+    remise:{on:true,titre:S(T.remise.titre),intro:S(T.remise.intro),apres:S(T.remise.apres),base:{},pts:{},libres:[],libre:""},
+    couettes:{on:T.couettes.on!==false,titre:S(T.couettes.titre),texte:S(T.couettes.texte)},
+    mobilier:{on:true,titre:S(T.mobilier.titre),items:[]},maint:{on:true,titre:S(T.maint.titre),items:maint},
+    autres:[],prio:{on:true,titre:S(T.prio.titre),texte:S(T.prio.texte)},fin:S(T.fin)}}
+function crLoad(a){try{if(a.crDoc){const d=JSON.parse(a.crDoc);if(d&&d.v){const r=d.remise;r.base=r.base||{};if(r.libre==null){r.libre=(r.libres||[]).map(l=>l.t).filter(Boolean).join("\n");r.libres=[]}return d}}}catch(e){}return crNew(a)}
+const crGet=(o,p)=>p.split("|").reduce((x,k)=>x==null?x:x[k],o);
+const crSet=(o,p,v)=>{const ks=p.split("|"),l=ks.pop(),t=ks.reduce((x,k)=>x[k],o);t[l]=v};
+function crSave(now){clearTimeout(crSaveT);const a=audits.find(x=>x.id===crOpen),d=crD;if(!a||!d)return;const go=()=>audUpd(a,{crDoc:JSON.stringify(d),crMaj:nowIso()}).then(()=>{const m=$("#crSaved");if(m)m.textContent="✓ Enregistré"});
+  if(now)return go();const m=$("#crSaved");if(m)m.textContent="Enregistrement…";crSaveT=setTimeout(go,900)}
+function crRename(nv){const old=crD.nom;nv=nv.trim();if(!nv||nv===old)return;const walk=o=>{for(const k of Object.keys(o)){if(typeof o[k]==="string"){if(k!=="a"&&k!=="k"&&k!=="id")o[k]=o[k].split(old).join(nv)}else if(o[k]&&typeof o[k]==="object")walk(o[k])}};walk(crD);crD.nom=nv}
+function crModelFrom(d){const T=s=>String(s||"").split(d.nom).join("{logement}");
+  return {grand:T(d.grand),sous:T(d.sous),intro:T(d.intro),constat:{titre:T(d.constat.titre),texte:T(d.constat.texte)},remise:{titre:T(d.remise.titre),intro:T(d.remise.intro),apres:T(d.remise.apres)},
+    couettes:{on:d.couettes.on,titre:T(d.couettes.titre),texte:T(d.couettes.texte)},mobilier:{titre:T(d.mobilier.titre)},maint:{titre:T(d.maint.titre)},prio:{titre:T(d.prio.titre),texte:T(d.prio.texte)},fin:T(d.fin)}}
+function crApplyTexts(T){const d=crD,S=t=>String(t||"").split("{logement}").join(d.nom);
+  Object.assign(d,{grand:S(T.grand),sous:S(T.sous),intro:S(T.intro),fin:S(T.fin)});d.constat.titre=S(T.constat.titre);d.constat.texte=S(T.constat.texte);
+  Object.assign(d.remise,{titre:S(T.remise.titre),intro:S(T.remise.intro),apres:S(T.remise.apres)});Object.assign(d.couettes,{on:T.couettes.on!==false,titre:S(T.couettes.titre),texte:S(T.couettes.texte)});
+  d.mobilier.titre=S(T.mobilier.titre);d.maint.titre=S(T.maint.titre);d.prio.titre=S(T.prio.titre);d.prio.texte=S(T.prio.texte)}
+function crExit(){if(crD)crSave(true);crOpen=null;crD=null;crPick=null;crAsk=null;$("#sheet").scrollTop=0;renderAudit()}
+
+function crItemsHtml(a,p,S,sing){
+  const it=(x,i)=>{const q=p+"|items|"+i;return `<div class="critem">
+    <div class="crih"><span class="crarr" aria-hidden="true">⟶</span><input type="text" data-cr="${q}|titre" value="${esc(x.titre)}" placeholder="Titre, ex. : Store des velux à contrôler" aria-label="Titre de l'élément">
+      <div class="crmv"><button type="button" data-crmv="${q}|-1" aria-label="Monter" ${i?"":"disabled"}>↑</button><button type="button" data-crmv="${q}|1" aria-label="Descendre" ${i<S.items.length-1?"":"disabled"}>↓</button><button type="button" class="del" data-crdel="${q}" aria-label="Retirer cet élément">✕</button></div></div>
+    <textarea data-cr="${q}|texte" rows="4" placeholder="Constat et solution proposée au propriétaire…">${esc(x.texte)}</textarea>
+    <div class="crres"><button type="button" class="auto" data-crauto="${q}">✨ Proposer un texte</button><details class="crresd"><summary>+ Phrases toutes prêtes</summary><div class="crres">${CR_RESOS.map((r,j)=>`<button type="button" data-cres="${q}|${j}">+ ${esc(r)}</button>`).join("")}</div></details></div>
+    ${x.photos.length?`<div class="crphs">${x.photos.map((ph,j)=>`<div class="crph ${ph.on?"":"off"}"><button type="button" data-crph="${q}|photos|${j}" aria-pressed="${ph.on}" aria-label="${ph.on?"Retirer cette photo du PDF":"Mettre cette photo dans le PDF"}"><img src="${blob(ph.a)}" alt="" loading="lazy"><span class="crck">${ph.on?"✓":""}</span></button><input type="text" data-cr="${q}|photos|${j}|leg" value="${esc(ph.leg||"")}" placeholder="Légende" aria-label="Légende de la photo"></div>`).join("")}</div><span class="hint">Touchez une photo pour la mettre ou la retirer du PDF.</span>`:""}
+    <div class="chips">${assets?`<label class="btn photo-btn sm">📷 Ajouter une photo<input type="file" accept="image/*" multiple hidden data-crup="${q}"></label>`:""}<button type="button" class="btn sm" data-crpick="${q}|ph" aria-expanded="${crPick===q+"|ph"}">🖼 Photos de l'audit</button></div>
+    ${crPick===q+"|ph"?(()=>{const have=new Set(x.photos.map(ph=>ph.a)),all=audItems(a).flatMap(t=>audPhotos(a,t.k).map(ph=>({a:ph.a,lab:t.label}))).filter(ph=>!have.has(ph.a));
+      return `<div class="quipick">${all.length?`<span class="hint">Touchez une photo prise pendant l'audit pour l'ajouter.</span><div class="impgrid">${all.map(ph=>`<button type="button" class="impit" data-craddph="${q}|${esc(ph.a)}"><img src="${blob(ph.a)}" alt="" loading="lazy"><span class="impn">${esc(ph.lab)}</span></button>`).join("")}</div>`:`<span class="hint">Aucune autre photo dans cet audit.</span>`}</div>`})():""}
+  </div>`};
+  return `${S.items.map(it).join("")||`<div class="hint">Aucun élément pour l'instant.</div>`}
+    <div class="chips"><button type="button" class="btn" data-crpick="${p}|add" aria-expanded="${crPick===p+"|add"}">+ ${esc(sing)}</button></div>
+    ${crPick===p+"|add"?(()=>{const used=new Set(S.items.map(x=>x.k).filter(Boolean)),pts=audItems(a).filter(t=>!used.has(t.k)).sort((u,v)=>{const r=t=>{const x=audSt(a,t.k);return x.rep==="non"?0:audPhotos(a,t.k).length||x.note?1:2};return r(u)-r(v)});
+      return `<div class="quipick"><span class="hint">Choisissez un point de l'audit : son titre, sa remarque, une proposition de solution et ses photos sont repris.</span>
+      <div class="crpts">${pts.map(t=>{const x=audSt(a,t.k),n=audPhotos(a,t.k).length;return `<button type="button" data-cradd="${p}|${esc(t.k)}"><b>${esc(t.label)}</b><span class="hint">${esc(t.sec)}${x.controle?(x.rep==="non"?" · ✗ problème":x.rep==="oui"?" · ✓ conforme":" · N/C"):""}${n?" · 📷 "+n:""}${x.note?" · "+esc(x.note.slice(0,60)):""}</span></button>`}).join("")}</div>
+      <button type="button" class="btn" data-cradd="${p}|">✎ Élément libre (sans point de l'audit)</button></div>`})():""}`}
+
+function renderCr(){
+  const a=audits.find(x=>x.id===crOpen),s=$("#sheet");if(!a||!crD){crOpen=null;crD=null;renderAudit();return}
+  const D=crD,sy=s.scrollTop,O=crOwner(a),hasM=!!crModeles[O.key];
+  const ta=(p,rows,ph="")=>`<textarea data-cr="${p}" rows="${rows}" placeholder="${esc(ph)}">${esc(crGet(D,p)||"")}</textarea>`;
+  const sec=(p,body,extra="")=>{const S=crGet(D,p);return `<div class="box crsec ${S.on?"":"off"}"><div class="crsech"><input type="text" class="crtit" data-cr="${p}|titre" value="${esc(S.titre)}" aria-label="Titre de l'encart"><label class="crtog"><input type="checkbox" data-crb="${p}|on" ${S.on?"checked":""}><span>${S.on?"Dans le PDF":"Retiré du PDF"}</span></label>${extra}</div>${S.on?body:`<span class="hint">Cet encart n'apparaîtra pas dans le PDF. Cochez « Dans le PDF » pour le remettre.</span>`}</div>`};
+  const groups=(a.grille||[]).filter(g=>g.items.length);
+  const ptRow=t=>{const x=audSt(a,t.k),P=D.remise.pts[t.k],on=!!(P&&P.on),n=audPhotos(a,t.k).length;
+    return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crpt="${esc(t.k)}" ${on?"checked":""}><span><b>${esc(t.label)}</b><span class="hint">${x.controle?(x.rep==="non"?"✗ problème":x.rep==="oui"?"✓ conforme":"N/C"):"non contrôlé"}${x.menage?" · ménage":""}${x.maint?" · maintenance":""}${n?" · 📷 "+n:""}</span></span></label>
+      ${on?`<input type="text" data-cr="remise|pts|${esc(t.k)}|t" value="${esc(P.t||"")}" aria-label="Texte de la ligne">`:""}</div>`};
+  const baseRow=(t,i)=>{const B=D.remise.base["b"+i],on=!!(B&&B.on);return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crbase="${i}" ${on?"checked":""}><span><b>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</b></span></label>${on?`<input type="text" data-cr="remise|base|b${i}|t" value="${esc(B.t||t)}" aria-label="Texte de la ligne">`:""}</div>`};
+  const nBase=CR_BASE.filter((t,i)=>D.remise.base["b"+i]&&D.remise.base["b"+i].on).length;
+  const remiseBody=`${ta("remise|intro",2)}
+    <details class="crgrp crbase" open><summary>Actions courantes réalisées <span class="hint">${nBase} cochée${nBase>1?"s":""}</span></summary>
+      <div class="crquick" style="padding-block:6px"><button type="button" class="btn sm" data-crbq="hab">Cocher les 6 habituelles</button><button type="button" class="btn sm" data-crbq="none">Tout décocher</button></div>
+      ${CR_BASE.map(baseRow).join("")}</details>
+    <div class="field"><label>Autres actions réalisées (texte libre)</label>${ta("remise|libre",3,"Une action par ligne, ex. :\nremplacement de la poubelle de la salle de bain\nachat d’un nouveau tapis de bain")}<span class="hint">Chaque ligne devient un point de la liste.</span></div>
+    <span class="lbl" style="margin-top:6px">Points de l'audit</span>
+    <div class="crquick"><span class="lbl">Cocher d'un coup :</span><button type="button" class="btn sm" data-crq="men">Points ménage</button><button type="button" class="btn sm" data-crq="note">Points ✓ avec remarque</button><button type="button" class="btn sm" data-crq="none">Tout décocher</button></div>
+    <span class="hint">Cochez les points de l'audit déjà réglés par vos soins. Chaque point coché devient une ligne de la liste, et vous pouvez réécrire la ligne.</span>
+    ${groups.map(g=>`<details class="crgrp" ${g.items.some(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on)?"open":""}><summary>${esc(g.titre)} <span class="hint">${g.items.filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).length} / ${g.items.length} cochés</span></summary>${g.items.map(t=>ptRow({...t,sec:g.titre})).join("")}</details>`).join("")}
+    <div class="field"><label>Texte après la liste (facultatif)</label>${ta("remise|apres",2,"Ex. : Le livret d’accueil va être prochainement remplacé par un livret numérique.")}</div>`;
+  s.innerHTML=`<div class="wrap crwrap">
+    <div class="crbar"><button class="btn ghost" type="button" id="crBack">← Audit</button><span class="hint" id="crSaved">Enregistré auto.</span>${downloads?`<button class="btn pri" type="button" id="crPdf">📄 Générer le PDF</button>`:""}</div>
+    <h2 style="margin:4px 0 0">Compte rendu propriétaire</h2>
+    <span class="hint">Audit du ${fmt(a.date)} · ${esc(a.logement)} · pour ${esc(O.nom)}. Mise en page « Audit report » avec votre logo. Tout est modifiable : rien ne part au propriétaire sans que vous génériez le PDF.</span>
+    <div class="box crhead"><h3>En-tête</h3>
+      <div class="field"><label for="crGrand">Grand titre</label><input type="text" id="crGrand" data-cr="grand" value="${esc(D.grand)}"></div>
+      <div class="field"><label for="crNom">Nom du logement</label><input type="text" id="crNom" value="${esc(D.nom)}"><span class="hint">Il est remplacé partout dans le texte quand vous le changez.</span></div>
+      <div class="field"><label for="crSous">Sous-titre</label><input type="text" id="crSous" data-cr="sous" value="${esc(D.sous)}"></div>
+      <div class="field"><label>Introduction</label>${ta("intro",5)}</div></div>
+    ${sec("constat",ta("constat|texte",5))}
+    ${sec("remise",remiseBody)}
+    ${sec("couettes",ta("couettes|texte",5))}
+    ${sec("mobilier",crItemsHtml(a,"mobilier",D.mobilier,"Mobilier"))}
+    ${sec("maint",crItemsHtml(a,"maint",D.maint,"Maintenance"))}
+    ${D.autres.map((S,i)=>sec("autres|"+i,`${ta("autres|"+i+"|texte",3,"Texte d'introduction de la partie (facultatif)")}${crItemsHtml(a,"autres|"+i,S,"Élément")}`,`<button type="button" class="btn ghost sm" data-crsecdel="${i}" style="color:var(--crit)">Supprimer la partie</button>`)).join("")}
+    <button type="button" class="btn" id="crSecAdd" style="align-self:flex-start">+ Ajouter une partie libre</button>
+    ${sec("prio",ta("prio|texte",5))}
+    <div class="box"><h3>Signature</h3>${ta("fin",2)}<span class="hint">La dernière ligne est en gras dans le PDF.</span></div>
+    <div class="box crmod"><h3>Textes de ${esc(O.nom)}</h3>
+      <span class="hint">${hasM?"Ce propriétaire a ses propres textes : ils servent de départ à chaque nouveau compte rendu de ses logements.":"Ce propriétaire utilise les textes standards. Enregistrez vos textes pour les retrouver à chaque compte rendu de ses logements."} Les points, éléments et photos de l'audit ne font pas partie du modèle ; le nom du logement s'adapte tout seul.</span>
+      <div class="inline" id="crModZone">${crAsk==="std"?`<div class="confirm">Remplacer les textes par les textes standards ?<button class="btn pri" type="button" id="crStdYes">Oui</button><button class="btn ghost" type="button" data-crask="">Annuler</button></div>`
+        :crAsk==="new"?`<div class="confirm">Repartir de zéro depuis l'audit ? Vos choix et textes de ce brouillon seront perdus.<button class="btn pri" type="button" id="crNewYes">Oui, repartir</button><button class="btn ghost" type="button" data-crask="">Annuler</button></div>`
+        :`<button type="button" class="btn pri" id="crModSave">💾 Enregistrer ces textes pour ${esc(O.nom)}</button>${hasM?`<button type="button" class="btn" id="crModUse">Reprendre ses textes</button><button type="button" class="btn ghost" id="crModDel" style="color:var(--crit)">Supprimer ses textes</button>`:""}<button type="button" class="btn" data-crask="std">Textes standards</button><button type="button" class="btn ghost" data-crask="new">Repartir de l'audit</button>`}</div></div>
+    ${downloads?`<button class="btn pri" type="button" id="crPdf2" style="align-self:flex-start">📄 Générer le PDF propriétaire</button>`:`<span class="hint">Le PDF se génère depuis l'appli installée sur ce compte.</span>`}
+  </div>`;
+  s.scrollTop=sy;
+  const rr=()=>{crSave();renderCr()};
+  s.querySelectorAll("[data-cr]").forEach(el=>el.oninput=()=>{crSet(D,el.dataset.cr,el.value);crSave()});
+  $("#crNom").onchange=e=>{crRename(e.target.value);rr()};
+  s.querySelectorAll("[data-crb]").forEach(el=>el.onchange=()=>{crSet(D,el.dataset.crb,el.checked);rr()});
+  s.querySelectorAll("[data-crpt]").forEach(el=>el.onchange=()=>{const k=el.dataset.crpt,it=audItems(a).find(t=>t.k===k);if(!it)return;const P=D.remise.pts[k]||{t:crPtTxt(a,it)};P.on=el.checked;D.remise.pts[k]=P;rr()});
+  s.querySelectorAll("[data-crq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crq;for(const it of audItems(a)){const x=audSt(a,it.k),P=D.remise.pts[it.k]||{t:crPtTxt(a,it)};
+      if(q==="none")P.on=false;else if(q==="men"&&x.menage)P.on=true;else if(q==="note"&&x.controle&&x.rep==="oui"&&x.note)P.on=true;else continue;D.remise.pts[it.k]=P}rr()});
+  s.querySelectorAll("[data-crbase]").forEach(el=>el.onchange=()=>{const i=+el.dataset.crbase,B=D.remise.base["b"+i]||{t:CR_BASE[i]};B.on=el.checked;D.remise.base["b"+i]=B;rr()});
+  s.querySelectorAll("[data-crbq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crbq;CR_BASE.forEach((t,i)=>{const B=D.remise.base["b"+i]||{t};if(q==="none")B.on=false;else if(i<6)B.on=true;else return;D.remise.base["b"+i]=B});rr()});
+  s.querySelectorAll("[data-crpick]").forEach(b=>b.onclick=()=>{crPick=crPick===b.dataset.crpick?null:b.dataset.crpick;renderCr()});
+  s.querySelectorAll("[data-cradd]").forEach(b=>b.onclick=()=>{const v=b.dataset.cradd,i=v.lastIndexOf("|"),p=v.slice(0,i),k=v.slice(i+1),S=crGet(D,p),it=k&&audItems(a).find(t=>t.k===k);
+    S.items.push(it?crItemFrom(a,it):{id:crUid(),k:null,titre:"",texte:"",photos:[]});crPick=null;rr();if(!it){const ins=s.querySelectorAll(`[data-cr^="${p}|items|${S.items.length-1}|titre"]`);ins[0]?.focus()}});
+  s.querySelectorAll("[data-crdel]").forEach(b=>b.onclick=()=>{const p=b.dataset.crdel,i=p.lastIndexOf("|");crGet(D,p.slice(0,i)).splice(+p.slice(i+1),1);rr()});
+  s.querySelectorAll("[data-crmv]").forEach(b=>b.onclick=()=>{const v=b.dataset.crmv.split("|"),dir=+v.pop(),i=+v.pop(),arr=crGet(D,v.join("|")),j=i+dir;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];rr()});
+  s.querySelectorAll("[data-crauto]").forEach(b=>b.onclick=()=>{const q=b.dataset.crauto,x=crGet(D,q),it=x.k&&audItems(a).find(t=>t.k===x.k);x.texte=it?crPropose(a,it):crReso(x.titre+" "+x.texte);rr()});
+  s.querySelectorAll("[data-cres]").forEach(b=>b.onclick=()=>{const v=b.dataset.cres.split("|"),j=+v.pop(),x=crGet(D,v.join("|")),r=CR_RESOS[j];if(!x.texte.includes(r))x.texte=(x.texte.trim()?x.texte.trim()+"\n":"")+r;rr()});
+  s.querySelectorAll("[data-crph]").forEach(b=>b.onclick=()=>{const ph=crGet(D,b.dataset.crph);ph.on=!ph.on;rr()});
+  s.querySelectorAll("[data-craddph]").forEach(b=>b.onclick=()=>{const v=b.dataset.craddph,i=v.lastIndexOf("|");crGet(D,v.slice(0,i)).photos.push({a:v.slice(i+1),on:true,leg:""});rr()});
+  s.querySelectorAll("[data-crup]").forEach(inp=>inp.onchange=async e=>{const q=inp.dataset.crup,files=[...e.target.files];e.target.value="";if(!files.length)return;const lab=inp.parentElement;lab.firstChild.textContent="Envoi en cours… ";
+    let bad=0;for(const f of files){try{const id=await uploadOne(f);if(crD===D)crGet(D,q).photos.push({a:id,on:true,leg:""})}catch(err){bad++}}if(bad)toast(bad+" photo(s) non ajoutée(s)");if(crD===D)rr()});
+  if($("#crSecAdd"))$("#crSecAdd").onclick=()=>{D.autres.push({on:true,titre:"Nouvelle partie",texte:"",items:[]});rr()};
+  s.querySelectorAll("[data-crsecdel]").forEach(b=>b.onclick=()=>{D.autres.splice(+b.dataset.crsecdel,1);rr()});
+  s.querySelectorAll("[data-crask]").forEach(b=>b.onclick=()=>{crAsk=b.dataset.crask||null;renderCr()});
+  if($("#crStdYes"))$("#crStdYes").onclick=()=>{crApplyTexts(JSON.parse(JSON.stringify(CR_STD)));crAsk=null;rr();toast("Textes standards repris")};
+  if($("#crNewYes"))$("#crNewYes").onclick=()=>{const nom=D.nom;crD=crNew(a);if(nom!==a.logement)crRename(nom);crAsk=null;crPick=null;crSave();renderCr();toast("Compte rendu refait depuis l'audit")};
+  if($("#crModSave"))$("#crModSave").onclick=async()=>{try{await db.doc("config/crModeles").set({modeles:{...crModeles,[O.key]:{nom:O.nom,json:JSON.stringify(crModelFrom(D)),at:nowIso(),par:who()}}});toast("Textes enregistrés pour "+O.nom)}catch(e){toast(failMsg(e))}};
+  if($("#crModUse"))$("#crModUse").onclick=()=>{crApplyTexts(crTpl(a));rr();toast("Textes de "+O.nom+" repris")};
+  if($("#crModDel"))$("#crModDel").onclick=async()=>{const m={...crModeles};delete m[O.key];try{await db.doc("config/crModeles").set({modeles:m});toast("Textes de "+O.nom+" supprimés : les textes standards serviront")}catch(e){toast(failMsg(e))}};
+  $("#crBack").onclick=crExit;
+  ["crPdf","crPdf2"].forEach(id=>{const b=$("#"+id);if(b)b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent="Préparation du PDF…";try{crSave(true);await crPdf(a,D)}catch(e){if(!(e&&e.code==="declined"))toast("Le PDF n'a pas pu être créé, réessayez")}b.disabled=false;b.textContent=t}});
+}
+
+/* Texte en police de titre (Jost), dessiné en image pour garder la mise en page du modèle */
+async function crTxtImg(parts,o){try{await Promise.all([document.fonts.load(`${o.w} 40px Jost`),document.fonts.load(`italic ${o.w} 40px Jost`)])}catch(e){}
+  const S=12,px=o.mm*S,c=document.createElement("canvas"),g=c.getContext("2d"),f=it=>`${it?"italic ":""}${o.w} ${px}px Jost, "Century Gothic", "Futura", sans-serif`;
+  let wt=0;for(const [t,it] of parts){g.font=f(it);wt+=g.measureText(t).width}
+  c.width=Math.max(1,Math.ceil(wt+px*0.15));c.height=Math.ceil(px*1.2);let x=0;g.fillStyle=o.color;g.textBaseline="alphabetic";
+  for(const [t,it] of parts){g.font=f(it);g.fillText(t,x,px*0.92);x+=g.measureText(t).width}
+  return {u:c.toDataURL("image/png"),w:c.width/S,h:c.height/S,base:0.92*px/S}}
+async function crUrlData(u){const r=await fetch(u);if(!r.ok)throw new Error("img");const b=await r.blob();return await new Promise((ok,ko)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=ko;fr.readAsDataURL(b)})}
+
+async function crPdf(a,D){
+  await loadJsPdf();const doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
+  const W=210,H=297,M=10,CW=W-2*M,GOLD="#A8932F",INK=[20,20,20],GREY=[236,237,234],T=t=>pdfTxt(t);let y=0;
+  const newPage=()=>{doc.addPage();y=16};
+  const need=h=>{if(y+h>H-14)newPage()};
+  const para=(t,{size=11.3,style="normal",x=M,w=CW,lh=6.1,gap=3}={})=>{doc.setFont("helvetica",style);doc.setFontSize(size);doc.setTextColor(...INK);
+    for(const p of String(t||"").split(/\n/)){if(!p.trim()){y+=gap;continue}const L=doc.splitTextToSize(T(p),w);for(const l of L){need(lh);doc.text(l,x,y+lh*0.75);y+=lh}y+=gap*0.6}};
+  const heads={};const head=async t=>{need(17.5+16);doc.setFillColor(...GREY);doc.roundedRect(M,y,CW,17.5,3,3,"F");
+    const im=heads[t]||(heads[t]=await crTxtImg([[t,false]],{mm:7.2,w:600,color:GOLD}));const hh=Math.min(im.h,14),ww=im.w*hh/im.h;doc.addImage(im.u,"PNG",M+4.2,y+(17.5-hh)/2+0.6,ww,hh);y+=17.5+5.5};
+  const arrow=(x,yy)=>{doc.setDrawColor(...INK);doc.setFillColor(...INK);doc.setLineWidth(0.35);doc.line(x,yy,x+3.6,yy);doc.triangle(x+4.4,yy,x+3.2,yy-0.8,x+3.2,yy+0.8,"F")};
+  const imgs={};const img=async id=>imgs[id]||(imgs[id]=await imgData(id));
+  // En-tête : fond texturé, titre doré, sous-titre, logo
+  const HH=63;try{doc.addImage(await crUrlData("cr-fond.jpg"),"JPEG",0,0,W,HH)}catch(e){doc.setFillColor(222,228,226);doc.rect(0,0,W,HH,"F")}
+  const nom=D.nom.toUpperCase(),cut=nom.indexOf(" - ");
+  const l1=await crTxtImg([[T(D.grand).toUpperCase(),false]],{mm:11.8,w:600,color:GOLD}),l2=await crTxtImg(cut>0?[[nom.slice(0,cut)+" ",false],[nom.slice(cut+1),true]]:[[nom,false]],{mm:10.2,w:600,color:GOLD});
+  const sc=Math.min(1,(W-24)/Math.max(l1.w,l2.w)),bw=Math.max(l1.w,l2.w)*sc,bx=(W-bw)/2;
+  doc.addImage(l1.u,"PNG",bx,1.0,l1.w*sc,l1.h*sc);doc.addImage(l2.u,"PNG",bx,1.0+12.4*sc,l2.w*sc,l2.h*sc);
+  doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(10,10,10);doc.text(T(D.sous).toUpperCase(),W/2,34.6,{align:"center"});
+  try{const lg=await albsLogo();const w=49,h=lg.h*w/lg.w;doc.addImage(lg.u,lg.fmt,(W-w)/2,Math.min(46,HH-2.5-h),w,h)}catch(e){}
+  y=HH+6;
+  para(D.intro,{size:11.8,style:"italic",lh:6.4,gap:3.6});y+=3;
+  const items=async S=>{for(const x of S.items){const pics=x.photos.filter(p=>p.on);
+      need(12);doc.setFont("helvetica","bold");doc.setFontSize(10.5);doc.setTextColor(...INK);arrow(M,y+3.4);const L=doc.splitTextToSize(T(x.titre||""),CW-7);doc.text(L,M+6,y+4.4);y+=L.length*5+3;
+      if(x.texte.trim())para(x.texte);y+=1;
+      for(let i=0;i<pics.length;i+=3){const row=[];for(const p of pics.slice(i,i+3)){try{const im=await img(p.a);let w=48,h=im.h*w/im.w;if(h>64){h=64;w=im.w*h/im.h}row.push({p,im,w,h})}catch(e){}}
+        if(!row.length)continue;const rh=Math.max(...row.map(r=>r.h)),cap=row.some(r=>r.p.leg)?5:0;need(rh+cap+4);const tw=row.reduce((t,r)=>t+r.w,0)+(row.length-1)*8;let x0=(W-tw)/2;
+        for(const r of row){doc.addImage(r.im.u,"JPEG",x0,y,r.w,r.h);if(r.p.leg){doc.setFont("helvetica","normal");doc.setFontSize(7);doc.setTextColor(...INK);doc.text(doc.splitTextToSize(T(r.p.leg),r.w+6).slice(0,2),x0+r.w/2,y+r.h+3,{align:"center"})}x0+=r.w+8}
+        y+=rh+cap+5}
+      y+=5}};
+  if(D.constat.on){await head(D.constat.titre);para(D.constat.texte);y+=4}
+  if(D.remise.on){const pts=audItems(a).filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).map(t=>D.remise.pts[t.k].t),base=CR_BASE.map((t,i)=>D.remise.base&&D.remise.base["b"+i]).filter(B=>B&&B.on).map(B=>B.t),lines=[...base,...pts,...(D.remise.libres||[]).map(l=>l.t),...String(D.remise.libre||"").split("\n")].map(t=>String(t||"").trim()).filter(Boolean);
+    if(lines.length||D.remise.apres.trim()){await head(D.remise.titre);if(D.remise.intro.trim())para(D.remise.intro);y+=1.5;
+      doc.setFont("helvetica","normal");doc.setFontSize(11);for(const l of lines){const L=doc.splitTextToSize(T(l),CW-8);need(L.length*5.6+1);doc.setFillColor(...INK);doc.circle(M+3,y+2.9,0.9,"F");doc.setTextColor(...INK);doc.setFont("helvetica","normal");doc.setFontSize(11);doc.text(L,M+7,y+4.2);y+=L.length*5.6+0.7}
+      y+=3;if(D.remise.apres.trim())para(D.remise.apres);y+=4}}
+  if(D.couettes.on){await head(D.couettes.titre);para(D.couettes.texte);y+=4}
+  for(const S of [D.mobilier,D.maint,...D.autres]){if(!S.on||(!S.items.length&&!(S.texte||"").trim()))continue;await head(S.titre);if((S.texte||"").trim()){para(S.texte);y+=2}await items(S)}
+  if(D.prio.on){await head(D.prio.titre);para(D.prio.texte);y+=2}
+  const fl=String(D.fin||"").split("\n");fl.forEach((l,i)=>{if(!l.trim()){y+=2;return}para(l,{style:i===fl.length-1?"bold":"normal",gap:2})});
+  const slug=String(D.nom).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
+  await downloads.save({filename:"audit-proprietaire-"+slug+"-"+a.date+".pdf",data:doc.output("blob")});toast("PDF propriétaire prêt");
+}
+
 async function auditPdf(a,kind){
   await loadJsPdf();const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4"});
   const W=210,H=297,M=16,INK=[43,30,23],MUT=[122,101,88],BR=[156,91,69],GOLD=[201,161,90],CREAM=[251,243,231],OK=[63,122,77],CR=[184,58,46],NA=[140,130,120];
@@ -3227,7 +3482,7 @@ function openLogForm(id){
 }
 
 /* ---------- events ---------- */
-function closeSheet(){if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
+function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-open],[data-close],[data-view],[data-ft],[data-log],[data-edlog],[data-men],[data-mode],[data-lstab],[data-thumb],[data-delph],[data-aud],[data-pf],[data-sec],[data-att]");if(!t)return;
   if(t.dataset.aud){openAudit(t.dataset.aud);return}
@@ -3289,6 +3544,7 @@ async function startApp(user){
   db.doc("config/menage").onSnapshot(s=>{const d=s.exists?s.data():{};cfgM={protocole:d.protocole||[],equipe:d.equipe||[]};render()},()=>{});
   db.collection("menages").onSnapshot(s=>{menages=s.docs.map(d=>({id:d.id,...d.data()}));render();if(menOpen&&!degForm)renderMenage();else if(logOpen&&lsTab==="menages"&&!busy())renderLogSheet();else if(openId)renderDetail()},()=>{});
   db.doc("config/audit").onSnapshot(s=>{auditCfg=s.exists?s.data():{};render();if(logOpen&&!busy())renderLogSheet()},()=>{});
+  db.doc("config/crModeles").onSnapshot(s=>{crModeles=s.exists?(s.data().modeles||{}):{};if(crOpen&&crD&&!busy())renderCr()},()=>{});
   if(me.role==="equipe"){
     db.doc("config/sauvegarde").onSnapshot(s=>{sauvegarde=s.exists?s.data():{};render()},()=>{});
     db.doc("config/societe").onSnapshot(sn=>{socCfg=sn.exists?sn.data():{}},()=>{});
