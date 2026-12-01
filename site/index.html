@@ -1771,6 +1771,11 @@ const CR_STD={
   mobilier:{titre:"Mobilier"}, maint:{titre:"Maintenances"},
   prio:{titre:"Priorités et prochaines étapes",texte:"Les différents points relevés peuvent être réalisés progressivement, selon les priorités et le budget disponible.\n\nNous restons bien entendu disponibles pour échanger sur ces recommandations, organiser les interventions souhaitées et transmettre les devis nécessaires."},
   fin:"À bientôt,\nL’équipe À La Bonne Sonnette"};
+/* Actions de base proposées dans « Remise à niveau immédiate » (les 6 premières : actions habituelles) */
+const CR_BASE=["lavage des alèses","remise du chauffage en mode hiver et remplacement des piles","nettoyage à l’éponge magique des traces pouvant être retirées sur les murs","réalisation d’un cycle d’entretien du lave-vaisselle","détartrage de la bouilloire et de la machine à café","contrôle complet du ménage et reprise des derniers détails nécessaires",
+  "complément du linge de lit et de toilette","complément de la vaisselle et des ustensiles de cuisine","réassort des consommables (papier toilette, savon, produits d’entretien, café, thé)","remplacement des ampoules défectueuses","remplacement des piles des télécommandes","test des détecteurs de fumée",
+  "nettoyage des filtres de la hotte","nettoyage du filtre et du joint de la machine à laver","dégivrage et nettoyage du réfrigérateur et du congélateur","détartrage des robinets, de la douche et des pommeaux","nettoyage des siphons et des évacuations","nettoyage des vitres",
+  "dépoussiérage des radiateurs, plinthes et luminaires","resserrage des poignées, charnières et meubles","graissage des portes et serrures qui grincent","vérification du Wi-Fi et redémarrage de la box","nettoyage du balcon ou de la terrasse","aération du logement et traitement des odeurs","mise à jour du livret d’accueil et des consignes"];
 const CR_RESOS=["Nous préconisons son remplacement.","Prévoir une retouche.","Il conviendrait de reprendre la fixation.","Faire constater, reboucher et repeindre après vérification de l’origine.","Nous l’avons déjà pris en charge, à nos frais.","Dégradation déclarée en litige auprès de la plateforme.","Un devis peut vous être transmis sur demande.","À prévoir avec votre accord, selon vos priorités."];
 const crUid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const crFold=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
@@ -1791,11 +1796,11 @@ function crNew(a){const T=crTpl(a),nom=a.logement,S=t=>String(t||"").split("{log
   const maint=audItems(a).filter(it=>{const x=audSt(a,it.k);return x.controle&&x.rep==="non"&&x.maint}).map(it=>crItemFrom(a,it));
   return {v:1,nom,grand:S(T.grand),sous:S(T.sous),intro:S(T.intro),
     constat:{on:true,titre:S(T.constat.titre),texte:S(T.constat.texte)},
-    remise:{on:true,titre:S(T.remise.titre),intro:S(T.remise.intro),apres:S(T.remise.apres),pts:{},libres:[]},
+    remise:{on:true,titre:S(T.remise.titre),intro:S(T.remise.intro),apres:S(T.remise.apres),base:{},pts:{},libres:[],libre:""},
     couettes:{on:T.couettes.on!==false,titre:S(T.couettes.titre),texte:S(T.couettes.texte)},
     mobilier:{on:true,titre:S(T.mobilier.titre),items:[]},maint:{on:true,titre:S(T.maint.titre),items:maint},
     autres:[],prio:{on:true,titre:S(T.prio.titre),texte:S(T.prio.texte)},fin:S(T.fin)}}
-function crLoad(a){try{if(a.crDoc){const d=JSON.parse(a.crDoc);if(d&&d.v)return d}}catch(e){}return crNew(a)}
+function crLoad(a){try{if(a.crDoc){const d=JSON.parse(a.crDoc);if(d&&d.v){const r=d.remise;r.base=r.base||{};if(r.libre==null){r.libre=(r.libres||[]).map(l=>l.t).filter(Boolean).join("\n");r.libres=[]}return d}}}catch(e){}return crNew(a)}
 const crGet=(o,p)=>p.split("|").reduce((x,k)=>x==null?x:x[k],o);
 const crSet=(o,p,v)=>{const ks=p.split("|"),l=ks.pop(),t=ks.reduce((x,k)=>x[k],o);t[l]=v};
 function crSave(now){clearTimeout(crSaveT);const a=audits.find(x=>x.id===crOpen),d=crD;if(!a||!d)return;const go=()=>audUpd(a,{crDoc:JSON.stringify(d),crMaj:nowIso()}).then(()=>{const m=$("#crSaved");if(m)m.textContent="✓ Enregistré"});
@@ -1837,12 +1842,17 @@ function renderCr(){
   const ptRow=t=>{const x=audSt(a,t.k),P=D.remise.pts[t.k],on=!!(P&&P.on),n=audPhotos(a,t.k).length;
     return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crpt="${esc(t.k)}" ${on?"checked":""}><span><b>${esc(t.label)}</b><span class="hint">${x.controle?(x.rep==="non"?"✗ problème":x.rep==="oui"?"✓ conforme":"N/C"):"non contrôlé"}${x.menage?" · ménage":""}${x.maint?" · maintenance":""}${n?" · 📷 "+n:""}</span></span></label>
       ${on?`<input type="text" data-cr="remise|pts|${esc(t.k)}|t" value="${esc(P.t||"")}" aria-label="Texte de la ligne">`:""}</div>`};
+  const baseRow=(t,i)=>{const B=D.remise.base["b"+i],on=!!(B&&B.on);return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crbase="${i}" ${on?"checked":""}><span><b>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</b></span></label>${on?`<input type="text" data-cr="remise|base|b${i}|t" value="${esc(B.t||t)}" aria-label="Texte de la ligne">`:""}</div>`};
+  const nBase=CR_BASE.filter((t,i)=>D.remise.base["b"+i]&&D.remise.base["b"+i].on).length;
   const remiseBody=`${ta("remise|intro",2)}
+    <details class="crgrp crbase" open><summary>Actions courantes réalisées <span class="hint">${nBase} cochée${nBase>1?"s":""}</span></summary>
+      <div class="crquick" style="padding-block:6px"><button type="button" class="btn sm" data-crbq="hab">Cocher les 6 habituelles</button><button type="button" class="btn sm" data-crbq="none">Tout décocher</button></div>
+      ${CR_BASE.map(baseRow).join("")}</details>
+    <div class="field"><label>Autres actions réalisées (texte libre)</label>${ta("remise|libre",3,"Une action par ligne, ex. :\nremplacement de la poubelle de la salle de bain\nachat d’un nouveau tapis de bain")}<span class="hint">Chaque ligne devient un point de la liste.</span></div>
+    <span class="lbl" style="margin-top:6px">Points de l'audit</span>
     <div class="crquick"><span class="lbl">Cocher d'un coup :</span><button type="button" class="btn sm" data-crq="men">Points ménage</button><button type="button" class="btn sm" data-crq="note">Points ✓ avec remarque</button><button type="button" class="btn sm" data-crq="none">Tout décocher</button></div>
     <span class="hint">Cochez les points de l'audit déjà réglés par vos soins. Chaque point coché devient une ligne de la liste, et vous pouvez réécrire la ligne.</span>
     ${groups.map(g=>`<details class="crgrp" ${g.items.some(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on)?"open":""}><summary>${esc(g.titre)} <span class="hint">${g.items.filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).length} / ${g.items.length} cochés</span></summary>${g.items.map(t=>ptRow({...t,sec:g.titre})).join("")}</details>`).join("")}
-    <div class="crlib"><span class="lbl">Lignes libres</span>${D.remise.libres.map((l,i)=>`<div class="addrow"><input type="text" data-cr="remise|libres|${i}|t" value="${esc(l.t)}" placeholder="Ex. : lavage des alèses"><button type="button" class="btn ghost" data-crlibdel="${i}" aria-label="Retirer la ligne">✕</button></div>`).join("")}
-      <button type="button" class="btn sm" id="crLibAdd" style="align-self:flex-start">+ Ligne libre</button></div>
     <div class="field"><label>Texte après la liste (facultatif)</label>${ta("remise|apres",2,"Ex. : Le livret d’accueil va être prochainement remplacé par un livret numérique.")}</div>`;
   s.innerHTML=`<div class="wrap crwrap">
     <div class="crbar"><button class="btn ghost" type="button" id="crBack">← Audit</button><span class="hint" id="crSaved">Enregistré auto.</span>${downloads?`<button class="btn pri" type="button" id="crPdf">📄 Générer le PDF</button>`:""}</div>
@@ -1877,8 +1887,8 @@ function renderCr(){
   s.querySelectorAll("[data-crpt]").forEach(el=>el.onchange=()=>{const k=el.dataset.crpt,it=audItems(a).find(t=>t.k===k);if(!it)return;const P=D.remise.pts[k]||{t:crPtTxt(a,it)};P.on=el.checked;D.remise.pts[k]=P;rr()});
   s.querySelectorAll("[data-crq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crq;for(const it of audItems(a)){const x=audSt(a,it.k),P=D.remise.pts[it.k]||{t:crPtTxt(a,it)};
       if(q==="none")P.on=false;else if(q==="men"&&x.menage)P.on=true;else if(q==="note"&&x.controle&&x.rep==="oui"&&x.note)P.on=true;else continue;D.remise.pts[it.k]=P}rr()});
-  if($("#crLibAdd"))$("#crLibAdd").onclick=()=>{D.remise.libres.push({t:""});rr();const ins=s.querySelectorAll('[data-cr^="remise|libres|"]');ins[ins.length-1]?.focus()};
-  s.querySelectorAll("[data-crlibdel]").forEach(b=>b.onclick=()=>{D.remise.libres.splice(+b.dataset.crlibdel,1);rr()});
+  s.querySelectorAll("[data-crbase]").forEach(el=>el.onchange=()=>{const i=+el.dataset.crbase,B=D.remise.base["b"+i]||{t:CR_BASE[i]};B.on=el.checked;D.remise.base["b"+i]=B;rr()});
+  s.querySelectorAll("[data-crbq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crbq;CR_BASE.forEach((t,i)=>{const B=D.remise.base["b"+i]||{t};if(q==="none")B.on=false;else if(i<6)B.on=true;else return;D.remise.base["b"+i]=B});rr()});
   s.querySelectorAll("[data-crpick]").forEach(b=>b.onclick=()=>{crPick=crPick===b.dataset.crpick?null:b.dataset.crpick;renderCr()});
   s.querySelectorAll("[data-cradd]").forEach(b=>b.onclick=()=>{const v=b.dataset.cradd,i=v.lastIndexOf("|"),p=v.slice(0,i),k=v.slice(i+1),S=crGet(D,p),it=k&&audItems(a).find(t=>t.k===k);
     S.items.push(it?crItemFrom(a,it):{id:crUid(),k:null,titre:"",texte:"",photos:[]});crPick=null;rr();if(!it){const ins=s.querySelectorAll(`[data-cr^="${p}|items|${S.items.length-1}|titre"]`);ins[0]?.focus()}});
@@ -1941,7 +1951,7 @@ async function crPdf(a,D){
         y+=rh+cap+5}
       y+=5}};
   if(D.constat.on){await head(D.constat.titre);para(D.constat.texte);y+=4}
-  if(D.remise.on){const pts=audItems(a).filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).map(t=>D.remise.pts[t.k].t),lines=[...pts,...D.remise.libres.map(l=>l.t)].filter(t=>String(t||"").trim());
+  if(D.remise.on){const pts=audItems(a).filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).map(t=>D.remise.pts[t.k].t),base=CR_BASE.map((t,i)=>D.remise.base&&D.remise.base["b"+i]).filter(B=>B&&B.on).map(B=>B.t),lines=[...base,...pts,...(D.remise.libres||[]).map(l=>l.t),...String(D.remise.libre||"").split("\n")].map(t=>String(t||"").trim()).filter(Boolean);
     if(lines.length||D.remise.apres.trim()){await head(D.remise.titre);if(D.remise.intro.trim())para(D.remise.intro);y+=1.5;
       doc.setFont("helvetica","normal");doc.setFontSize(11);for(const l of lines){const L=doc.splitTextToSize(T(l),CW-8);need(L.length*5.6+1);doc.setFillColor(...INK);doc.circle(M+3,y+2.9,0.9,"F");doc.setTextColor(...INK);doc.setFont("helvetica","normal");doc.setFontSize(11);doc.text(L,M+7,y+4.2);y+=L.length*5.6+0.7}
       y+=3;if(D.remise.apres.trim())para(D.remise.apres);y+=4}}
