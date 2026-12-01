@@ -460,7 +460,9 @@ details.pers .list{margin-top:10px}
 .okko .okb[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
 .okko .kob[aria-pressed="true"]{background:var(--crit);border-color:var(--crit);color:#fff}
 .okko .nab[aria-pressed="true"]{background:var(--sunk);border-color:var(--muted);color:var(--ink)}
-.okko .okb{color:var(--ok)} .okko .kob{color:var(--crit)}
+.okko .okb{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)} .okko .kob{color:var(--crit);border-color:var(--crit);background:var(--crit-bg)}
+.tko{color:var(--crit);font-weight:700}
+.tok{color:var(--ok);font-weight:700}
 .aitem.oui{background:linear-gradient(90deg,var(--ok-bg),transparent 70%);margin-inline:-14px;padding-inline:14px}
 .ptdos{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--crit);background:var(--surface);border:1px dashed var(--crit);border-radius:10px;padding:8px 10px}
 .pdfzone{display:flex;flex-direction:column;gap:6px;flex:1 1 100%;width:100%;margin-block:6px}
@@ -1761,7 +1763,7 @@ function pdfLogo(doc,lg,x,y,maxW,maxH,pad=2.5){let w=maxW,h=lg.h*w/lg.w;if(h>max
   doc.setFillColor(255,255,255);doc.roundedRect(x,y,w+2*pad,h+2*pad,2.5,2.5,"F");doc.addImage(lg.u,lg.fmt,x+pad,y+pad,w,h);return{w:w+2*pad,h:h+2*pad}}
 /* ===== Compte rendu propriétaire (fiche à part, après un audit) =====
    Brouillon gardé sur l'audit (crDoc), modèles de textes par propriétaire dans config/crModeles. */
-let crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
+let crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
 const CR_STD={
   grand:"AUDIT REPORT", sous:"ANALYSE ET RECOMMANDATIONS",
   intro:"Bonjour,\n\nDans le cadre de notre démarche qualité, nous avons réalisé un audit complet du logement {logement}. Cette visite nous a permis de vérifier en détail la literie, les équipements, les salles de bain, le mobilier et l’état général du logement.",
@@ -1828,9 +1830,9 @@ function crItemsHtml(a,p,S,sing){
   </div>`};
   return `${S.items.map(it).join("")||`<div class="hint">Aucun élément pour l'instant.</div>`}
     <div class="chips"><button type="button" class="btn" data-crpick="${p}|add" aria-expanded="${crPick===p+"|add"}">+ ${esc(sing)}</button></div>
-    ${crPick===p+"|add"?(()=>{const used=new Set(S.items.map(x=>x.k).filter(Boolean)),pts=audItems(a).filter(t=>!used.has(t.k)).sort((u,v)=>{const r=t=>{const x=audSt(a,t.k);return x.rep==="non"?0:audPhotos(a,t.k).length||x.note?1:2};return r(u)-r(v)});
-      return `<div class="quipick"><span class="hint">Choisissez un point de l'audit : son titre, sa remarque, une proposition de solution et ses photos sont repris.</span>
-      <div class="crpts">${pts.map(t=>{const x=audSt(a,t.k),n=audPhotos(a,t.k).length;return `<button type="button" data-cradd="${p}|${esc(t.k)}"><b>${esc(t.label)}</b><span class="hint">${esc(t.sec)}${x.controle?(x.rep==="non"?" · ✗ problème":x.rep==="oui"?" · ✓ conforme":" · N/C"):""}${n?" · 📷 "+n:""}${x.note?" · "+esc(x.note.slice(0,60)):""}</span></button>`}).join("")}</div>
+    ${crPick===p+"|add"?(()=>{const used=new Set(S.items.map(x=>x.k).filter(Boolean)),pts=audItems(a).filter(t=>!used.has(t.k)&&audSt(a,t.k).controle&&audSt(a,t.k).rep==="non");
+      return `<div class="quipick"><span class="hint">Choisissez un point <b class="tko">✗ non conforme</b> de l'audit : son titre, sa remarque, une proposition de solution et ses photos sont repris.</span>${pts.length?"":`<span class="hint">Aucun autre point non conforme dans cet audit.</span>`}
+      <div class="crpts">${pts.map(t=>{const x=audSt(a,t.k),n=audPhotos(a,t.k).length;return `<button type="button" data-cradd="${p}|${esc(t.k)}"><b>${esc(t.label)}</b><span class="hint">${esc(t.sec)} · <b class="tko">✗ non conforme</b>${n?" · 📷 "+n:""}${x.note?" · "+esc(x.note.slice(0,60)):""}</span></button>`}).join("")}</div>
       <button type="button" class="btn" data-cradd="${p}|">✎ Élément libre (sans point de l'audit)</button></div>`})():""}`}
 
 function renderCr(){
@@ -1838,21 +1840,24 @@ function renderCr(){
   const D=crD,sy=s.scrollTop,O=crOwner(a),hasM=!!crModeles[O.key];
   const ta=(p,rows,ph="")=>`<textarea data-cr="${p}" rows="${rows}" placeholder="${esc(ph)}">${esc(crGet(D,p)||"")}</textarea>`;
   const sec=(p,body,extra="")=>{const S=crGet(D,p);return `<div class="box crsec ${S.on?"":"off"}"><div class="crsech"><input type="text" class="crtit" data-cr="${p}|titre" value="${esc(S.titre)}" aria-label="Titre de l'encart"><label class="crtog"><input type="checkbox" data-crb="${p}|on" ${S.on?"checked":""}><span>${S.on?"Dans le PDF":"Retiré du PDF"}</span></label>${extra}</div>${S.on?body:`<span class="hint">Cet encart n'apparaîtra pas dans le PDF. Cochez « Dans le PDF » pour le remettre.</span>`}</div>`};
-  const groups=(a.grille||[]).filter(g=>g.items.length);
+  const isNok=k=>{const x=audSt(a,k);return !!x.controle&&x.rep==="non"};
+  const groups=(a.grille||[]).map(g=>({...g,items:g.items.filter(t=>isNok(t.k)||(D.remise.pts[t.k]&&D.remise.pts[t.k].on))})).filter(g=>g.items.length);
+  const gOpen=k=>crGrp[k]!==false;
   const ptRow=t=>{const x=audSt(a,t.k),P=D.remise.pts[t.k],on=!!(P&&P.on),n=audPhotos(a,t.k).length;
-    return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crpt="${esc(t.k)}" ${on?"checked":""}><span><b>${esc(t.label)}</b><span class="hint">${x.controle?(x.rep==="non"?"✗ problème":x.rep==="oui"?"✓ conforme":"N/C"):"non contrôlé"}${x.menage?" · ménage":""}${x.maint?" · maintenance":""}${n?" · 📷 "+n:""}</span></span></label>
+    return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crpt="${esc(t.k)}" ${on?"checked":""}><span><b>${esc(t.label)}</b><span class="hint">${x.controle?(x.rep==="non"?'<b class="tko">✗ non conforme</b>':x.rep==="oui"?'<b class="tok">✓ conforme</b>':"Autre"):"non contrôlé"}${x.menage?" · ménage":""}${x.maint?" · maintenance":""}${n?" · 📷 "+n:""}</span></span></label>
       ${on?`<input type="text" data-cr="remise|pts|${esc(t.k)}|t" value="${esc(P.t||"")}" aria-label="Texte de la ligne">`:""}</div>`};
   const baseRow=(t,i)=>{const B=D.remise.base["b"+i],on=!!(B&&B.on);return `<div class="crpt ${on?"on":""}"><label><input type="checkbox" data-crbase="${i}" ${on?"checked":""}><span><b>${esc(t.charAt(0).toUpperCase()+t.slice(1))}</b></span></label>${on?`<input type="text" data-cr="remise|base|b${i}|t" value="${esc(B.t||t)}" aria-label="Texte de la ligne">`:""}</div>`};
   const nBase=CR_BASE.filter((t,i)=>D.remise.base["b"+i]&&D.remise.base["b"+i].on).length;
   const remiseBody=`${ta("remise|intro",2)}
-    <details class="crgrp crbase" open><summary>Actions courantes réalisées <span class="hint">${nBase} cochée${nBase>1?"s":""}</span></summary>
+    <details class="crgrp crbase" data-crgrp="_base" ${gOpen("_base")?"open":""}><summary>Actions courantes réalisées <span class="hint">${nBase} cochée${nBase>1?"s":""}</span></summary>
       <div class="crquick" style="padding-block:6px"><button type="button" class="btn sm" data-crbq="hab">Cocher les 6 habituelles</button><button type="button" class="btn sm" data-crbq="none">Tout décocher</button></div>
       ${CR_BASE.map(baseRow).join("")}</details>
     <div class="field"><label>Autres actions réalisées (texte libre)</label>${ta("remise|libre",3,"Une action par ligne, ex. :\nremplacement de la poubelle de la salle de bain\nachat d’un nouveau tapis de bain")}<span class="hint">Chaque ligne devient un point de la liste.</span></div>
-    <span class="lbl" style="margin-top:6px">Points de l'audit</span>
-    <div class="crquick"><span class="lbl">Cocher d'un coup :</span><button type="button" class="btn sm" data-crq="men">Points ménage</button><button type="button" class="btn sm" data-crq="note">Points ✓ avec remarque</button><button type="button" class="btn sm" data-crq="none">Tout décocher</button></div>
-    <span class="hint">Cochez les points de l'audit déjà réglés par vos soins. Chaque point coché devient une ligne de la liste, et vous pouvez réécrire la ligne.</span>
-    ${groups.map(g=>`<details class="crgrp" ${g.items.some(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on)?"open":""}><summary>${esc(g.titre)} <span class="hint">${g.items.filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).length} / ${g.items.length} cochés</span></summary>${g.items.map(t=>ptRow({...t,sec:g.titre})).join("")}</details>`).join("")}
+    <span class="lbl" style="margin-top:6px">Points <b class="tko">✗ non conformes</b> de l'audit</span>
+    <div class="crquick"><span class="lbl">Cocher d'un coup :</span><button type="button" class="btn sm" data-crq="all">Tous les non conformes</button><button type="button" class="btn sm" data-crq="men">Non conformes ménage</button><button type="button" class="btn sm" data-crq="none">Tout décocher</button></div>
+    <span class="hint">Seuls les points marqués <b class="tko">✗</b> dans l'audit sont proposés. Cochez ceux déjà réglés par vos soins : chaque point coché devient une ligne de la liste, que vous pouvez réécrire.</span>
+    ${groups.length?"":`<span class="hint">Aucun point non conforme dans cet audit.</span>`}
+    ${groups.map(g=>`<details class="crgrp" data-crgrp="${esc(g.id||g.titre)}" ${gOpen(g.id||g.titre)?"open":""}><summary>${esc(g.titre)} <span class="hint">${g.items.filter(t=>D.remise.pts[t.k]&&D.remise.pts[t.k].on).length} / ${g.items.length} cochés</span></summary>${g.items.map(t=>ptRow({...t,sec:g.titre})).join("")}</details>`).join("")}
     <div class="field"><label>Texte après la liste (facultatif)</label>${ta("remise|apres",2,"Ex. : Le livret d’accueil va être prochainement remplacé par un livret numérique.")}</div>`;
   s.innerHTML=`<div class="wrap crwrap">
     <div class="crbar"><button class="btn ghost" type="button" id="crBack">← Audit</button><span class="hint" id="crSaved">Enregistré auto.</span>${downloads?`<button class="btn pri" type="button" id="crPdf">📄 Générer le PDF</button>`:""}</div>
@@ -1880,13 +1885,19 @@ function renderCr(){
     ${downloads?`<button class="btn pri" type="button" id="crPdf2" style="align-self:flex-start">📄 Générer le PDF propriétaire</button>`:`<span class="hint">Le PDF se génère depuis l'appli installée sur ce compte.</span>`}
   </div>`;
   s.scrollTop=sy;
+  if(crAnc){const n=s.querySelector(crAnc.sel);if(n)s.scrollTop+=n.getBoundingClientRect().top-crAnc.top;crAnc=null}
+  if(!s.dataset.crcap){s.dataset.crcap="1";const cap=e=>{if(!crOpen)return;const el=e.target.closest("button,input,textarea,label,summary");if(!el)return;
+      const at=[...el.attributes].find(x=>x.name.startsWith("data-cr"))||[...(el.closest("label")||el).querySelectorAll("input")].flatMap(i=>[...i.attributes]).find(x=>x.name.startsWith("data-cr"));
+      const sel=at?`[${at.name}="${CSS.escape(at.value)}"]`:el.id?"#"+CSS.escape(el.id):null;if(sel)crAnc={sel,top:el.getBoundingClientRect().top}};
+    s.addEventListener("click",cap,true);s.addEventListener("change",cap,true)}
+  s.querySelectorAll("[data-crgrp]").forEach(d=>d.ontoggle=()=>{crGrp[d.dataset.crgrp]=d.open});
   const rr=()=>{crSave();renderCr()};
   s.querySelectorAll("[data-cr]").forEach(el=>el.oninput=()=>{crSet(D,el.dataset.cr,el.value);crSave()});
   $("#crNom").onchange=e=>{crRename(e.target.value);rr()};
   s.querySelectorAll("[data-crb]").forEach(el=>el.onchange=()=>{crSet(D,el.dataset.crb,el.checked);rr()});
   s.querySelectorAll("[data-crpt]").forEach(el=>el.onchange=()=>{const k=el.dataset.crpt,it=audItems(a).find(t=>t.k===k);if(!it)return;const P=D.remise.pts[k]||{t:crPtTxt(a,it)};P.on=el.checked;D.remise.pts[k]=P;rr()});
   s.querySelectorAll("[data-crq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crq;for(const it of audItems(a)){const x=audSt(a,it.k),P=D.remise.pts[it.k]||{t:crPtTxt(a,it)};
-      if(q==="none")P.on=false;else if(q==="men"&&x.menage)P.on=true;else if(q==="note"&&x.controle&&x.rep==="oui"&&x.note)P.on=true;else continue;D.remise.pts[it.k]=P}rr()});
+      const nok=x.controle&&x.rep==="non";if(q==="none")P.on=false;else if(q==="all"&&nok)P.on=true;else if(q==="men"&&nok&&x.menage)P.on=true;else continue;D.remise.pts[it.k]=P}rr()});
   s.querySelectorAll("[data-crbase]").forEach(el=>el.onchange=()=>{const i=+el.dataset.crbase,B=D.remise.base["b"+i]||{t:CR_BASE[i]};B.on=el.checked;D.remise.base["b"+i]=B;rr()});
   s.querySelectorAll("[data-crbq]").forEach(b=>b.onclick=()=>{const q=b.dataset.crbq;CR_BASE.forEach((t,i)=>{const B=D.remise.base["b"+i]||{t};if(q==="none")B.on=false;else if(i<6)B.on=true;else return;D.remise.base["b"+i]=B});rr()});
   s.querySelectorAll("[data-crpick]").forEach(b=>b.onclick=()=>{crPick=crPick===b.dataset.crpick?null:b.dataset.crpick;renderCr()});
