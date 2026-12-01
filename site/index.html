@@ -121,6 +121,13 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .chip.attc[aria-pressed="true"],.pick button.attc[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--surface)}
 .chip.attc[aria-pressed="true"] .adot,.pick button.attc[aria-pressed="true"] .adot{background:var(--surface)}
 .techrub{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
+.techrub.tabsent .rub-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bigx{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--crit);color:var(--surface);font-size:24px;font-weight:900;line-height:1;flex:none}
+.absb{border:1.5px dashed var(--crit);background:transparent;color:var(--crit);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
+.rubact{display:flex;align-items:center;gap:6px;flex:none}
+.rubx{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;min-width:30px;height:30px;padding:0 8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.rubx.armed{background:var(--crit);border-color:var(--crit);color:var(--surface)}
+.rubgone{margin-top:10px}.rubgone>summary{cursor:pointer;font-size:13px;color:var(--muted)}.rubgone .chips{margin-top:6px}
 .techrub:first-of-type{border-top:0;padding-top:4px}
 .techsub{display:block;font-weight:400;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--muted)}
 .th.cap{display:inline-flex;flex-direction:column;gap:3px;width:72px;height:auto;overflow:visible;border:0;background:none}
@@ -1676,10 +1683,12 @@ function prosFiles(l){const p=prospectOf(l);if(!p)return[];const out=[];for(cons
 function techHtml(l,team){
   const pf=team?prosFiles(l):[], used=new Set(TECH.flatMap(([k])=>techFiles(l,k).map(x=>x.a)));
   const n=TECH.reduce((t,[k])=>t+techFiles(l,k).length,0);
-  if(!team&&!n)return"";
-  return `<div class="box"><h3>Photos techniques</h3>${TECH.map(([k,lab,sub])=>{const fs=techFiles(l,k),im=fs.filter(x=>!/pdf/.test(x.type||"")),pd=fs.filter(x=>/pdf/.test(x.type||""));
+  if(!team&&!n&&!Object.values(l.techAbsent||{}).some(Boolean))return"";
+  const ABS=l.techAbsent||{};
+  return `<div class="box"><h3>Photos techniques</h3>${TECH.map(([k,lab,sub])=>{const fs=techFiles(l,k),im=fs.filter(x=>!/pdf/.test(x.type||"")),pd=fs.filter(x=>/pdf/.test(x.type||"")),abs=k!=="autre"&&!!ABS[k];
+    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span>${team?`<button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>`:""}</div></div>`;
     if(!team&&!fs.length)return"";
-    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span>${fs.length?`<span class="hint">${fs.length}</span>`:""}</div>
+    return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span>${fs.length?`<span class="hint">${fs.length}</span>`:team&&k!=="autre"?`<button class="absb" type="button" data-techabs="${k}|1" aria-label="${esc(lab)} : pas dans ce logement">✕ Pas dans ce logement</button>`:""}</div>
     ${im.length?`<div class="thumbs">${im.map(x=>thumbHtml(k,x,team)).join("")}</div>${renRow(k,im)}`:""}
     ${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(k,x,team)).join("")}</div>`:""}
     ${!fs.length&&team?`<div class="hint">Aucune photo pour l'instant.</div>`:""}
@@ -1708,7 +1717,7 @@ function rubFilesHtml(l,k,team){if(!l||RUB_NOFILE.has(k))return"";const key="rub
   return `${im.length?`<div class="thumbs" style="margin-top:6px">${im.map(x=>thumbHtml(key,x,team)).join("")}</div>${renRow(key,im)}`:""}
   ${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(key,x,team)).join("")}</div>`:""}
   ${team?`<div style="margin-top:4px">${techUp[key]?`<span class="hint">Envoi en cours…</span>`:`<label class="lnk" style="cursor:pointer">📎 Ajouter une photo ou un PDF<input type="file" hidden multiple accept="image/*,.heic,.heif,application/pdf" data-techup="${key}"></label>`}</div>`:""}`}
-function rubRow(x,team,l){return editKey===x.k?rubForm(x):`<div class="rub"><div class="rub-h"><span class="rub-l"><span class="rub-i" aria-hidden="true">${rubIco(x)}</span>${esc(x.label)}${daysSince(x.r.modifLe)<=7&&(x.hist.length||!x.t)?`<span class="new">Nouveau</span>`:""}${team&&!x.vis?`<span class="priv">Équipe seulement</span>`:""}</span>${team?`<button class="lnk" type="button" data-editrub="${esc(x.k)}">Modifier</button>`:""}</div>
+function rubRow(x,team,l){return editKey===x.k?rubForm(x):`<div class="rub"><div class="rub-h"><span class="rub-l"><span class="rub-i" aria-hidden="true">${rubIco(x)}</span>${esc(x.label)}${daysSince(x.r.modifLe)<=7&&(x.hist.length||!x.t)?`<span class="new">Nouveau</span>`:""}${team&&!x.vis?`<span class="priv">Équipe seulement</span>`:""}</span>${team?`<span class="rubact"><button class="lnk" type="button" data-editrub="${esc(x.k)}">Modifier</button><button class="rubx" type="button" data-rubx="${esc(x.k)}" aria-label="Effacer la rubrique ${esc(x.label)}">✕</button></span>`:""}</div>
       <div class="rub-v ${x.val?"":"empty-v"}">${x.val?rubVal(x.val):"À compléter"}</div>${rubFilesHtml(l,x.k,team)}${team&&l&&x.k==="proprio"?(ctrZoneDone=l.id,ctrZoneHtml(l)):""}
       ${x.r.modifLe?`<div class="hint">Modifié le ${fmtAt(x.r.modifLe)}${x.r.par?" · "+esc(x.r.par):""}${team&&x.hist.length?` · <button class="lnk" type="button" data-histrub="${esc(x.k)}">${histOpen===x.k?"Masquer":"Voir"} l'historique (${x.hist.length})</button>`:""}</div>`:""}
       ${histOpen===x.k?`<div class="band">${x.hist.map(h=>`<div>${h.le?"Jusqu'au "+fmtAt(h.le):"Avant"} : ${esc(h.valeur)}</div>`).join("")}</div>`:""}</div>`}
@@ -1814,6 +1823,7 @@ function ficheHtml(l,team){ctrZoneDone=null;
   <div class="box"><h3>Fiche du logement</h3><div>
     ${rows.map(x=>rubRow(x,team,l)).join("")||`<div class="hint">Aucune information partagée pour ce logement.</div>`}
     ${team?(addRub?rubForm(null):`<div style="padding-top:10px"><button class="btn" type="button" id="rubNew">+ Ajouter une rubrique</button></div>`):""}
+    ${team?(()=>{const F=l.fiche||{},gone=Object.keys(F).filter(k=>F[k]&&F[k].supprime&&k!=="stock"&&(F[k].label||FICHE_TPL.some(t=>t[0]===k)));return gone.length?`<details class="rubgone"><summary>${gone.length} rubrique${gone.length>1?"s":""} effacée${gone.length>1?"s":""} · rétablir</summary><div class="chips">${gone.map(k=>`<button type="button" class="chip" data-rubback="${esc(k)}">↶ ${esc(F[k].label||(FICHE_TPL.find(t=>t[0]===k)||[,k])[1])}</button>`).join("")}</div></details>`:""})():""}
   </div></div>
   ${invHtml(l,team)}
   <div class="box"><h3>À savoir · nouveautés</h3>
@@ -1837,6 +1847,7 @@ function bindFiche(l,team){
   s.querySelectorAll("[data-renok]").forEach(b=>{const go=async()=>{const [k,id]=b.dataset.renok.split("|"),v=$("#renIn").value.trim(),f=((l.techPhotos||{})[k]||{})[id]||{};const isPdf=/pdf/.test(f.type||"");
       try{await db.doc("logements/"+l.id).update({techPhotos:{[k]:{[id]:isPdf?{name:v||f.name||"Document PDF"}:{desc:v}}}});techRen=null;toast("Nom enregistré");renderLogSheet()}catch(e){toast(failMsg(e))}};
     b.onclick=go;const i=$("#renIn");if(i)i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}else if(e.key==="Escape"){techRen=null;renderLogSheet()}}});
+  s.querySelectorAll("[data-techabs]").forEach(b=>b.onclick=async()=>{const [k,v]=b.dataset.techabs.split("|");try{await db.doc("logements/"+l.id).update({techAbsent:{[k]:v==="1"}});toast(v==="1"?"Noté : pas dans ce logement":"Équipement remis");renderLogSheet()}catch(e){toast(failMsg(e))}});
   s.querySelectorAll("[data-techdel]").forEach(b=>b.onclick=async()=>{const [k,id]=b.dataset.techdel.split("|");try{await db.doc("logements/"+l.id).update({techPhotos:{[k]:{[id]:{supprime:true}}}});toast("Retiré")}catch(e){toast(failMsg(e))}});
   s.querySelectorAll("[data-techimp]").forEach(b=>b.onclick=()=>{techImp=techImp===b.dataset.techimp?null:b.dataset.techimp;techSel=new Set();renderLogSheet()});
   s.querySelectorAll("[data-techpick]").forEach(b=>b.onclick=()=>{const id=b.dataset.techpick;techSel.has(id)?techSel.delete(id):techSel.add(id);renderLogSheet()});
@@ -1846,6 +1857,9 @@ function bindFiche(l,team){
   $("#asAdd").onclick=async()=>{const t=$("#asTxt").value.trim();if(!t)return toast("Écrivez l'information d'abord");$("#asTxt").value="";try{await db.doc("logements/"+l.id).update({aSavoir:{["s"+Date.now().toString(36)]:{texte:t,at:nowIso(),par:who()}}});toast("Ajouté à « À savoir »")}catch(e){toast(failMsg(e))}};
   s.querySelectorAll("[data-delas]").forEach(b=>b.onclick=async()=>{try{await db.doc("logements/"+l.id).update({aSavoir:{[b.dataset.delas]:{supprime:true}}});toast("Retiré")}catch(e){toast(failMsg(e))}});
   s.querySelectorAll("[data-editrub]").forEach(b=>b.onclick=()=>{editKey=b.dataset.editrub;addRub=false;renderLogSheet();$("#rubVal")?.focus()});
+  s.querySelectorAll("[data-rubx]").forEach(b=>{let armed=false;b.onclick=async()=>{if(!armed){armed=true;b.textContent="Effacer ?";b.classList.add("armed");setTimeout(()=>{if(b.isConnected){armed=false;b.textContent="✕";b.classList.remove("armed")}},4000);return}
+    try{await db.doc("logements/"+l.id).update({fiche:{[b.dataset.rubx]:{supprime:true,effaceLe:nowIso(),effacePar:who()}}});toast("Rubrique effacée (rétablir en bas de la fiche)");renderLogSheet()}catch(e){toast(failMsg(e))}}});
+  s.querySelectorAll("[data-rubback]").forEach(b=>b.onclick=async()=>{try{await db.doc("logements/"+l.id).update({fiche:{[b.dataset.rubback]:{supprime:false}}});toast("Rubrique rétablie");renderLogSheet()}catch(e){toast(failMsg(e))}});
   s.querySelectorAll("[data-histrub]").forEach(b=>b.onclick=()=>{histOpen=histOpen===b.dataset.histrub?null:b.dataset.histrub;renderLogSheet()});
   if($("#rubNew"))$("#rubNew").onclick=()=>{addRub=true;editKey=null;renderLogSheet();$("#rubLab")?.focus()};
   if($("#rubCancel"))$("#rubCancel").onclick=()=>{editKey=null;addRub=false;renderLogSheet()};
