@@ -792,19 +792,24 @@ const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
 /* Femmes de ménage qui ont leur colonne de tâches */
 /* Équipes ménage = uniquement celles renseignées dans les logements de l'appli (« Entreprise de ménage » du logement), en nom court */
 const FDM_OLD=["Greta","Khadija","Kadhija","Nissafi","Nisafi","Ely","Ness","Grace","Samba","Sabrina"];
-const fdmCanon=n=>n;
+/* Mêmes équipes sous deux noms (entreprise / personne) : fusionnées sous le nom court choisi */
+const FDM_ALIAS=[[["heta","ely"],"Ely"],[["safta","ness"],"Ness"],[["zivilana","grace"],"Grace"],[["crispin","nissafi","nisafi"],"Nissafi"],[["kad clean","kadclean","kadija","khadija","kadhija"],"Khadija"]];
+const fdmAlias=full=>{const k=" "+lkey(full)+" ";for(const [keys,d] of FDM_ALIAS)if(keys.some(x=>k.includes(" "+x+" ")))return d;return null};
+const fdmCanon=n=>(n&&fdmAlias(n))||n;
 const lkey=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/[^a-z0-9]+/g," ").trim();
-const fdmShort=full=>{const t=String(full||"").trim().split(/[\s·,;\/]+/).filter(Boolean)[0]||"";return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():null};
+const fdmShort=full=>{const al=fdmAlias(full);if(al)return al;const t=String(full||"").trim().split(/[\s·,;\/]+/).filter(Boolean)[0]||"";return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():null};
 const fdmOf=logName=>{const k=lkey(logName);if(!k)return null;const L=(typeof logements!=="undefined"?logements:[]).find(l=>lkey(l.nom)===k);const w=L&&typeof fdmWho==="function"?fdmWho(L):"";return w?fdmShort(w):null};
 let fdmTeamC=null,fdmTeamK="",tachesOk=false,fdmMigDone=false;
 /* Une fois : les tâches / étapes / dossiers encore attribués à un ancien nom de la liste ménage sont passés à l'équipe du logement */
 async function fdmMigrate(){if(fdmMigDone||mode!=="equipe"||!tachesOk||!logements.length||!dossiers.length)return;const T=fdmTeam();if(!T.length)return;fdmMigDone=true;
-  const isOld=n=>n&&FDM_OLD.some(o=>norm(o)===norm(n))&&!T.some(t=>norm(t)===norm(n));
+  const inT=n=>T.some(t=>norm(t)===norm(n));
+  /* nom à remplacer : alias d'une équipe (Heta → Ely…) ou ancien nom de la liste qui n'existe plus */
+  const target=(n,log)=>{if(!n)return null;const c=fdmCanon(n);if(c!==n&&inT(c))return c;if(FDM_OLD.some(o=>norm(o)===norm(n))&&!inT(n))return fdmOf(log);return null};
   const ups=[];
-  for(const t of taches){if(!isOld(t.pour))continue;const f=fdmOf(t.logement);if(f)ups.push(["taches/"+t.id,{pour:f}])}
-  for(const d of dossiers){const f=fdmOf(d.logement);if(!f)continue;const up={};
-    if(isOld(d.intervenant))up.intervenant=f;
-    const eq={};for(const [k,v] of Object.entries(d.etapesQui||{}))if(typeof v==="string"&&v.startsWith("autre:")&&isOld(v.slice(6)))eq[k]="autre:"+f;
+  for(const t of taches){const f=target(t.pour,t.logement);if(f&&f!==t.pour)ups.push(["taches/"+t.id,{pour:f}])}
+  for(const d of dossiers){const up={};
+    {const f=target(d.intervenant,d.logement);if(f&&f!==d.intervenant)up.intervenant=f}
+    const eq={};for(const [k,v] of Object.entries(d.etapesQui||{}))if(typeof v==="string"&&v.startsWith("autre:")){const f=target(v.slice(6),d.logement);if(f&&f!==v.slice(6))eq[k]="autre:"+f}
     if(Object.keys(eq).length)up.etapesQui=eq;if(Object.keys(up).length)ups.push(["dossiers/"+d.id,up])}
   if(!ups.length)return;HIST.off=true;let n=0;try{for(const [path,o] of ups){try{await db.doc(path).update(o);n++}catch(e){}}}finally{HIST.off=false}
   if(n)toast(n+" tâche"+(n>1?"s":"")+" / dossier"+(n>1?"s":"")+" passé"+(n>1?"s":"")+" à l'équipe ménage du logement")}
