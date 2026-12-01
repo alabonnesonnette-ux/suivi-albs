@@ -319,7 +319,7 @@ textarea{min-height:76px;resize:vertical}
 .audit.ok{background:var(--ok-bg);color:var(--ok)} .audit.todo{background:var(--crit-bg);color:var(--crit);border:1.5px dashed var(--crit)}
 .audit b{font-size:16px}
 .audit .hint{color:inherit;opacity:.85}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(136px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw}
 .brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brandcol{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 .logobar{display:flex;justify-content:flex-start;overflow:hidden;border-radius:10px}
@@ -479,6 +479,7 @@ details.pers .list{margin-top:10px}
 .turg{background:var(--crit);color:var(--surface);border-radius:999px;padding:0 6px;font-size:11px;font-weight:800;vertical-align:1px}
 .tmeta{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:var(--muted)}
 .tcard.late .tdue{color:var(--crit);font-weight:700}
+.tclose{display:flex;margin-top:4px}
 .tnote{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tdone>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ac);padding:4px 2px}
 .tpour{display:flex;flex-wrap:wrap;gap:6px}
@@ -543,6 +544,11 @@ details.pers .list{margin-top:10px}
 .card.cat-mnt{border-left:6px solid var(--mnt)}
 .card.cat-men{border-left:6px solid var(--men)}
 .card[data-open]{cursor:pointer}
+#undoBar{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 4px 14px rgb(0 0 0/.15);z-index:7}
+#undoBar button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer}
+#undoBar button:disabled{opacity:.35;cursor:default}
+#undoBar button:not(:disabled):hover{background:var(--sunk)}
+.cqi.ok{border-color:var(--ok);color:var(--ok)}
 .attrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .cqi{border:1.5px dashed var(--muted);background:transparent;color:var(--ink);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.3;vertical-align:1px}
 .card .next .cqi{margin-left:4px}
@@ -626,17 +632,30 @@ async function sbLoad(c,force){if(SB.loaded.has(c)&&!force)return SB.loaded.get(
   SB.loaded.set(c,p);p.catch(()=>SB.loaded.delete(c));return p}
 function jmerge(a,b){if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){const o={...a};for(const k in b)o[k]=k in a?jmerge(a[k],b[k]):b[k];return o}return b}
 const sbErr=e=>{console.error(e);const c=e&&e.code;return{code:(c==="42501"||c==="PGRST301"||/row-level security|permission/i.test(e&&e.message||""))?"invalid_argument":"unavailable",message:e&&e.message}};
+/* Historique pour « Annuler / Rétablir » : on garde l'état d'avant de chaque dossier ou tâche modifié */
+const HIST={u:[],r:[],off:false,colls:["dossiers","taches"]};
+function histRec(c,id){if(HIST.off||!HIST.colls.includes(c))return;const m=cmap(c),before=m.has(id)?JSON.parse(JSON.stringify(m.get(id))):null,now=Date.now(),last=HIST.u[HIST.u.length-1];
+  if(last&&now-last.t<700&&!last.ops.some(o=>o.c===c&&o.id===id))last.ops.push({c,id,before});else HIST.u.push({t:now,ops:[{c,id,before}]});
+  if(HIST.u.length>40)HIST.u.shift();HIST.r=[];setTimeout(histBar,0)}
+async function histMove(from,to){const e=from.pop();if(!e)return;const back={t:0,ops:[]};HIST.off=true;
+  try{for(const o of [...e.ops].reverse()){const m=cmap(o.c),cur=m.has(o.id)?JSON.parse(JSON.stringify(m.get(o.id))):null;back.ops.unshift({c:o.c,id:o.id,before:cur});
+      const r=docRef(o.c+"/"+o.id);if(o.before===null){if(cur)await r.delete()}else await r.set(o.before)}
+    to.push(back);toast(from===HIST.u?"Action annulée":"Action rétablie")}catch(err){toast(failMsg(err))}finally{HIST.off=false;histBar();render();if(openId&&!$("#sheet").hidden)renderDetail()}}
+function histBar(){let b=document.getElementById("undoBar");if(!b){b=document.createElement("div");b.id="undoBar";document.body.appendChild(b);
+    b.onclick=e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.h==="u")histMove(HIST.u,HIST.r);else histMove(HIST.r,HIST.u)}}
+  const show=typeof mode!=="undefined"&&mode==="equipe"&&(HIST.u.length||HIST.r.length);b.hidden=!show;if(!show)return;
+  b.innerHTML=`<button type="button" data-h="u" ${HIST.u.length?"":"disabled"} aria-label="Annuler la dernière action">↶ Annuler</button><button type="button" data-h="r" ${HIST.r.length?"":"disabled"} aria-label="Rétablir l'action annulée">↷ Rétablir</button>`}
 function docRef(path){const i=path.lastIndexOf("/"),c=path.slice(0,i),id=path.slice(i+1);
   return{id,path,
     async get(){await sbLoad(c);return snapD(c,id)},
-    async set(data){const m=cmap(c),had=m.has(id),clean=JSON.parse(JSON.stringify(data));m.set(id,clean);sbNotify(c,id);
+    async set(data){histRec(c,id);const m=cmap(c),had=m.has(id),clean=JSON.parse(JSON.stringify(data));m.set(id,clean);sbNotify(c,id);
       let r=had?await sb.from("docs").update({data:clean,updated_at:new Date().toISOString()}).eq("coll",c).eq("id",id).select("id"):await sb.from("docs").insert({coll:c,id,data:clean});
       if(!had&&r.error&&r.error.code==="23505")r=await sb.from("docs").update({data:clean,updated_at:new Date().toISOString()}).eq("coll",c).eq("id",id).select("id");
       if(!r.error&&had&&r.data&&!r.data.length)r={error:{code:"42501",message:"aucune ligne modifiée"}};
       if(r.error){sbLoad(c,true).catch(()=>{});throw sbErr(r.error)}},
-    async update(patch){const m=cmap(c),cur=m.get(id),clean=JSON.parse(JSON.stringify(patch));if(cur){m.set(id,jmerge(cur,clean));sbNotify(c,id)}
+    async update(patch){histRec(c,id);const m=cmap(c),cur=m.get(id),clean=JSON.parse(JSON.stringify(patch));if(cur){m.set(id,jmerge(cur,clean));sbNotify(c,id)}
       const {error}=await sb.rpc("doc_update",{p_coll:c,p_id:id,p_patch:clean});if(error){sbLoad(c,true).catch(()=>{});throw sbErr(error)}},
-    async delete(){cmap(c).delete(id);sbNotify(c,id);const {error}=await sb.from("docs").delete().eq("coll",c).eq("id",id);if(error){sbLoad(c,true).catch(()=>{});throw sbErr(error)}},
+    async delete(){histRec(c,id);cmap(c).delete(id);sbNotify(c,id);const {error}=await sb.from("docs").delete().eq("coll",c).eq("id",id);if(error){sbLoad(c,true).catch(()=>{});throw sbErr(error)}},
     onSnapshot(next,err){const k=c+"/"+id;if(!SB.subsD.has(k))SB.subsD.set(k,new Set());SB.subsD.get(k).add(next);sbLoad(c).then(()=>next(snapD(c,id)),e=>err&&err(sbErr(e)));return()=>SB.subsD.get(k).delete(next)}}}
 function collRef(c){return{path:c,doc:id=>docRef(c+"/"+(id||rid())),
   async add(d){const r=docRef(c+"/"+rid());await r.set(d);return r},
@@ -729,9 +748,9 @@ function tacEtapes(){const out=[];
     /* Dossier attribué directement à quelqu'un (champ « Attribué à ») */
     if(d.intervenant&&!curQui){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(d.intervenant));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
   return out}
-function tacStepCard(x){const d=x.d,u=urgency(d).l===3;return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
+function tacStepCard(x){const d=x.d,u=urgency(d).l===3,canClose=!x.k&&d.type!=="litige"&&!curStep(d);return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
-  <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}${x.tot>1?`<span>étape ${x.num} sur ${x.tot}</span>`:""}${x.suite?`<span>ensuite : ${esc(x.suite)}</span>`:""}</span></button></div>`}
+  <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}${x.tot>1?`<span>étape ${x.num} sur ${x.tot}</span>`:""}${x.suite?`<span>ensuite : ${esc(x.suite)}</span>`:""}</span>${canClose?`<span class="tclose"><span class="cqi ok" role="button" tabindex="0" data-tclose="${esc(d.id)}">✓ Clore le dossier</span></span>`:""}</button></div>`}
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
@@ -761,7 +780,7 @@ function tacBind(m){
   m.querySelectorAll("[data-tdone]").forEach(c=>c.onchange=async()=>{const t=taches.find(x=>x.id===c.dataset.tdone);if(!t)return;
     try{await db.doc("taches/"+t.id).update(c.checked?{fait:true,faitLe:nowIso(),faitPar:who()}:{fait:false,faitLe:null,faitPar:null});toast(c.checked?"Tâche faite ✓":"Tâche remise à faire")}catch(e){c.checked=!c.checked;toast(failMsg(e))}});
   m.querySelectorAll("[data-tedit]").forEach(b=>b.onclick=()=>openTache(b.dataset.tedit));
-  m.querySelectorAll("[data-topen]").forEach(b=>b.onclick=()=>openDetail(b.dataset.topen));
+  m.querySelectorAll("[data-topen]").forEach(b=>b.onclick=e=>{const c=e.target.closest("[data-tclose]");if(c){const d=dossiers.find(x=>x.id===c.dataset.tclose);if(d)cqClose(d,true);return}openDetail(b.dataset.topen)});
   m.querySelectorAll("[data-tstep]").forEach(c=>c.onchange=()=>{const [id,k]=c.dataset.tstep.split("|"),d=dossiers.find(x=>x.id===id);if(!d)return;patch(d,{etapes:{[k]:{done:c.checked,at:nowIso()}}},c.checked?"Étape cochée dans le dossier":"Étape décochée")});
   m.querySelectorAll("[data-tnew]").forEach(b=>b.onclick=()=>openTache(null,b.dataset.tnew));
   m.querySelectorAll("[data-tfa]").forEach(d=>d.ontoggle=()=>{d.open?tacFaites.add(d.dataset.tfa):tacFaites.delete(d.dataset.tfa)});
@@ -947,14 +966,22 @@ function card(d){
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?FDM_TACHES.findIndex(x=>norm(x)===norm(a.nom)):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%6):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
-    ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
+    ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${qk?cqDoneBtn(d):""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
   ${q}</div>`;
 }
 /* Barre rapide sous la carte : attribuer à quelqu'un ou ajouter une étape sans ouvrir le dossier */
 let cqOpen=null, cqQui="";
 const quiVal=n=>{const x=norm(n);return x==="franck"?"franck":x==="julien"?"julien":x==="ph"?"ph":x==="manon"?"manon":x==="marion"?"marion":/^propri/.test(x)?"proprietaire":"autre:"+n};
 const cqOk=d=>mode==="equipe"&&isOpen(d)&&d.statut!=="info"&&dossiers.includes(d);
+/* Valider l'étape en cours, ou clore un dossier sans étape restante, depuis la carte */
+const cqTickable=(d,k)=>d.type!=="litige"||k==="proprio"||k==="proprioFin";
+function cqDoneBtn(d){const cs=curStep(d),id=esc(d.id);if(cs)return cqTickable(d,cs.k)?` <button type="button" class="cqi ok" data-cqdone="${id}|${esc(cs.k)}">✓ Fait</button>`:"";
+  return d.type==="litige"?"":` <button type="button" class="cqi ok" data-cqclose="${id}" aria-expanded="${cqOpen===d.id+"|close"}">✓ Clore</button>`}
+async function cqClose(d,fromTasks){if(d.aFacturer==null||(d.aFacturer===true&&!(d.montant>0))){if(fromTasks||d.aFacturer===true){openDetail(d.id);toast(d.aFacturer==null?"Avant de clore : indiquez si le dossier est à facturer":"Avant de clore : indiquez le montant à facturer");return}
+    cqOpen=d.id+"|close";cqRerender();return}
+  cqOpen=null;await patch(d,{statut:"clos",closLe:nowIso()},"Dossier clos");cqRerender()}
 function cardQuick(d){const id=esc(d.id),op=cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;if(!op)return "";
+  if(op==="close")return `<div class="cqp"><b>À facturer ?</b><div class="pick"><button type="button" class="attc" data-cqfac="${id}|non">Non, clore le dossier</button><button type="button" class="attc" data-cqfac="${id}|oui">Oui (ouvrir le dossier)</button></div></div>`;
   const chips=(attr,cur)=>INTERV().map(([n,c])=>`<button type="button" class="attc ${c}" ${attr}="${esc(n)}" aria-pressed="${norm(cur)===norm(n)}"><i class="adot"></i>${esc(n)}</button>`).join("");
   return `${op==="att"?`<div class="cqp"><div class="pick">${chips("data-cqv",d.intervenant||"")}</div>
     <div class="addrow"><input type="text" id="cqIn" data-cqid="${id}" data-cqk="att" placeholder="Autre intervenant : plombier, serrurier…" maxlength="80"><button class="btn" type="button" data-cqok="${id}|att">OK</button></div>
@@ -967,8 +994,12 @@ async function cqAssign(d,n){cqOpen=null;const cs=curStep(d),up={intervenant:n||
   await patch(d,up,n?"On attend sur : "+n:"Personne retirée");cqRerender()}
 async function cqStep(d){const el=$("#cqIn"),v=(el&&el.value||"").trim();if(!v)return toast("Écrivez l'étape");const k="x"+Date.now().toString(36),q=cqQui;cqOpen=null;cqQui="";
   await patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:quiVal(q)}}:{})},q?"Étape ajoutée pour "+q:"Étape ajoutée");cqRerender()}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq]");if(!b||!b.closest(".card[data-open]"))return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq],[data-cqdone],[data-cqclose],[data-cqfac]");if(!b||!b.closest(".card[data-open]"))return;
   const id=b.closest(".card[data-open]").dataset.open,d=dossiers.find(x=>x.id===id);if(!d)return;
+  if(b.dataset.cqdone){const k=b.dataset.cqdone.split("|")[1];cqOpen=null;patch(d,{etapes:{[k]:{done:true,at:nowIso()}}},"Étape faite ✓").then(cqRerender);return}
+  if(b.dataset.cqclose){if(cqOpen===d.id+"|close"){cqOpen=null;cqRerender();return}cqClose(d);return}
+  if(b.dataset.cqfac){const v=b.dataset.cqfac.split("|")[1];cqOpen=null;if(v==="oui"){patch(d,{aFacturer:true});openDetail(d.id);toast("Indiquez le montant à facturer, puis clôturez");return}
+    patch(d,{aFacturer:false,statut:"clos",closLe:nowIso()},"Dossier clos").then(cqRerender);return}
   if(b.dataset.cq!==undefined){cqOpen=cqOpen===b.dataset.cq?null:b.dataset.cq;cqQui="";cqRerender();setTimeout(()=>{const i=$("#cqIn");if(i&&cqOpen&&cqOpen.endsWith("step"))i.focus({preventScroll:true})},30);return}
   if(b.dataset.cqv!==undefined)return cqAssign(d,b.dataset.cqv);
   if(b.dataset.cqq!==undefined){cqQui=cqQui===b.dataset.cqq?"":b.dataset.cqq;b.parentElement.querySelectorAll("[data-cqq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.cqq===cqQui));return}
@@ -1088,6 +1119,7 @@ async function exportCsv(rows){
   try{await downloads.save({filename:"recap-menages-"+recapMois+".csv",data:"\uFEFF"+lines.join("\r\n")});toast("Récap exporté")}catch(e){if(e&&e.code!=="declined")toast("L'export n'est pas disponible ici")}
 }
 function render(){
+  if(typeof histBar==="function")setTimeout(histBar,0);
   {const ae=document.activeElement;if(ae&&ae.id==="cqIn"&&ae.value)return}
   const T=TABS[mode];if(!T.some(t=>t[0]===view)&&!(mode==="equipe"&&view==="men"))view=T[0][0];
   const nav=$("#tabs");
@@ -3765,7 +3797,7 @@ function openLogForm(id){
 /* ---------- events ---------- */
 function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
 document.addEventListener("click",e=>{
-  if(e.target.closest(".cqi,.cqp"))return;
+  if(e.target.closest(".cqi,.cqp,#undoBar"))return;
   const t=e.target.closest("[data-open],[data-close],[data-view],[data-ft],[data-log],[data-edlog],[data-men],[data-mode],[data-lstab],[data-thumb],[data-delph],[data-aud],[data-pf],[data-sec],[data-att]");if(!t)return;
   if(t.dataset.aud){openAudit(t.dataset.aud);return}
   if(t.dataset.thumb){$("#lbImg").src=blob(t.dataset.thumb);$("#lb").hidden=false;return}
