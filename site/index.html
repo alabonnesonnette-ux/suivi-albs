@@ -137,6 +137,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .techacts:empty{display:none}
 .techtr{display:flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
 .techtr .hidb{font-size:11.5px;padding:2px 8px}
+.techtr .hidb:not(.armed){opacity:.35;font-weight:500}
+.techtr .hidb:not(.armed):hover,.techtr .hidb:not(.armed):focus-visible{opacity:1}
 .tabsent .techtr{flex-direction:column;align-items:flex-end;gap:4px}
 .hidb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .hidb.armed{background:var(--crit);border-color:var(--crit);color:var(--surface)}
