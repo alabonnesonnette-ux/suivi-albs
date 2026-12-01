@@ -463,6 +463,17 @@ details.pers .list{margin-top:10px}
 .okko .kob[aria-pressed="true"]{background:var(--crit);border-color:var(--crit);color:#fff}
 .okko .nab[aria-pressed="true"]{background:var(--sunk);border-color:var(--muted);color:var(--ink)}
 .okko .okb{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)} .okko .kob{color:var(--crit);border-color:var(--crit);background:var(--crit-bg)}
+.dgtools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block:6px 2px}
+.dgrp{border-top:1px solid var(--line);padding-block:4px}
+.dgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px}
+.dgrp>summary::-webkit-details-marker{display:none}
+.dgrp>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+.dgrp[open]>summary::before{transform:rotate(90deg)}
+.dgn{flex:1;min-width:0;font-family:var(--f-display);font-weight:700;font-size:19px;color:var(--ink)}
+.dgc{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.dgb{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sunk);color:var(--ink)}
+.dgb.c{background:var(--crit-bg);color:var(--crit)} .dgb.w{background:var(--warn-bg);color:var(--warn)} .dgb.o{background:var(--mnt-bg);color:var(--mnt)}
+.dgrp .list{padding-bottom:10px}
 .tko{color:var(--crit);font-weight:700}
 .tok{color:var(--ok);font-weight:700}
 .aitem.oui{background:linear-gradient(90deg,var(--ok-bg),transparent 70%);margin-inline:-14px;padding-inline:14px}
@@ -596,6 +607,7 @@ const ICO={
 const ico=k=>ICO[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`:"";
 const TABS={equipe:[["prio","Priorités"],["dos","Dossiers"],["log","Logements"],["audit","Audit"],["lit","Litiges"],["fac","Facturation"],["pros","Prospects"]],menage:[["mm","Mes ménages"],["mlog","Logements"]]};
 const FICHE_TPL=[["adresse","Adresse",true],["batiment","Bâtiment (étages, année de construction)",true],["boite","Code boîte à clés",true],["acces","Accès / entrée",true],["wifi","Wi-Fi (nom et mot de passe)",true],["tv","Télévision (fonctionnement)",true],["parking","Parking",true],["poubelles","Poubelles / tri",true],["linge","Linge et lits",true],["packs","Options et packs",true],["consignes","Consignes ménage",true],["equip","Équipements",true],["proprio","Propriétaire (contact)",false],["cles","Clés (remise)",false],["airbnb","Codes Airbnb et plateformes",false],["mairie","Mairie et taxe de séjour (extranet)",false],["annonce","Pour l'annonce (Marion)",false]];
+let dosTri=(()=>{try{return localStorage.getItem("albs-dtri")||"log"}catch(e){return "log"}})(), dosFold=new Set();
 let auditCfg={}, auditForm=false, audits=[], auditOpen=null, grEdit=false, audUp={};
 const GR0=[
  ["Entrée et accès",["Boîte à clés / serrure connectée fonctionne","Porte d'entrée, poignée et serrure","Éclairage de l'entrée","Détecteur de fumée présent et fonctionnel"]],
@@ -937,16 +949,27 @@ function render(){
     const avantSec=list;list=list.filter(inSec);const avantAtt=list;list=list.filter(inAtt);
     if(fQ){const q=norm(fQ);list=list.filter(d=>norm([d.titre,d.logement,d.categorie].join(" ")).includes(q))}
     list.sort(fType!=="ouverts"?(a,b)=>(Date.parse(b.updatedAt||0)||0)-(Date.parse(a.updatedAt||0)||0):byUrgency);
+    /* Ouverts : classés par logement (ordre alphabétique), urgences en haut de chaque logement */
+    const parLog=fType==="ouverts"&&dosTri==="log";
+    const grpHtml=()=>{const G=new Map();for(const d of list){const k=(d.logement||"").trim()||"Logement non précisé";if(!G.has(k))G.set(k,[]);G.get(k).push(d)}
+      const keys=[...G.keys()].sort((x,y)=>(x==="Logement non précisé")-(y==="Logement non précisé")||x.localeCompare(y,"fr",{sensitivity:"base"}));
+      return `<div class="dgtools"><span class="hint">${keys.length} logement${keys.length>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${keys.every(k=>dosFold.has(k))?"Tout déplier":"Tout replier"}</button></div>
+        ${keys.map(k=>{const a=G.get(k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
+          return `<details class="dgrp" data-dg="${esc(k)}" ${dosFold.has(k)?"":"open"}><summary><span class="dgn">${esc(k)}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary><div class="list">${a.map(card).join("")}</div></details>`}).join("")}`};
     m.innerHTML=`<div class="filters">
       <div class="seg ${FT.length===3?"st3":""}">${FT.map(([k,l])=>`<button type="button" data-ft="${k}" aria-pressed="${fType===k}"><i class="sd"></i>${l} · ${dossiers.filter(d=>inTab(d)&&inF(d,k)).length}</button>`).join("")}</div>
       <input type="search" id="fQ" placeholder="Chercher un logement, un problème…" value="${esc(fQ)}">
       ${secChips(avantSec)}
       ${fType==="clos"?"":attChips(avantAtt)}
       ${fLog?`<div class="chips"><button class="chip" type="button" aria-pressed="true" id="clearLog">${esc(fLog)} ✕</button></div>`:""}
+      ${fType==="ouverts"?`<div class="seg"><button type="button" data-dtri="log" aria-pressed="${dosTri==="log"}">Par logement</button><button type="button" data-dtri="urg" aria-pressed="${dosTri!=="log"}">Par urgence</button></div>`:""}
     </div>
-    ${list.length?(fType!=="ouverts"?byMonth(list):`<div class="list">${list.map(card).join("")}</div>`):`<div class="empty">${fType==="info"?"Aucun dossier « info ». Utilisez ce statut pour une remarque à garder en mémoire, sans action à faire.":"Aucun "+(view==="lit"?"litige":"dossier")+" "+(fType==="clos"?"clos":"ouvert")+"."}</div>`}`;
+    ${list.length?(fType!=="ouverts"?byMonth(list):parLog?grpHtml():`<div class="list">${list.map(card).join("")}</div>`):`<div class="empty">${fType==="info"?"Aucun dossier « info ». Utilisez ce statut pour une remarque à garder en mémoire, sans action à faire.":"Aucun "+(view==="lit"?"litige":"dossier")+" "+(fType==="clos"?"clos":"ouvert")+"."}</div>`}`;
     const q=$("#fQ");q.oninput=e=>{fQ=e.target.value;clearTimeout(q.t);q.t=setTimeout(()=>{render();const n=$("#fQ");n.focus();n.setSelectionRange(n.value.length,n.value.length)},300)};
     if(fLog)$("#clearLog").onclick=()=>{fLog=null;render()};
+    m.querySelectorAll("[data-dtri]").forEach(b=>b.onclick=()=>{dosTri=b.dataset.dtri;try{localStorage.setItem("albs-dtri",dosTri)}catch(e){}render()});
+    m.querySelectorAll("[data-dg]").forEach(d=>d.ontoggle=()=>{d.open?dosFold.delete(d.dataset.dg):dosFold.add(d.dataset.dg)});
+    if($("#dgAll"))$("#dgAll").onclick=()=>{const ks=[...m.querySelectorAll("[data-dg]")].map(d=>d.dataset.dg);if(ks.every(k=>dosFold.has(k)))dosFold.clear();else ks.forEach(k=>dosFold.add(k));render()};
   } else if(view==="audit"){
     const tot=logements.length, done=logements.filter(auditDone).length, pct=tot?Math.round(done/tot*100):0;
     const groups=groupLog(logements.filter(l=>!l.ancien));
