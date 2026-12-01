@@ -691,6 +691,8 @@ const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
 /* Femmes de ménage qui ont leur colonne de tâches */
 const FDM_TACHES=["Kadhija","Greta","Grace","Sabrina","Ely","Nisafi"];
 const TAC_OUV="Liste ouverte";
+/* Intervenants qu'on peut choisir directement (dossier et étapes) */
+const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...FDM_TACHES.map((n,i)=>[n,"tcf"+(i%6)])];
 const isFdmT=n=>FDM_TACHES.some(x=>norm(x)===norm(n));
 /* Petites colonnes : PH puis chaque femme de ménage, une couleur chacune */
 const tacPetits=()=>{const known=[...TAC_PERS.map(x=>x[0]),"PH",TAC_OUV,...FDM_TACHES];
@@ -704,11 +706,13 @@ function tacEtapes(){const out=[];
     for(const [k,l,done] of st){if(done)continue;const v=(d.etapesQui||{})[k];if(!v||v==="aucun")continue;
       let pour=null;if(v==="franck")pour="Franck";else if(v==="julien")pour="Julien";else if(v==="ph")pour="PH";else if(v==="menage")pour=TAC_OUV;
       else if(v.startsWith("autre:")){const n=v.slice(6);pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(n))||null}
-      if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage"})}}
+      if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage"})}
+    /* Dossier attribué directement à quelqu'un (champ « Attribué à ») */
+    if(d.intervenant){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(d.intervenant));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
   return out}
 function tacStepCard(x){const d=x.d,u=urgency(d).l===3;return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
-  <span class="tmeta"><span>📁 ${esc(d.titre||"Dossier")}</span>${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
+  <span class="tmeta">${x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
@@ -720,7 +724,7 @@ function tacView(){
   const bkOld=!sauvegarde.lastAt||daysSince(sauvegarde.lastAt)>30;
   const ET=tacEtapes();
   const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),et=ET.filter(x=>x.pour===n).sort((a,b)=>urgency(b.d).l-urgency(a.d).l),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length,nb=af.length+et.length;
-    return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${nb} à faire${et.length?` · dont ${et.length} étape${et.length>1?"s":""} de dossier`:""}${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
+    return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${nb} à faire${et.length?` · dont ${et.length} venant des dossiers`:""}${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
       <div class="tlist">${af.map(t=>tacCard(t,k)).join("")}${et.map(tacStepCard).join("")}${nb?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
       ${fa.length?`<details class="tdone" data-tfa="${esc(n)}" ${tacFaites.has(n)?"open":""}><summary>Faites (${fa.length})</summary><div class="tlist">${fa.slice(0,30).map(t=>tacCard(t,k)).join("")}</div></details>`:""}</section>`};
   return `${bkOld?`<div class="band" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>💾 ${sauvegarde.lastAt?"Dernière sauvegarde il y a plus d'un mois.":"Aucune sauvegarde de secours pour l'instant."}</span><button class="lnk" type="button" id="bkGo">Faire la sauvegarde</button></div>`:""}
@@ -803,15 +807,17 @@ function quiStep(d,k){const v=(d.etapesQui||{})[k];
   const q=defQui(d,k);return q?{...q,auto:true}:null}
 function attenteOf(d){
   if(d.statut==="clos"||d.statut==="info")return null;
-  const cs=curStep(d);if(!cs)return null;
-  const q=quiStep(d,cs.k);if(!q||q.k==="aucun")return null;
+  const cs=curStep(d),iv=intervAtt(d);if(!cs)return iv?{...iv,step:"Intervention"}:null;
+  const q=quiStep(d,cs.k)||iv;if(!q||q.k==="aucun")return null;
   return{...q,step:cs.l}}
-const attKey=d=>{if(d.statut==="clos"||d.statut==="info")return"fini";const cs=curStep(d);if(!cs)return"fini";const q=quiStep(d,cs.k);return q?(q.k==="aucun"?"aucun":q.k):"libre"};
+/* Intervenant choisi sur le dossier : sert quand aucune étape n'a de personne */
+function intervAtt(d){if(!d.intervenant)return null;const n=norm(d.intervenant);if(n==="propriétaire"||n==="proprietaire")return{k:"proprietaire",auto:true};const a=attFromName(d.intervenant);return a?{...a,auto:true}:null}
+const attKey=d=>{if(d.statut==="clos"||d.statut==="info")return"fini";const cs=curStep(d),iv=intervAtt(d);if(!cs)return iv?iv.k:"fini";const q=quiStep(d,cs.k)||iv;return q?(q.k==="aucun"?"aucun":q.k):"libre"};
 /* Pastille « qui » d'une étape, et son sélecteur */
 function quiChip(d,k,done){const q=quiStep(d,k);
   return `<button type="button" class="quichip ${q&&q.k!=="aucun"?"att-"+q.k:"vide"} ${done?"fait":""}" data-sq="${esc(k)}" aria-expanded="${sqOpen===k}" aria-label="Choisir sur qui on attend pour cette étape">${q&&q.k!=="aucun"?`<i class="adot"></i>${esc(attLabel(q))}`:q?"Personne":"+ qui ?"}</button>`}
 function quiPicker(d,k){if(sqOpen!==k)return"";const v=(d.etapesQui||{})[k]||"",cur=sqAutre===k||(v.startsWith("autre:")&&!isFdmT(v.slice(6)))?"autre":v;
-  return `<div class="quipick"><div class="pick">${[...ATT,["aucun","Personne"]].map(([a,l])=>`<button type="button" class="attc att-${a}" data-sqv="${a}" aria-pressed="${cur===a}">${a!=="aucun"?'<i class="adot"></i>':""}${esc(l)}</button>`).join("")}</div>
+  return `<div class="quipick"><div class="pick">${[...ATT.filter(([a])=>a!=="menage"||cur==="menage"),["aucun","Personne"]].map(([a,l])=>`<button type="button" class="attc att-${a}" data-sqv="${a}" aria-pressed="${cur===a}">${a!=="aucun"?'<i class="adot"></i>':""}${esc(l)}</button>`).join("")}</div>
     <div class="hint" style="margin-top:4px">Ou une femme de ménage :</div><div class="pick">${FDM_TACHES.map((n,i)=>`<button type="button" class="attc tcf${i%6}" data-sqv="autre:${esc(n)}" aria-pressed="${norm(v)===norm("autre:"+n)}"><i class="adot"></i>${esc(n)}</button>`).join("")}</div>
     ${cur==="autre"?`<div class="addrow"><input type="text" id="sqNom" value="${esc(v.slice(6))}" placeholder="Nom : plombier, serrurier…" maxlength="80"><button class="btn" type="button" id="sqOk">OK</button></div>`:""}
     ${v?`<button class="lnk" type="button" data-sqv="" style="align-self:flex-start">Revenir au choix automatique</button>`:""}</div>`}
@@ -1223,7 +1229,8 @@ function renderDetail(){
     <span class="hint">${q&&q.auto?"Choisi automatiquement. ":""}Chaque étape a sa personne : quand l'étape est cochée, on passe tout seul à la personne de l'étape suivante. Touchez la pastille d'une étape pour la changer.</span></div>`})():""}
   ${d.type==="litige"?litigeBox(d):`<div class="box"><div class="boxhead"><h3>Étapes</h3>${steps.length||stepEdit?`<button class="lnk" type="button" id="stEdit">${stepEdit?"Terminé":"Modifier les étapes"}</button>`:""}</div><div>${steps.map(([k,l,lib])=>{const e=d.etapes?.[k];return `<div class="stepwrap"><div class="steprow"><label class="check ${e?.done?"done":""}"><input type="checkbox" data-step="${k}" ${e?.done?"checked":""}><span><span class="t">${esc(l)}</span>${e?.done?`<span class="who">fait le ${fmtAt(e.at)}</span>`:""}</span></label>${stepEdit?`<button class="stdel" type="button" data-delstep="${esc(k)}" data-lib="${lib?1:""}" aria-label="Supprimer l'étape ${esc(l)}">✕</button>`:quiChip(d,k,!!e?.done)}</div>${stepEdit?"":quiPicker(d,k)}${stepEdit?"":stPjHtml(d,k)}</div>`}).join("")||`<div class="hint">Aucune étape pour l'instant. Écrivez vos étapes ci-dessous, dans l'ordre où vous voulez les suivre.</div>`}</div>
     <div class="stnewbox"><div class="addrow"><input type="text" id="stNew" placeholder="${steps.length?"Ajouter une étape":"Première étape"}, ex. : Appeler le plombier" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>
-    <div class="pick stqui"><span class="hint">Pour qui ?</span>${[...ATT.filter(([a])=>!["plateforme","autre"].includes(a)).map(([a,l])=>[a,l,"att-"+a]),...FDM_TACHES.map((n,i)=>["autre:"+n,n,"tcf"+(i%6)])].map(([a,l,c])=>`<button type="button" class="attc ${c}" data-stq="${esc(a)}" aria-pressed="${stNewQui===a}"><i class="adot"></i>${esc(l)}</button>`).join("")}</div></div>
+    <div class="pick stqui"><span class="hint">Pour qui ?</span>${[...ATT.filter(([a])=>!["plateforme","autre","menage"].includes(a)).map(([a,l])=>[a,l,"att-"+a]),...FDM_TACHES.map((n,i)=>["autre:"+n,n,"tcf"+(i%6)])].map(([a,l,c])=>`<button type="button" class="attc ${c}" data-stq="${esc(a)}" aria-pressed="${stNewQui===a}"><i class="adot"></i>${esc(l)}</button>`).join("")}<button type="button" class="attc att-autre" data-stq="autre" aria-pressed="${stNewQui==="autre"}"><i class="adot"></i>Autre…</button></div>
+    ${stNewQui==="autre"?`<input type="text" id="stQuiNom" placeholder="Nom de l'intervenant : plombier, serrurier…" maxlength="80">`:""}</div>
     ${stepEdit?`${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
   ${tasks.length?`<div class="box"><h3>Ce qu'il reste à faire</h3><div>${tasks.map(([id,t])=>{let due="";if(t.echeance&&!t.fait){const n=diff(t.echeance);due=`<span class="due ${n<0?"late":n<=1?"soon":"fine"}">${n<0?"En retard · prévu le "+fmt(t.echeance):"Pour le "+fmt(t.echeance)}</span>`}
       return `<label class="check ${t.fait?"done":""}"><input type="checkbox" data-task="${esc(id)}" ${t.fait?"checked":""}><span style="min-width:0;flex:1"><span class="t">${esc(t.texte)}</span><span class="who">${t.fait?"Fait le "+fmtAt(t.faitLe):due}</span></span><button class="btn ghost" type="button" data-deltask="${esc(id)}" aria-label="Retirer" style="padding:2px 8px">✕</button></label>`}).join("")}</div></div>`:""}
@@ -1245,8 +1252,8 @@ function renderDetail(){
   s.querySelectorAll("[data-step]").forEach(c=>c.onchange=()=>patch(d,{etapes:{[c.dataset.step]:{done:c.checked,at:nowIso()}}},c.checked?"Étape cochée":"Étape décochée"));
   if($("#stEdit"))$("#stEdit").onclick=()=>{stepEdit=!stepEdit;renderDetail()};
   s.querySelectorAll("[data-delstep]").forEach(b=>b.onclick=()=>{const k=b.dataset.delstep;patch(d,b.dataset.lib?{etapesLibres:{[k]:{supprime:true}}}:{etapesMasquees:{[k]:true}},"Étape supprimée")});
-  if($("#stAdd")){const add=()=>{const v=$("#stNew").value.trim();if(!v)return toast("Écrivez le nom de l'étape");const k="x"+Date.now().toString(36),q=stNewQui;stNewQui="";patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:q}}:{})},q?"Étape ajoutée pour "+(q.startsWith("autre:")?q.slice(6):(ATT.find(x=>x[0]===q)||[,""])[1]):"Étape ajoutée")};
-    s.querySelectorAll("[data-stq]").forEach(b=>b.onclick=()=>{stNewQui=stNewQui===b.dataset.stq?"":b.dataset.stq;s.querySelectorAll("[data-stq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.stq===stNewQui))});$("#stAdd").onclick=add;$("#stNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+  if($("#stAdd")){const add=()=>{const v=$("#stNew").value.trim();if(!v)return toast("Écrivez le nom de l'étape");const k="x"+Date.now().toString(36);let q=stNewQui;if(q==="autre"){const n=($("#stQuiNom")?.value||"").trim();if(!n)return toast("Écrivez le nom de l'intervenant");q="autre:"+n}stNewQui="";patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:q}}:{})},q?"Étape ajoutée pour "+(q.startsWith("autre:")?q.slice(6):(ATT.find(x=>x[0]===q)||[,""])[1]):"Étape ajoutée")};
+    s.querySelectorAll("[data-stq]").forEach(b=>b.onclick=()=>{const was=stNewQui;stNewQui=stNewQui===b.dataset.stq?"":b.dataset.stq;if((was==="autre")!==(stNewQui==="autre")){const t=$("#stNew").value;renderDetail();$("#stNew").value=t;if(stNewQui==="autre")$("#stQuiNom")?.focus();return}s.querySelectorAll("[data-stq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.stq===stNewQui))});$("#stAdd").onclick=add;$("#stNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
   if($("#stBack"))$("#stBack").onclick=()=>patch(d,{etapesMasquees:Object.fromEntries(Object.keys(d.etapesMasquees||{}).map(k=>[k,false]))},"Étapes rétablies");
   s.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>patch(d,{taches:{[c.dataset.task]:c.checked?{fait:true,faitLe:nowIso()}:{fait:false}}},c.checked?"C'est fait":"Remis à faire"));
   s.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=e=>{e.preventDefault();patch(d,{taches:{[b.dataset.deltask]:{supprime:true}}},"Retiré")});
@@ -1402,8 +1409,9 @@ function renderForm(){
     <div class="grid2"><div class="field"><label for="fDem">Montant demandé (€)</label><input type="text" inputmode="decimal" id="fDem" value="${esc(f.montantDemande)}" placeholder="Ex. : 229"></div>
     <div class="field"><label for="fDecl">Date de déclaration</label><input type="date" id="fDecl" value="${esc(f.dateDeclaration)}"><span class="hint">Si le litige est déjà déclaré.</span></div></div>
     <div class="field"><label for="fDl">À déclarer avant le</label><input type="date" id="fDl" value="${esc(f.dateLimite)}"><span class="hint">${auto?"Laissez vide pour le calcul automatique : "+fmt(auto)+(f.depart?" (sortie + 14 jours, règle Airbnb).":" (constat + 14 jours). Indiquez la date de sortie pour un calcul exact."):"Calculé automatiquement : date de sortie + 14 jours."}</span></div></div>`:""}
-  <div class="grid2"><div class="field"><label for="fInt">Intervenant</label><input type="text" id="fInt" value="${esc(f.intervenant)}" placeholder="Ex. : PH, Kadhija"></div>
-  <div class="field"><label for="fMont">Montant (€)</label><input type="text" id="fMont" inputmode="decimal" value="${esc(f.montant)}" placeholder="Ex. : 80"></div></div>
+  <div class="field"><label for="fInt">Attribué à (intervenant)</label><div class="pick fiv">${INTERV().map(([n,c])=>`<button type="button" class="attc ${c}" data-fiv="${esc(n)}" aria-pressed="${norm(f.intervenant)===norm(n)}"><i class="adot"></i>${esc(n)}</button>`).join("")}<button type="button" class="attc att-autre" data-fiv="" aria-pressed="${!!f.intervenant&&!INTERV().some(([n])=>norm(n)===norm(f.intervenant))}"><i class="adot"></i>Autre…</button></div>
+    <input type="text" id="fInt" value="${esc(f.intervenant)}" placeholder="Ou écrivez un autre intervenant : plombier, serrurier…" style="margin-top:6px"></div>
+  <div class="grid2"><div class="field"><label for="fMont">Montant (€)</label><input type="text" id="fMont" inputmode="decimal" value="${esc(f.montant)}" placeholder="Ex. : 80"></div></div>
   <div class="field"><label for="fFac">À facturer</label><select id="fFac"><option value="" ${f.aFacturer===""?"selected":""}>Pas encore décidé</option><option value="oui" ${f.aFacturer==="oui"?"selected":""}>Oui</option><option value="non" ${f.aFacturer==="non"?"selected":""}>Non</option></select></div>
   ${f.id?"":`<div class="field"><label for="fDesc">Détails (facultatif)</label><textarea id="fDesc" placeholder="Ce qui a été constaté, photos prises…">${esc(f.desc)}</textarea></div>`}
   <label class="check" style="border:0"><input type="checkbox" id="fUrg" ${f.urgent?"checked":""}><span>Marquer comme urgent</span></label>
@@ -1411,6 +1419,8 @@ function renderForm(){
   const read=()=>{const g=(id,k)=>{const el=$(id);if(el)f[k]=el.value};g("#fTitre","titre");g("#fLog","logement");g("#fDate","dateIncident");g("#fDl","dateLimite");g("#fInt","intervenant");g("#fMont","montant");g("#fFac","aFacturer");g("#fDesc","desc");g("#fVoy","voyageur");g("#fRef","reference");g("#fPlat","plateforme");g("#fDep","depart");g("#fDem","montantDemande");g("#fDecl","dateDeclaration");f.urgent=$("#fUrg").checked};
   s.querySelectorAll("[data-or]").forEach(b=>b.onclick=()=>{read();f.origine=b.dataset.or;f.type=f.origine==="Litige"?"litige":"suivi";if(f.type==="litige")f.statut="ouvert";renderForm()});
   s.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{read();f.categorie=b.dataset.ca;renderForm()});
+  s.querySelectorAll("[data-fiv]").forEach(b=>b.onclick=()=>{const n=b.dataset.fiv,el=$("#fInt"),on=b.getAttribute("aria-pressed")==="true";
+    if(!n){el.value="";el.focus()}else el.value=on?"":n;s.querySelectorAll("[data-fiv]").forEach(x=>x.setAttribute("aria-pressed",x===b&&!on&&!!n))});
   s.querySelectorAll("[data-qf]").forEach(b=>b.onclick=()=>{read();const k=f.quiIntervient===b.dataset.qf?"":b.dataset.qf;f.quiIntervient=k;if(k==="nous"){f.urgent=true;f.statut="ouvert"}else if(k==="proprietaire"){f.urgent=false;f.statut="info"}renderForm()});
   s.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{read();f.statut=b.dataset.st;renderForm()});
   s.querySelectorAll("[data-fph]").forEach(b=>b.onclick=()=>{read();f.photos.splice(+b.dataset.fph,1);renderForm()});
