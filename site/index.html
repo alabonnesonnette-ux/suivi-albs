@@ -487,6 +487,11 @@ details.pers .list{margin-top:10px}
 .tsec{margin:20px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tboard.small{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tboard.one{grid-template-columns:1fr}
+.tnew{--ac:var(--muted);--ac-bg:transparent;border:2px dashed var(--line);border-top-width:2px;justify-content:center;min-height:110px}
+.tnewb{background:none;border:0;font:inherit;font-weight:700;font-size:15px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;padding:14px 6px}
+.tnewb span{font-weight:400;font-size:12px;color:var(--muted)}
+.tsans>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--ink);padding:6px 2px}
+.tsans .tcard{border-left-style:dotted}
 .tco{--ac:var(--brand);--ac-bg:var(--sunk)}
 .tcard.step{border-left-style:dashed}
 .stnewbox{display:flex;flex-direction:column;gap:6px;margin-top:8px}
@@ -499,9 +504,9 @@ details.pers .list{margin-top:10px}
 .tboard.small .tcs{font-size:12px}
 .tcn{font-size:28px}
 .tboard.small .tti{font-size:13.5px}
-.tcf0{--ac:#7B4FA6;--ac-bg:#EFE6F7}.tcf1{--ac:#B03A6F;--ac-bg:#FBE3EE}.tcf2{--ac:#3F7A4D;--ac-bg:#E2F0E3}.tcf3{--ac:#9A4A2A;--ac-bg:#F6E3D9}.tcf4{--ac:#5B6B2A;--ac-bg:#EBF0D8}.tcf5{--ac:#4A5A8C;--ac-bg:#E3E7F4}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root:not([data-theme="light"]) .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root:not([data-theme="light"]) .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root:not([data-theme="light"]) .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root:not([data-theme="light"]) .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root:not([data-theme="light"]) .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}}
-:root[data-theme="dark"] .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root[data-theme="dark"] .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root[data-theme="dark"] .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root[data-theme="dark"] .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root[data-theme="dark"] .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root[data-theme="dark"] .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}
+.tcf0{--ac:#7B4FA6;--ac-bg:#EFE6F7}.tcf1{--ac:#B03A6F;--ac-bg:#FBE3EE}.tcf2{--ac:#3F7A4D;--ac-bg:#E2F0E3}.tcf3{--ac:#9A4A2A;--ac-bg:#F6E3D9}.tcf4{--ac:#5B6B2A;--ac-bg:#EBF0D8}.tcf5{--ac:#4A5A8C;--ac-bg:#E3E7F4}.tcf6{--ac:#2F6F8F;--ac-bg:#DDEEF5}.tcf7{--ac:#8A5A00;--ac-bg:#F5EAD2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root:not([data-theme="light"]) .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root:not([data-theme="light"]) .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root:not([data-theme="light"]) .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root:not([data-theme="light"]) .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root:not([data-theme="light"]) .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}:root:not([data-theme="light"]) .tcf6{--ac:#8CC4E0;--ac-bg:#16303A}:root:not([data-theme="light"]) .tcf7{--ac:#E0B25A;--ac-bg:#33280F}}
+:root[data-theme="dark"] .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root[data-theme="dark"] .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root[data-theme="dark"] .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root[data-theme="dark"] .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root[data-theme="dark"] .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root[data-theme="dark"] .tcf5{--ac:#9FB0E6;--ac-bg:#1E2438}:root[data-theme="dark"] .tcf6{--ac:#8CC4E0;--ac-bg:#16303A}:root[data-theme="dark"] .tcf7{--ac:#E0B25A;--ac-bg:#33280F}
 @media (max-width:380px){.tboard{gap:6px}.tcol{padding:8px 6px}.tcn{font-size:20px}}
 .dgville{display:flex;flex-direction:column;margin-top:14px}
 .dgvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px}
@@ -700,12 +705,14 @@ const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
 const FDM_TACHES=["Kadhija","Greta","Grace","Sabrina","Ely","Nisafi"];
 const TAC_OUV="Liste ouverte";
 /* Intervenants qu'on peut choisir directement (dossier et étapes) */
-const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...FDM_TACHES.map((n,i)=>[n,"tcf"+(i%6)])];
+const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...FDM_TACHES.map((n,i)=>[n,"tcf"+(i%6)]),...(typeof tacListes!=="undefined"?(tacListes.listes||[]):[]).filter(n=>!FDM_TACHES.includes(n)).map((n,i)=>[n,"tcf"+((FDM_TACHES.length+i)%8)])];
 const isFdmT=n=>FDM_TACHES.some(x=>norm(x)===norm(n));
 /* Petites colonnes : PH puis chaque femme de ménage, une couleur chacune */
 const tacPetits=()=>{const known=[...TAC_PERS.map(x=>x[0]),"PH",TAC_OUV,...FDM_TACHES];
   const extra=[...new Set(taches.map(t=>t.pour).filter(n=>n&&!known.includes(n)))];
-  return [["PH","att-ph"],...[...FDM_TACHES,...extra].map((n,i)=>[n,"tcf"+(i%6)])]};
+  const perso=(tacListes.listes||[]).filter(n=>!known.includes(n)&&!extra.includes(n));
+  return [["PH","att-ph"],...[...FDM_TACHES,...extra.filter(n=>!(tacListes.listes||[]).includes(n)),...perso,...(tacListes.listes||[]).filter(n=>extra.includes(n))].map((n,i)=>[n,"tcf"+(i%8)])]};
+let tacListes={}, tacNewList=false, tacSansOpen=false;
 const tacTous=()=>[...TAC_PERS,[TAC_OUV,"tco"],...tacPetits()];
 /* Étapes de dossier attribuées à quelqu'un : elles apparaissent dans sa colonne */
 function tacEtapes(){const out=[];
@@ -720,7 +727,7 @@ function tacEtapes(){const out=[];
   return out}
 function tacStepCard(x){const d=x.d,u=urgency(d).l===3;return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
-  <span class="tmeta">${x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
+  <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
@@ -733,14 +740,17 @@ function tacView(){
   const ET=tacEtapes();
   const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),et=ET.filter(x=>x.pour===n).sort((a,b)=>urgency(b.d).l-urgency(a.d).l),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length,nb=af.length+et.length;
     return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${nb} à faire${et.length?` · dont ${et.length} venant des dossiers`:""}${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
-      <div class="tlist">${af.map(t=>tacCard(t,k)).join("")}${et.map(tacStepCard).join("")}${nb?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
+      <div class="tlist">${af.map(t=>tacCard(t,k)).join("")}${et.map(tacStepCard).join("")}${nb||n===TAC_OUV?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
+      ${n===TAC_OUV?(()=>{const sp=dossiers.filter(d=>isOpen(d)&&d.statut!=="info"&&!attenteOf(d)&&attKey(d)!=="aucun").sort(byUrgency);return sp.length?`<details class="tsans" ${tacSansOpen?"open":""}><summary>📁 ${sp.length} dossier${sp.length>1?"s":""} ouvert${sp.length>1?"s":""} sans personne définie · à attribuer</summary><div class="tlist">${sp.map(d=>tacStepCard({d,k:null,l:d.titre||"Dossier",tick:false,sans:true})).join("")}</div></details>`:(nb?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`)})():""}
+      ${k.startsWith("tcf")&&(tacListes.listes||[]).includes(n)&&!mine.length&&!et.length?`<button type="button" class="lnk" data-tdellist="${esc(n)}" style="align-self:flex-start">Supprimer cette liste</button>`:""}
       ${fa.length?`<details class="tdone" data-tfa="${esc(n)}" ${tacFaites.has(n)?"open":""}><summary>Faites (${fa.length})</summary><div class="tlist">${fa.slice(0,30).map(t=>tacCard(t,k)).join("")}</div></details>`:""}</section>`};
   return `${bkOld?`<div class="band" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>💾 ${sauvegarde.lastAt?"Dernière sauvegarde il y a plus d'un mois.":"Aucune sauvegarde de secours pour l'instant."}</span><button class="lnk" type="button" id="bkGo">Faire la sauvegarde</button></div>`:""}
   <div class="tboard">${TAC_PERS.map(col).join("")}</div>
   <div class="tsec">Tâches ouvertes · pour qui est disponible</div>
   <div class="tboard one">${col([TAC_OUV,"tco"])}</div>
   <div class="tsec">PH et équipe ménage</div>
-  <div class="tboard small">${tacPetits().map(col).join("")}</div>`}
+  <div class="tboard small">${tacPetits().map(col).join("")}
+    <section class="tcol tnew">${tacNewList?`<div class="tch"><span class="tcn" style="font-size:16px">Nouvelle liste</span><input type="text" id="tNewList" placeholder="Nom : intervenant, plombier, courses…" maxlength="40"><div class="inline"><button class="btn pri" type="button" id="tNewOk">Créer</button><button class="btn ghost" type="button" id="tNewNo">Annuler</button></div></div>`:`<button type="button" class="tnewb" id="tNewGo">+ Créer une liste<span>intervenant, prestataire, courses…</span></button>`}</section></div>`}
 function tacBind(m){
   m.querySelectorAll("[data-tdone]").forEach(c=>c.onchange=async()=>{const t=taches.find(x=>x.id===c.dataset.tdone);if(!t)return;
     try{await db.doc("taches/"+t.id).update(c.checked?{fait:true,faitLe:nowIso(),faitPar:who()}:{fait:false,faitLe:null,faitPar:null});toast(c.checked?"Tâche faite ✓":"Tâche remise à faire")}catch(e){c.checked=!c.checked;toast(failMsg(e))}});
@@ -749,7 +759,15 @@ function tacBind(m){
   m.querySelectorAll("[data-tstep]").forEach(c=>c.onchange=()=>{const [id,k]=c.dataset.tstep.split("|"),d=dossiers.find(x=>x.id===id);if(!d)return;patch(d,{etapes:{[k]:{done:c.checked,at:nowIso()}}},c.checked?"Étape cochée dans le dossier":"Étape décochée")});
   m.querySelectorAll("[data-tnew]").forEach(b=>b.onclick=()=>openTache(null,b.dataset.tnew));
   m.querySelectorAll("[data-tfa]").forEach(d=>d.ontoggle=()=>{d.open?tacFaites.add(d.dataset.tfa):tacFaites.delete(d.dataset.tfa)});
-  if($("#bkGo"))$("#bkGo").onclick=openAccount}
+  if($("#bkGo"))$("#bkGo").onclick=openAccount;
+  m.querySelectorAll(".tsans").forEach(d=>d.ontoggle=()=>{tacSansOpen=d.open});
+  if($("#tNewGo"))$("#tNewGo").onclick=()=>{tacNewList=true;render();setTimeout(()=>$("#tNewList")&&$("#tNewList").focus(),30)};
+  if($("#tNewNo"))$("#tNewNo").onclick=()=>{tacNewList=false;render()};
+  if($("#tNewOk")){const ok=async()=>{const n=$("#tNewList").value.trim();if(!n)return toast("Écrivez le nom de la liste");if(tacTous().some(([x])=>norm(x)===norm(n)))return toast("Cette liste existe déjà");
+      const L=[...(tacListes.listes||[]),n];try{await db.doc("config/tacListes").set({listes:L,at:nowIso()});tacListes={listes:L};tacNewList=false;toast("Liste « "+n+" » créée");render()}catch(e){toast(failMsg(e))}};
+    $("#tNewOk").onclick=ok;$("#tNewList").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok()}}}
+  m.querySelectorAll("[data-tdellist]").forEach(b=>{let armed=false;b.onclick=async()=>{if(!armed){armed=true;b.textContent="Confirmer la suppression";return}
+    const L=(tacListes.listes||[]).filter(x=>x!==b.dataset.tdellist);try{await db.doc("config/tacListes").set({listes:L,at:nowIso()});tacListes={listes:L};toast("Liste supprimée");render()}catch(e){toast(failMsg(e))}}})}
 function openTache(id,pour){const t=id?taches.find(x=>x.id===id):null;let qui=t?t.pour:(pour||TAC_PERS[0][0]),P=tacTous(),urg=!!t?.urgent;
   const s=$("#sheet");s.hidden=false;openId=null;formState=null;
   s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>${t?"Modifier la tâche":"Nouvelle tâche"}</h2><button class="btn ghost" type="button" data-close>Annuler</button></div>
@@ -3804,6 +3822,7 @@ async function startApp(user){
     db.collection("prospects").onSnapshot(s=>{prospects=s.docs.map(d=>({id:d.id,...d.data()}));render();
       if(prosCur&&$("#sheet").querySelector("[data-ptab]")){const r=prospects.find(x=>x.id===prosCur.id);const ae=document.activeElement;
         if(r&&!prosDirty&&!prosSaving&&String(r.majLe||"")>String(prosCur.majLe||"")&&!(ae&&ae.closest&&ae.closest("#sheet")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){prosCur=JSON.parse(JSON.stringify(r));prosCur.v=prosCur.v||{};prosCur.suivi=prosCur.suivi||{};renderProspect()}}},()=>{});
+    db.doc("config/tacListes").onSnapshot(sn=>{tacListes=sn.exists?sn.data():{};if(view==="tac"&&!(document.activeElement&&document.activeElement.id==="tNewList"))render()},()=>{});
     db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
     db.collection("factures").onSnapshot(s=>{factures=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
     db.collection("audits").onSnapshot(s=>{audits=s.docs.map(d=>({id:d.id,...d.data()}));render();if(auditOpen)renderAudit();else if(logOpen&&!busy())renderLogSheet()},()=>{});
