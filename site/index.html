@@ -467,17 +467,20 @@ details.pers .list{margin-top:10px}
 .dgvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px}
 .dgvh>span:first-child{font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:.01em}
 .dgvh .hint{color:inherit;opacity:.85}
-.dgvh .tko{color:#ffb4a8}
+.dgvh .tko{background:var(--crit-bg);color:var(--crit);border-radius:999px;padding:1px 8px}
 .dgtype{display:flex;align-items:center;gap:10px;margin:14px 2px 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand)}
 .dgtype i{flex:1;height:1px;background:var(--line)}
 .dgtyp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 10px}
 .dgtools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-block:6px 2px}
-.dgrp{border-top:1px solid var(--line);padding-block:4px}
-.dgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px}
+.dgrp{padding-block:4px;margin-top:8px}
+.dgrp>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 12px 12px 10px;background:var(--sunk);border-radius:12px;border-left:10px solid var(--lc,var(--line))}
+.dgrp.hascol>summary{background:color-mix(in srgb,var(--lc) 22%,var(--surface))}
+.dgrp[open]>summary{margin-bottom:8px}
 .dgrp>summary::-webkit-details-marker{display:none}
 .dgrp>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
 .dgrp[open]>summary::before{transform:rotate(90deg)}
-.dgn{flex:1;min-width:0;font-family:var(--f-display);font-weight:700;font-size:19px;color:var(--ink)}
+.dgn{flex:1;min-width:0;font-family:var(--f-display);font-weight:800;font-size:25px;line-height:1.15;color:var(--ink);overflow-wrap:anywhere}
+.dgn small{display:block;font-family:inherit;font-weight:600;font-size:13px;color:var(--muted);margin-top:2px}
 .dgc{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .dgb{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sunk);color:var(--ink)}
 .dgb.c{background:var(--crit-bg);color:var(--crit)} .dgb.w{background:var(--warn-bg);color:var(--warn)} .dgb.o{background:var(--mnt-bg);color:var(--mnt)}
@@ -491,7 +494,6 @@ details.pers .list{margin-top:10px}
 .catb.men{background:var(--men);color:var(--surface)}
 .card.cat-mnt{border-left:6px solid var(--mnt)}
 .card.cat-men{border-left:6px solid var(--men)}
-.dgtype+.dgrp{border-top:0}
 .tko{color:var(--crit);font-weight:700}
 .tok{color:var(--ok);font-weight:700}
 .aitem.oui{background:linear-gradient(90deg,var(--ok-bg),transparent 70%);margin-inline:-14px;padding-inline:14px}
@@ -980,16 +982,18 @@ function render(){
     const parLog=fType==="ouverts"&&dosTri==="log";
     /* Classement par ville (ordre de l'onglet Logements), puis par taille de logement, puis par nom */
     const grpHtml=()=>{const G=new Map();for(const d of list){const k=(d.logement||"").trim()||"Logement non précisé";if(!G.has(k))G.set(k,[]);G.get(k).push(d)}
-      const ent=[...G.keys()].map(k=>{const l=logByName(k);return {k,l,lieu:l&&l.lieu?l.lieu:null,typ:l?logType(l):""}});
-      const villes=groupLog(ent.filter(e=>e.l).map(e=>({...e,lieu:e.lieu})));const sansLog=ent.filter(e=>!e.l);if(sansLog.length)villes.push(["Logement non retrouvé",sansLog]);
+      const ent=[...G.keys()].map(k=>{const l=logByName(k),p=l?prospectOf(l):null,v=p?pV(p):{};return {k,l,lieu:l&&l.lieu?l.lieu:null,typ:l?logType(l):"",col:l?lCol(l):"",ci:l?LCOUL.findIndex(c=>c[0]===l.couleur):-1,prop:String(v.prop_nom||v.soc_nom||"").trim()}});
+      /* Même code couleur (= même propriétaire) à la suite, puis par propriétaire, puis par nom */
+      const colOrd=e=>e.ci<0?99:e.ci;
+      const villes=groupLog(ent.filter(e=>e.l).map(e=>({...e,lieu:e.lieu}))).sort((a,b)=>(lieuKey(b[0])==="mulhouse")-(lieuKey(a[0])==="mulhouse"));const sansLog=ent.filter(e=>!e.l);if(sansLog.length)villes.push(["Logement non retrouvé",sansLog]);
       const box=e=>{const a=G.get(e.k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
-        return `<details class="dgrp" data-dg="${esc(e.k)}" ${dosFold.has(e.k)?"":"open"}><summary><span class="dgn">${esc(e.k)}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
+        return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosFold.has(e.k)?"":"open"} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
           ${e.l&&!e.typ&&me.role==="equipe"?`<div class="dgtyp"><span class="hint">Taille du logement :</span>${LOG_TYPES.map(t=>`<button type="button" class="chip" data-settyp="${esc(e.l.id)}|${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
           <div class="list">${a.map(card).join("")}</div></details>`};
       const nL=ent.length;
       return `<div class="dgtools"><span class="hint">${nL} logement${nL>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${ent.every(e=>dosFold.has(e.k))?"Tout déplier":"Tout replier"}</button></div>
         ${villes.map(([v,arr])=>{const nb=arr.reduce((t,e)=>t+G.get(e.k).length,0),nu=arr.reduce((t,e)=>t+G.get(e.k).filter(d=>urgency(d).l===3).length,0);
-          const T=new Map();for(const e of arr.slice().sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||x.k.localeCompare(y.k,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e)}
+          const T=new Map();for(const e of arr.slice().sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||colOrd(x)-colOrd(y)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||x.k.localeCompare(y.k,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e)}
           return `<div class="dgville"><div class="dgvh"><span>${esc(v)}</span><span class="hint">${arr.length} logement${arr.length>1?"s":""} · ${nb} dossier${nb>1?"s":""}${nu?` · <b class="tko">${nu} urgent${nu>1?"s":""}</b>`:""}</span></div>
             ${[...T].map(([t,es])=>`<div class="dgtype"><span>${esc(t)}</span><i></i></div>${es.map(box).join("")}`).join("")}</div>`}).join("")}`};
     m.innerHTML=`<div class="filters">
