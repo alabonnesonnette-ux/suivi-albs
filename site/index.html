@@ -768,7 +768,9 @@ function urgency(d){
   return best;
 }
 /* Étapes d'un dossier : étapes standard (moins celles retirées) + étapes ajoutées à la main */
-function stepsOf(d){const hid=d.etapesMasquees||{};const base=(STEPS[d.type]||[]).filter(([k])=>!hid[k]);
+/* Suivi : plus d'étapes imposées. Les anciennes étapes de base ne restent que sur les dossiers où elles ont déjà servi */
+const baseSteps=d=>(STEPS[d.type]||[]).filter(([k])=>d.type!=="suivi"||d.etapes?.[k]);
+function stepsOf(d){const hid=d.etapesMasquees||{};const base=baseSteps(d).filter(([k])=>!hid[k]);
   const libres=Object.entries(d.etapesLibres||{}).filter(([,x])=>x&&!x.supprime&&x.label).sort((a,b)=>String(a[1].at).localeCompare(String(b[1].at))).map(([k,x])=>[k,x.label,true]);
   return [...base,...libres]}
 function nextStep(d){if(d.type==="litige"){const n=litSteps(d).find(x=>!x[2]);return n?n[1]:null}const n=stepsOf(d).find(([k])=>!d.etapes?.[k]?.done);return n?n[1]:null}
@@ -1069,7 +1071,7 @@ function renderDetail(){
   const d=dossiers.find(x=>x.id===openId);const s=$("#sheet");
   const keep={tTxt:$("#tTxt")?.value||"",tDue:$("#tDue")?.value||"",nTxt:$("#nTxt")?.value||""},sy=s.scrollTop;
   if(!d){s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>Dossier introuvable</h2><button class="btn ghost" type="button" data-close>Fermer</button></div></div>`;return}
-  const u=urgency(d), dl=deadlineOf(d), steps=stepsOf(d), hidN=(STEPS[d.type]||[]).filter(([k])=>(d.etapesMasquees||{})[k]).length;
+  const u=urgency(d), dl=deadlineOf(d), steps=stepsOf(d), hidN=baseSteps(d).filter(([k])=>(d.etapesMasquees||{})[k]).length;
   const tasks=Object.entries(d.taches||{}).filter(([,t])=>!t.supprime).sort((a,b)=>(a[1].fait-b[1].fait)||((a[1].echeance||"9")>(b[1].echeance||"9")?1:-1));
   const notes=Object.entries(d.notes||{}).sort((a,b)=>(a[1].at>b[1].at?-1:1));
   let dlHtml="";
@@ -1105,8 +1107,8 @@ function renderDetail(){
     <div class="attnow"><span class="lbl">On attend sur</span>${quiChip(d,cs.k,false)}</div>
     ${quiPicker(d,cs.k)}
     <span class="hint">${q&&q.auto?"Choisi automatiquement. ":""}Chaque étape a sa personne : quand l'étape est cochée, on passe tout seul à la personne de l'étape suivante. Touchez la pastille d'une étape pour la changer.</span></div>`})():""}
-  ${d.type==="litige"?litigeBox(d):`<div class="box"><div class="boxhead"><h3>Étapes</h3><button class="lnk" type="button" id="stEdit">${stepEdit?"Terminé":"Modifier les étapes"}</button></div><div>${steps.map(([k,l,lib])=>{const e=d.etapes?.[k];return `<div class="stepwrap"><div class="steprow"><label class="check ${e?.done?"done":""}"><input type="checkbox" data-step="${k}" ${e?.done?"checked":""}><span><span class="t">${esc(l)}</span>${e?.done?`<span class="who">fait le ${fmtAt(e.at)}</span>`:""}</span></label>${stepEdit?`<button class="stdel" type="button" data-delstep="${esc(k)}" data-lib="${lib?1:""}" aria-label="Supprimer l'étape ${esc(l)}">✕</button>`:quiChip(d,k,!!e?.done)}</div>${stepEdit?"":quiPicker(d,k)}${stepEdit?"":stPjHtml(d,k)}</div>`}).join("")||`<div class="hint">Aucune étape.</div>`}</div>
-    ${stepEdit?`<div class="addrow"><input type="text" id="stNew" placeholder="Nouvelle étape, ex. : Clés récupérées" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
+  ${d.type==="litige"?litigeBox(d):`<div class="box"><div class="boxhead"><h3>Étapes</h3>${steps.length||stepEdit?`<button class="lnk" type="button" id="stEdit">${stepEdit?"Terminé":"Modifier les étapes"}</button>`:""}</div><div>${steps.map(([k,l,lib])=>{const e=d.etapes?.[k];return `<div class="stepwrap"><div class="steprow"><label class="check ${e?.done?"done":""}"><input type="checkbox" data-step="${k}" ${e?.done?"checked":""}><span><span class="t">${esc(l)}</span>${e?.done?`<span class="who">fait le ${fmtAt(e.at)}</span>`:""}</span></label>${stepEdit?`<button class="stdel" type="button" data-delstep="${esc(k)}" data-lib="${lib?1:""}" aria-label="Supprimer l'étape ${esc(l)}">✕</button>`:quiChip(d,k,!!e?.done)}</div>${stepEdit?"":quiPicker(d,k)}${stepEdit?"":stPjHtml(d,k)}</div>`}).join("")||`<div class="hint">Aucune étape pour l'instant. Écrivez vos étapes ci-dessous, dans l'ordre où vous voulez les suivre.</div>`}</div>
+    ${stepEdit||!steps.length?`<div class="addrow"><input type="text" id="stNew" placeholder="Nouvelle étape, ex. : Clés récupérées" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
   ${tasks.length?`<div class="box"><h3>Ce qu'il reste à faire</h3><div>${tasks.map(([id,t])=>{let due="";if(t.echeance&&!t.fait){const n=diff(t.echeance);due=`<span class="due ${n<0?"late":n<=1?"soon":"fine"}">${n<0?"En retard · prévu le "+fmt(t.echeance):"Pour le "+fmt(t.echeance)}</span>`}
       return `<label class="check ${t.fait?"done":""}"><input type="checkbox" data-task="${esc(id)}" ${t.fait?"checked":""}><span style="min-width:0;flex:1"><span class="t">${esc(t.texte)}</span><span class="who">${t.fait?"Fait le "+fmtAt(t.faitLe):due}</span></span><button class="btn ghost" type="button" data-deltask="${esc(id)}" aria-label="Retirer" style="padding:2px 8px">✕</button></label>`}).join("")}</div></div>`:""}
   <div class="box"><h3>Notes &amp; échanges</h3>
@@ -1190,7 +1192,7 @@ async function syncAuto(d,nv){
     if(ex){await db.doc("dossiers/"+ex.id).update({...st,titre,intervenant:nv==="proprietaire"?"Propriétaire":(d.intervenant||ex.intervenant||null),updatedAt:now})}
     else{const dec=DECS.find(x=>x[0]===decOf(d))[1];
       await db.collection("dossiers").doc().set({type:"suivi",origine:"Litige",categorie:CATS.includes(d.categorie)?d.categorie:"Maintenance",titre,logement:d.logement,dateIncident:today(),mois:today().slice(0,7),dateLimite:null,...st,
-        etapes:{signale:{done:true,at:now}},taches:{},notes:{n0:{texte:"Créé automatiquement depuis le litige « "+d.titre+" »"+(d.voyageur?" ("+d.voyageur+")":"")+". Décision : "+dec.toLowerCase()+(d.montantRecu!=null?", "+eur(d.montantRecu)+" reçus":"")+".",at:now}},
+        etapes:{},taches:{},notes:{n0:{texte:"Créé automatiquement depuis le litige « "+d.titre+" »"+(d.voyageur?" ("+d.voyageur+")":"")+". Décision : "+dec.toLowerCase()+(d.montantRecu!=null?", "+eur(d.montantRecu)+" reçus":"")+".",at:now}},
         intervenant:nv==="proprietaire"?"Propriétaire":(d.intervenant||null),montant:d.montant!=null?d.montant:null,aFacturer:d.aFacturer!=null?d.aFacturer:null,litigeId:d.id,auto:true,creeLe:now,updatedAt:now})}
     return nv==="nous"?"Suivi urgent créé dans Dossiers":"Suivi classé en Info dans Dossiers et le logement";
   }
@@ -1642,7 +1644,7 @@ async function syncK(a,K,quiet){
   const n=F.length,word=n+" "+(n>1?C.labs:C.lab);
   if(!ex){const taches={};F.forEach(it=>taches[C.pref+it.k]={...task(it),fait:false,at:now});
     const ref=db.collection("dossiers").doc();
-    await ref.set({type:"suivi",origine:"Audit",categorie:C.cat,titre:C.titre+" · audit du "+fmt(a.date),logement:a.logement,dateIncident:a.date,mois:a.date.slice(0,7),dateLimite:null,urgent:false,statut:"ouvert",etapes:{signale:{done:true,at:now}},taches,
+    await ref.set({type:"suivi",origine:"Audit",categorie:C.cat,titre:C.titre+" · audit du "+fmt(a.date),logement:a.logement,dateIncident:a.date,mois:a.date.slice(0,7),dateLimite:null,urgent:false,statut:"ouvert",etapes:{},taches,
       notes:{n0:{texte:"Suivi "+C.cat.toLowerCase()+" créé à partir de l'audit du "+fmt(a.date)+" : "+word+".",at:now}},photos,auditId:a.id,intervenant:null,montant:null,aFacturer:null,quiIntervient:null,creeLe:now,updatedAt:now});
     await enqueue(()=>db.doc("audits/"+a.id).update({[C.idKey]:ref.id}));
     if(!quiet)toast("Suivi "+C.cat.toLowerCase()+" créé · "+word);return n}
@@ -1664,7 +1666,7 @@ async function syncPoint(a,k,patch={},addPh=[],rmPh=null){
     const base={categorie:cat,titre:(cq?"Contrôle qualité suite à l'audit · ":"")+it.label,desc:x.note||"",photos,dateLimite:(x.maint&&x.due)||(x.menage&&x.dueMen)||null};
     if(x.controle&&x.rep==="non"&&(x.maint||x.menage)){
       if(!id||(!ex&&!ptIds[key])){const ref=db.collection("dossiers").doc();ptIds[key]=ref.id;
-        await ref.set({type:"suivi",origine:"Audit",...base,logement:a.logement,dateIncident:a.date,mois:a.date.slice(0,7),urgent:false,statut:"ouvert",etapes:{signale:{done:true,at:now}},taches:{},
+        await ref.set({type:"suivi",origine:"Audit",...base,logement:a.logement,dateIncident:a.date,mois:a.date.slice(0,7),urgent:false,statut:"ouvert",etapes:{},taches:{},
           notes:{n0:{texte:(cq?"Contrôle qualité suite à l'audit du ":"Point non conforme relevé à l'audit du ")+fmt(a.date)+" ("+it.sec+").",at:now}},auditId:a.id,auditPoint:k,intervenant:null,montant:null,aFacturer:null,quiIntervient:null,creeLe:now,updatedAt:now});
         await enqueue(()=>db.doc("audits/"+a.id).update({items:{[k]:{suiviId:ref.id}}}));return"cree"}
       const upd={...base,updatedAt:now};if(ex&&ex.statut==="clos"&&ex.closParAudit){upd.statut="ouvert";upd.closLe=null;upd.closParAudit=false}
@@ -1791,7 +1793,7 @@ function renderAudit(){
       const res=[S&&S.mnt&&S.mnt.length?S.mnt.length+" point(s) maintenance":"",S&&S.men&&S.men.length?S.men.length+" point(s) ménage":"",S&&S.imp&&S.imp.length?S.imp.length+" point(s) important(s) pour le propriétaire":""].filter(Boolean).join(" · ");
       const desc=["Audit du "+String(a.date).split("-").reverse().join("/")+" fait par "+(me.prenom||who())+" : à finaliser et présenter au propriétaire.",res?"À retenir : "+res+".":"",a.remarque?"Remarque générale : "+a.remarque:"",msg?"Message de "+(me.prenom||who())+" : "+msg:"","L'audit complet et ses PDF sont dans l'onglet Audits du logement."].filter(Boolean).join("\n");
       try{const ref=db.collection("dossiers").doc();await ref.set({type:"suivi",origine:"Audit",categorie:"Autre",titre:"Finaliser l'audit avec le propriétaire",desc,logement:a.logement,dateIncident:today(),mois:today().slice(0,7),urgent:false,statut:"ouvert",auditId:a.id,
-          etapes:{signale:{done:true,at:now2}},taches:{},notes:{n0:{texte:"Tâche créée depuis l'audit pour "+pour+".",at:now2,par:who()}},creeLe:now2,updatedAt:now2,par:who(),
+          etapes:{},taches:{},notes:{n0:{texte:"Tâche créée depuis l'audit pour "+pour+".",at:now2,par:who()}},creeLe:now2,updatedAt:now2,par:who(),
           rappel:{actif:true,pour,debut:today(),heure:hh,freq:"once"}});
         await audUpd(a,{info:{pour,at:now2,par:me.prenom||who(),dossierId:ref.id}},pour+" sera prévenue sur son téléphone")}catch(e){$("#aInfoGo").disabled=false;toast(failMsg(e))}}};
   if($("#aEnd"))$("#aEnd").onclick=()=>{const rest=st.tot-st.c;$("#aEndZone").innerHTML=`<div class="confirm">${rest?rest+" point"+(rest>1?"s":"")+" non contrôlé"+(rest>1?"s":"")+". ":""}Terminer l'audit ?<button class="btn pri" type="button" id="aEndYes">Oui, terminer</button><button class="btn ghost" type="button" id="aEndNo">Annuler</button></div>`;
