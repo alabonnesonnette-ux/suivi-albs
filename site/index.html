@@ -121,14 +121,19 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .chip.attc[aria-pressed="true"],.pick button.attc[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--surface)}
 .chip.attc[aria-pressed="true"] .adot,.pick button.attc[aria-pressed="true"] .adot{background:var(--surface)}
 .techrub{display:flex;flex-direction:column;gap:8px;padding-block:12px;border-top:1px solid var(--line)}
-.techrub.tabsent .rub-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.techrub.tabsent .rub-l{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;min-width:0}
 .bigx{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--crit);color:var(--surface);font-size:24px;font-weight:900;line-height:1;flex:none}
 .absb{border:1.5px dashed var(--crit);background:transparent;color:var(--crit);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;flex:none}
 .rubact{display:flex;align-items:center;gap:6px;flex:none}
 .techacts{display:flex;flex-wrap:wrap;gap:6px}
+.techrow{display:flex;gap:8px;align-items:flex-start}
+.techrow>.technote,.techrow>.technote-v{flex:1 1 0;min-width:0}
+.techrow>.chips{flex:0 0 auto;flex-direction:column;align-items:stretch;gap:6px;max-width:48%}
+.techrow>.chips>*{text-align:center;justify-content:center}
 .techacts:empty{display:none}
 .techtr{display:flex;align-items:center;gap:6px;flex:none;align-self:flex-start}
 .techtr .hidb{font-size:11.5px;padding:2px 8px}
+.tabsent .techtr{flex-direction:column;align-items:flex-end;gap:4px}
 .hidb{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .hidb.armed{background:var(--crit);border-color:var(--crit);color:var(--surface)}
 .technote{width:100%;min-height:40px;resize:vertical;font:inherit;font-size:14px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
@@ -1700,13 +1705,12 @@ function techHtml(l,team){
   const ABS=l.techAbsent||{};
   return `<div class="box"><h3>Photos techniques</h3>${TECH.map(([k,lab,sub])=>{const fs=techFiles(l,k),im=fs.filter(x=>!/pdf/.test(x.type||"")),pd=fs.filter(x=>/pdf/.test(x.type||"")),abs=k!=="autre"&&!!ABS[k];
     if(HID[k])return"";
-    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span>${team?`<span class="techtr"><button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>${hidB(k)}</span>`:""}</div>${noteHtml(k)}</div>`;
+    if(abs)return `<div class="techrub tabsent"><div class="rub-h"><span class="rub-l"><span class="bigx" aria-hidden="true">✕</span><span>${esc(lab)}<span class="techsub" style="color:var(--crit)">Pas dans ce logement</span></span></span>${team?`<span class="techtr"><button class="lnk" type="button" data-techabs="${k}|0" style="white-space:nowrap">↶ Il y en a un</button>${hidB(k)}</span>`:""}</div>${noteHtml(k)}</div>`;
     if(!team&&!fs.length&&!(NOTE[k]||"").trim())return"";
     return `<div class="techrub"><div class="rub-h"><span class="rub-l">${esc(lab)}${sub?`<span class="techsub">${esc(sub)}</span>`:""}</span><span class="techtr">${fs.length?`<span class="hint">${fs.length}</span>`:""}${hidB(k)}</span></div>
-    ${noteHtml(k)}
     ${im.length?`<div class="thumbs">${im.map(x=>thumbHtml(k,x,team)).join("")}</div>${renRow(k,im)}`:""}
     ${pd.length?`<div class="pdfs">${pd.map(x=>pdfRowHtml(k,x,team)).join("")}</div>`:""}
-    ${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}${!fs.length&&k!=="autre"?`<button class="absb" type="button" data-techabs="${k}|1">✕ Pas dans ce logement</button>`:""}</div>`:""}
+    <div class="techrow">${noteHtml(k)}${team?`<div class="chips">${techUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn" style="font-size:13px;padding:5px 12px">📷 Photo ou PDF<input type="file" hidden multiple accept="image/*,application/pdf" data-techup="${k}"></label>`}${pf.length?`<button class="btn" type="button" data-techimp="${k}" aria-expanded="${techImp===k}" style="font-size:13px;padding:5px 12px">⇩ Depuis le prospect</button>`:""}${!fs.length&&k!=="autre"?`<button class="absb" type="button" data-techabs="${k}|1" title="Pas dans ce logement" aria-label="${esc(lab)} : pas dans ce logement">✕ Absent</button>`:""}</div>`:""}</div>
     ${team&&techImp===k?`<div class="quipick"><span class="hint">Touchez les fichiers du dossier prospect à ranger dans « ${esc(lab)} ».</span>
       <div class="impgrid">${pf.map(f=>{const img=/^image/.test(f.type||"");return `<button type="button" class="impit ${techSel.has(f.id)?"sel":""}" data-techpick="${esc(f.id)}" aria-pressed="${techSel.has(f.id)}" ${used.has(f.id)?'title="Déjà rangé dans une rubrique"':""}>${img?`<img src="${blob(f.id)}" alt="" loading="lazy">`:`<span class="pdfbig">PDF</span>`}<span class="impn">${used.has(f.id)?"✓ déjà rangé · ":""}${esc(f.name||"")}</span></button>`}).join("")}</div>
       <div class="inline"><button class="btn pri" type="button" id="techImpOk" ${techSel.size?"":"disabled"}>Importer ${techSel.size||""}</button><button class="btn ghost" type="button" id="techImpNo">Annuler</button></div></div>`:""}
