@@ -719,16 +719,19 @@ const tacTous=()=>[...TAC_PERS,[TAC_COM,"tcom"],[TAC_OUV,"tco"],...tacPetits()];
 function tacEtapes(){const out=[];
   for(const d of dossiers){if(d.statut==="clos"||d.statut==="info")continue;
     const st=d.type==="litige"?litSteps(d).map(([k,l,done])=>[k,l,done]):stepsOf(d).map(([k,l])=>[k,l,!!d.etapes?.[k]?.done]);
-    for(const [k,l,done] of st){if(done)continue;const v=(d.etapesQui||{})[k];if(!v||v==="aucun")continue;
+    /* Les étapes se suivent : seule la première étape pas encore faite apparaît dans les tâches */
+    const cur=st.find(([,,done])=>!done);
+    for(const [k,l,done] of cur?[cur]:[]){const v=(d.etapesQui||{})[k];if(!v||v==="aucun")continue;
       let pour=null;if(v==="franck")pour="Franck";else if(v==="julien")pour="Julien";else if(v==="ph")pour="PH";else if(v==="menage")pour=TAC_OUV;
       else if(v.startsWith("autre:")){const n=v.slice(6);pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(n))||null}
-      if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage"})}
+      if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage",num:st.indexOf(cur)+1,tot:st.length,suite:(st.slice(st.indexOf(cur)+1).find(([,,dn])=>!dn)||[])[1]||""})}
+    const curQui=cur&&(d.etapesQui||{})[cur[0]]&&(d.etapesQui||{})[cur[0]]!=="aucun";
     /* Dossier attribué directement à quelqu'un (champ « Attribué à ») */
-    if(d.intervenant){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(d.intervenant));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
+    if(d.intervenant&&!curQui){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(d.intervenant));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
   return out}
 function tacStepCard(x){const d=x.d,u=urgency(d).l===3;return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
-  <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
+  <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}${x.tot>1?`<span>étape ${x.num} sur ${x.tot}</span>`:""}${x.suite?`<span>ensuite : ${esc(x.suite)}</span>`:""}</span></button></div>`}
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
