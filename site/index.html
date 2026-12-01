@@ -239,6 +239,9 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .audpanel-t{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .audpanel .box{margin:0}
 .suivi-t{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--ink);margin:18px 0 8px}
+.hcard{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.hdel{align-self:flex-end;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;opacity:.7}
+.hdel.armed{background:var(--crit);border-color:var(--crit);color:var(--surface);opacity:1}
 .histo{margin-top:28px;background:var(--sunk);border:2px solid color-mix(in srgb,var(--muted) 55%,transparent);border-radius:16px;padding:14px 12px 16px}
 .histo-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-family:var(--f-display);font-size:22px;font-weight:800;color:var(--ink);padding-bottom:10px;border-bottom:2px solid var(--line)}
 .histo-t span:first-child::before{content:"🗂 "}
@@ -247,6 +250,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .histo .sec-title span:last-child{font-size:12px;font-weight:600;color:var(--muted)}
 .histo .card{background:color-mix(in srgb,var(--muted) 22%,var(--surface));border-color:var(--line);box-shadow:none}
 .histo .card,.histo .card *{color:color-mix(in srgb,var(--ink) 62%,var(--surface))}
+.histo .card .catb{background:color-mix(in srgb,var(--muted) 70%,var(--surface))}
+.histo .card.cat-mnt,.histo .card.cat-men{border-left-color:color-mix(in srgb,var(--muted) 60%,var(--surface))}
 .histo .card .pill{background:color-mix(in srgb,var(--muted) 22%,var(--surface))}
 .sec-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
 .list{display:flex;flex-direction:column;gap:8px}
@@ -958,8 +963,12 @@ async function uploadOne(file){const b=await compress(file);const ok=/^image\/(j
 function upErr(e){const c=e&&e.code;if(c==="auth")return "Photo refusée : votre connexion a expiré. Fermez l'appli, rouvrez-la et reconnectez-vous";if(c==="upstream_error")return "La photo n'a pas pu être envoyée ("+(e.message||"erreur inconnue")+")";return c==="unsupported_type"?"Format de photo non pris en charge":c==="quota_or_state"?"Stockage plein : la photo n'a pas été envoyée":c==="too_large"?"Photo trop lourde":"La photo n'a pas pu être envoyée, réessayez"}
 const MOIS=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 const dRef=d=>(d.dateIncident||(d.creeLe||"").slice(0,10)||"");
-function byMonth(list){const g=new Map();for(const d of [...list].sort((a,b)=>((b.mois||dRef(b).slice(0,7))+dRef(b)).localeCompare((a.mois||dRef(a).slice(0,7))+dRef(a)))){const k=d.mois||dRef(d).slice(0,7)||"inconnu";if(!g.has(k))g.set(k,[]);g.get(k).push(d)}
-  return [...g.entries()].map(([k,a])=>`<div class="sec-title"><span>${k==="inconnu"?"Date inconnue":MOIS[+k.slice(5,7)-1]+" "+k.slice(0,4)}</span><span>${a.length} dossier${a.length>1?"s":""}</span></div><div class="list">${a.map(card).join("")}</div>`).join("")}
+function byMonth(list,del){const g=new Map();for(const d of [...list].sort((a,b)=>((b.mois||dRef(b).slice(0,7))+dRef(b)).localeCompare((a.mois||dRef(a).slice(0,7))+dRef(a)))){const k=d.mois||dRef(d).slice(0,7)||"inconnu";if(!g.has(k))g.set(k,[]);g.get(k).push(d)}
+  return [...g.entries()].map(([k,a])=>`<div class="sec-title"><span>${k==="inconnu"?"Date inconnue":MOIS[+k.slice(5,7)-1]+" "+k.slice(0,4)}</span><span>${a.length} dossier${a.length>1?"s":""}</span></div><div class="list">${a.map(d=>del&&mode==="equipe"?`<div class="hcard">${card(d)}<button type="button" class="hdel" data-hdel="${esc(d.id)}" aria-label="Effacer le dossier ${esc(d.titre||"")}">🗑 Effacer</button></div>`:card(d)).join("")}</div>`).join("")}
+/* Effacer un dossier traité depuis l'historique (2 touchers ; « Annuler » en bas à gauche pour revenir en arrière) */
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-hdel]");if(!b)return;e.stopPropagation();
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Confirmer l'effacement";b.classList.add("armed");setTimeout(()=>{if(b.isConnected){b.dataset.armed="";b.textContent="🗑 Effacer";b.classList.remove("armed")}},4000);return}
+  try{await db.doc("dossiers/"+b.dataset.hdel).delete();toast("Dossier effacé (↶ Annuler en bas à gauche si besoin)");if(logOpen&&!$("#sheet").hidden)renderLogSheet();else render()}catch(err){toast(failMsg(err))}},true);
 /* ---------- audit ---------- */
 const auditsOf=l=>Object.entries(l?.audits||{}).filter(([,a])=>!a.supprime&&a.date).map(([id,a])=>({id,...a})).sort((a,b)=>b.date.localeCompare(a.date)||String(b.at).localeCompare(String(a.at)));
 const lastAudit=l=>auditsOf(l)[0]||null;
@@ -1650,7 +1659,8 @@ function renderLogSheet(){
   const mine=dossiers.filter(d=>norm(d.logement)===norm(nom));
   /* Les dossiers de catégorie « Ménage » sont rangés dans l'onglet Ménages du logement */
   const isMen=d=>d.categorie==="Ménage"||attKey(d)==="menage"||/^Contrôle qualité/.test(d.titre||"")||isFdmT(d.intervenant||"")||Object.values(d.etapesQui||{}).some(v=>v==="menage"||(typeof v==="string"&&v.startsWith("autre:")&&isFdmT(v.slice(6)))), menD=l?mine.filter(isMen):[], hors=l?mine.filter(d=>!isMen(d)):mine;
-  const op=hors.filter(isOpen).sort(byUrgency), inf=hors.filter(d=>d.statut==="info"), cl=hors.filter(d=>d.statut==="clos");
+  /* Tout ce qui est en cours (ménage compris) reste dans Suivi ; seuls les dossiers ménage traités (clos) vont dans l'onglet Ménage */
+  const op=mine.filter(isOpen).sort(byUrgency), inf=mine.filter(d=>d.statut==="info"), cl=hors.filter(d=>d.statut==="clos");
   const keep={rubVal:$("#rubVal")?.value,rubLab:$("#rubLab")?.value,rubVis:$("#rubVis")?.checked,asTxt:$("#asTxt")?.value||""};
   const team=mode==="equipe", tab=!l?"suivi":(team?lsTab:"fiche");
   const head=`<div class="wrap"><div class="sheethead"><h2>${esc(l?.nom||nom)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
@@ -1667,10 +1677,8 @@ function renderLogSheet(){
     const rqBox=`<div class="box"><h3>Remarques ménage</h3>${rqForm?`<div class="field"><label for="rqTxt">Nouvelle remarque</label><textarea id="rqTxt" rows="4" placeholder="Ex. : bien détartrer la douche, le linge de lit se range dans l'armoire du couloir…"></textarea>${micBtn("rqTxt")}</div>${assets?`<div class="field"><span class="lbl">Photos</span><label class="btn photo-btn" style="align-self:flex-start">📷 Ajouter une ou plusieurs photos<input type="file" id="rqPh" accept="image/*" multiple hidden></label><span class="hint" id="rqPhN"></span></div>`:""}<div class="inline"><button class="btn pri" type="button" id="rqSave">Enregistrer</button><button class="btn ghost" type="button" id="rqCancel">Annuler</button></div>`:`<button class="btn" type="button" id="rqAdd">+ Ajouter une remarque</button>`}
       ${RQ.length?`<div class="list" style="margin-top:10px">${RQ.map(r=>`<div class="rq"><div style="min-width:0;flex:1">${r.texte?`<p>${esc(r.texte)}</p>`:""}${(r.photos||[]).length?thumbs(r.photos.map(a=>({a}))):""}<small>${fmtAt(r.at)}${r.par?" · "+esc(r.par):""}</small></div><button class="btn ghost" type="button" data-rqdel="${esc(r.id)}" aria-label="Supprimer cette remarque" style="padding:2px 8px">${rqDel===r.id?"Confirmer":"✕"}</button></div>`).join("")}</div>`:(rqForm?"":`<div class="hint" style="margin-top:8px">Aucune remarque pour l'instant.</div>`)}</div><div class="sec-title"><span>Ménages réalisés</span></div>`;
     const mOp=menD.filter(isOpen).sort(byUrgency),mInf=menD.filter(d=>d.statut==="info"),mCl=menD.filter(d=>d.statut==="clos");
-    const relBox=`<div class="sec-title"><span>Problèmes ménage déclarés</span><span>${mOp.length} en cours</span></div>
-      ${mOp.length?`<div class="list">${mOp.map(card).join("")}</div>`:`<div class="empty">Aucun problème ménage en cours. Ici se rangent tous les dossiers de catégorie « Ménage » (audits, femmes de ménage, voyageurs…) et ceux qui attendent l'équipe ménage.</div>`}
-      ${mInf.length?`<div class="sec-title"><span>Infos ménage</span><span>${mInf.length}</span></div><div class="list">${mInf.map(card).join("")}</div>`:""}
-      ${mCl.length?`<details class="pers"><summary>🗂 Archive · remarques ménage traitées · ${mCl.length}</summary>${byMonth(mCl)}</details>`:""}
+    const relBox=`<div class="histo"><div class="histo-t"><span>Remarques ménage traitées</span><span>${mCl.length}</span></div>
+      ${mCl.length?byMonth(mCl,true):`<div class="empty">Aucune remarque ménage traitée pour l'instant. Quand un dossier ménage est clos, il est rangé ici par mois.</div>`}</div>
       <div class="inline" style="margin-top:10px"><button class="btn" type="button" id="lsNewMen">+ Signaler une remarque ménage</button></div>`;
     s.innerHTML=head+rqBox.replace('<div class="sec-title"><span>Ménages réalisés</span></div>','')+fdmBoxHtml(l)+relBox+'<div class="sec-title" style="margin-top:24px"><span>Ménages réalisés</span></div>'+(ms.length?[...g.entries()].map(([k,a])=>`<div class="sec-title"><span>${MOIS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${a.filter(x=>x.statut==="valide").length} validé${a.length>1?"s":""}</span></div><div class="list">${a.map(menCard).join("")}</div>`).join(""):`<div class="empty">Aucun ménage enregistré pour ce logement.</div>`)+`</div>`;s.scrollTop=sy;
     if($("#rqAdd"))$("#rqAdd").onclick=()=>{rqForm=true;renderLogSheet();$("#rqTxt")?.focus()};
@@ -1696,12 +1704,12 @@ function renderLogSheet(){
     <div class="field"><label for="orSame">Ou c'est le même logement que (nom mal écrit)</label><select id="orSame"><option value="">Choisir…</option>${[...logements].sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join("")}</select></div>
     <div><button class="btn" type="button" id="orMerge">Regrouper avec ce logement</button></div></div>`:""}
   <div class="inline"><button class="btn pri" type="button" id="lsNew">+ Signaler un souci ici</button>${l?`<button class="btn" type="button" data-edlog="${esc(l.id)}">Modifier le logement</button>`:""}</div>
-  ${menD.length?`<button class="band" type="button" data-lstab="menages" style="display:block;width:100%;text-align:left;border:0;margin-top:10px;cursor:pointer">🧹 ${menD.filter(isOpen).length?menD.filter(isOpen).length+" remarque"+(menD.filter(isOpen).length>1?"s":"")+" ménage en cours":"Remarques ménage"} : voir l'onglet Ménages →</button>`:""}
+  ${menD.filter(d=>d.statut==="clos").length?`<button class="band" type="button" data-lstab="menages" style="display:block;width:100%;text-align:left;border:0;margin-top:10px;cursor:pointer">🧽 ${menD.filter(d=>d.statut==="clos").length} remarque${menD.filter(d=>d.statut==="clos").length>1?"s":""} ménage traitée${menD.filter(d=>d.statut==="clos").length>1?"s":""} : voir l'onglet Ménage →</button>`:""}
   <div class="sec-title"><span>En cours</span><span>${op.length}</span></div>
   ${op.length?`<div class="list">${op.map(card).join("")}</div>`:`<div class="empty">Rien en cours pour ce logement.</div>`}
   ${inf.length?`<div class="sec-title" style="margin-top:24px"><span>Infos</span><span>${inf.length}</span></div>${byMonth(inf)}`:""}
   <div class="histo"><div class="histo-t"><span>Historique · dossiers clos</span><span>${cl.length}</span></div>
-  ${cl.length?byMonth(cl):`<div class="empty">Aucun dossier clos pour l'instant. Quand un dossier est clos, il est rangé ici par mois.</div>`}</div></div>`;
+  ${cl.length?byMonth(cl,true):`<div class="empty">Aucun dossier clos pour l'instant. Quand un dossier est clos, il est rangé ici par mois.</div>`}</div></div>`;
   s.scrollTop=sy;
   if(l){
     if($("#aOpen"))$("#aOpen").onclick=()=>{auditForm=true;renderLogSheet()};
