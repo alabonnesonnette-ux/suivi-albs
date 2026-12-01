@@ -648,7 +648,7 @@ const ICO={
 const ico=k=>ICO[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`:"";
 const TABS={equipe:[["tac","Tâches"],["dos","Dossiers"],["log","Logements"],["audit","Audit"],["lit","Litiges"],["fac","Facturation"],["pros","Prospects"]],menage:[["mm","Mes ménages"],["mlog","Logements"]]};
 const FICHE_TPL=[["adresse","Adresse",true],["batiment","Bâtiment (étages, année de construction)",true],["boite","Code boîte à clés",true],["acces","Accès / entrée",true],["wifi","Wi-Fi (nom et mot de passe)",true],["tv","Télévision (fonctionnement)",true],["parking","Parking",true],["poubelles","Poubelles / tri",true],["linge","Linge et lits",true],["packs","Options et packs",true],["consignes","Consignes ménage",true],["equip","Équipements",true],["proprio","Propriétaire (contact)",false],["cles","Clés (remise)",false],["airbnb","Codes Airbnb et plateformes",false],["mairie","Mairie et taxe de séjour (extranet)",false],["annonce","Pour l'annonce (Marion)",false]];
-let dosTri=(()=>{try{return localStorage.getItem("albs-dtri")||"log"}catch(e){return "log"}})(), dosFold=new Set();
+let dosTri=(()=>{try{return localStorage.getItem("albs-dtri")||"log"}catch(e){return "log"}})(), dosOpen=new Set();
 let auditCfg={}, auditForm=false, audits=[], auditOpen=null, grEdit=false, audUp={};
 const GR0=[
  ["Entrée et accès",["Boîte à clés / serrure connectée fonctionne","Porte d'entrée, poignée et serrure","Éclairage de l'entrée","Détecteur de fumée présent et fonctionnel"]],
@@ -1054,11 +1054,11 @@ function render(){
       const colOrd=e=>e.ci<0?99:e.ci;
       const villes=groupLog(ent.filter(e=>e.l).map(e=>({...e,lieu:e.lieu}))).sort((a,b)=>(lieuKey(b[0])==="mulhouse")-(lieuKey(a[0])==="mulhouse"));const sansLog=ent.filter(e=>!e.l);if(sansLog.length)villes.push(["Logement non retrouvé",sansLog]);
       const box=e=>{const a=G.get(e.k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
-        return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosFold.has(e.k)?"":"open"} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
+        return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosOpen.has(e.k)||fQ||fLog?"open":""} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
           ${e.l&&!e.typ&&me.role==="equipe"?`<div class="dgtyp"><span class="hint">Taille du logement :</span>${LOG_TYPES.map(t=>`<button type="button" class="chip" data-settyp="${esc(e.l.id)}|${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
           <div class="list">${a.map(card).join("")}</div></details>`};
       const nL=ent.length;
-      return `<div class="dgtools"><span class="hint">${nL} logement${nL>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${ent.every(e=>dosFold.has(e.k))?"Tout déplier":"Tout replier"}</button></div>
+      return `<div class="dgtools"><span class="hint">${nL} logement${nL>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${ent.some(e=>dosOpen.has(e.k))?"Tout replier":"Tout déplier"}</button></div>
         ${villes.map(([v,arr])=>{const nb=arr.reduce((t,e)=>t+G.get(e.k).length,0),nu=arr.reduce((t,e)=>t+G.get(e.k).filter(d=>urgency(d).l===3).length,0);
           const T=new Map();for(const e of arr.slice().sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||colOrd(x)-colOrd(y)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||x.k.localeCompare(y.k,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e)}
           return `<div class="dgville"><div class="dgvh"><span>${esc(v)}</span><span class="hint">${arr.length} logement${arr.length>1?"s":""} · ${nb} dossier${nb>1?"s":""}${nu?` · <b class="tko">${nu} urgent${nu>1?"s":""}</b>`:""}</span></div>
@@ -1076,8 +1076,8 @@ function render(){
     if(fLog)$("#clearLog").onclick=()=>{fLog=null;render()};
     m.querySelectorAll("[data-settyp]").forEach(b=>b.onclick=async()=>{const [id,t]=b.dataset.settyp.split("|");try{await db.doc("logements/"+id).update({typeLog:t});toast("Taille enregistrée : "+t)}catch(e){toast(failMsg(e))}});
     m.querySelectorAll("[data-dtri]").forEach(b=>b.onclick=()=>{dosTri=b.dataset.dtri;try{localStorage.setItem("albs-dtri",dosTri)}catch(e){}render()});
-    m.querySelectorAll("[data-dg]").forEach(d=>d.ontoggle=()=>{d.open?dosFold.delete(d.dataset.dg):dosFold.add(d.dataset.dg)});
-    if($("#dgAll"))$("#dgAll").onclick=()=>{const ks=[...m.querySelectorAll("[data-dg]")].map(d=>d.dataset.dg);if(ks.every(k=>dosFold.has(k)))dosFold.clear();else ks.forEach(k=>dosFold.add(k));render()};
+    m.querySelectorAll("[data-dg]").forEach(d=>d.ontoggle=()=>{d.open?dosOpen.add(d.dataset.dg):dosOpen.delete(d.dataset.dg)});
+    if($("#dgAll"))$("#dgAll").onclick=()=>{const ks=[...m.querySelectorAll("[data-dg]")].map(d=>d.dataset.dg);if(ks.some(k=>dosOpen.has(k)))dosOpen.clear();else ks.forEach(k=>dosOpen.add(k));render()};
   } else if(view==="audit"){
     const tot=logements.length, done=logements.filter(auditDone).length, pct=tot?Math.round(done/tot*100):0;
     const groups=groupLog(logements.filter(l=>!l.ancien));
