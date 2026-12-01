@@ -816,9 +816,9 @@ function tacStepCard(x){const d=x.d,u=urgency(d).l===3,canClose=!x.k&&d.type!=="
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
   <span class="tmeta">${x.sans?`<span>👤 aucune personne : à attribuer</span>`:x.dos?`<span>📁 dossier attribué</span>`:`<span>📁 ${esc(d.titre||"Dossier")}</span>`}${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}${x.tot>1?`<span>étape ${x.num} sur ${x.tot}</span>`:""}${x.suite?`<span>ensuite : ${esc(x.suite)}</span>`:""}</span>${canClose?`<span class="tclose"><span class="cqi ok" role="button" tabindex="0" data-tclose="${esc(d.id)}">✓ Clore le dossier</span></span>`:""}</button></div>`}
 let taches=[], tacFaites=new Set(), tacCols=null;
-/* Listes ouvertes/fermées : Franck et Julien ouverts par défaut, les autres fermés (mémorisé sur l'appareil) */
-function tacColOpen(n){if(!tacCols){try{tacCols=JSON.parse(localStorage.getItem("albs-tcols")||"null")}catch(e){}if(!tacCols||typeof tacCols!=="object")tacCols={}}return n in tacCols?!!tacCols[n]:TAC_PERS.some(([x])=>x===n)}
-function tacColSet(n,v){tacColOpen(n);tacCols[n]=v;try{localStorage.setItem("albs-tcols",JSON.stringify(tacCols))}catch(e){}}
+/* Listes ouvertes/fermées : toutes fermées par défaut (mémorisé sur l'appareil) */
+function tacColOpen(n){if(!tacCols){try{tacCols=JSON.parse(localStorage.getItem("albs-tcols2")||"null")}catch(e){}if(!tacCols||typeof tacCols!=="object")tacCols={}}return n in tacCols?!!tacCols[n]:false}
+function tacColSet(n,v){tacColOpen(n);tacCols[n]=v;try{localStorage.setItem("albs-tcols2",JSON.stringify(tacCols))}catch(e){}}
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
 function tacCard(t,k){return `<div class="tcard ${t.fait?"fait":""} ${tacRetard(t)?"late":""}"><label class="tchk"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.fait?"checked":""} aria-label="Tâche faite : ${esc(t.titre)}"></label>
