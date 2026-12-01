@@ -482,7 +482,15 @@ details.pers .list{margin-top:10px}
 .dgb{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sunk);color:var(--ink)}
 .dgb.c{background:var(--crit-bg);color:var(--crit)} .dgb.w{background:var(--warn-bg);color:var(--warn)} .dgb.o{background:var(--mnt-bg);color:var(--mnt)}
 .dgrp .list{padding-bottom:10px}
-.dgrp .card .lgname{display:none}
+.dgrp .card .lgname{visibility:hidden;height:0}
+.dgrp .card .cardtop:not(:has(.catb)){display:none}
+.cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cardtop .lgname{min-width:0}
+.catb{flex:none;font-size:12.5px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.catb.mnt{background:var(--mnt);color:var(--surface)}
+.catb.men{background:var(--men);color:var(--surface)}
+.card.cat-mnt{border-left:6px solid var(--mnt)}
+.card.cat-men{border-left:6px solid var(--men)}
 .dgtype+.dgrp{border-top:0}
 .tko{color:var(--crit);font-weight:700}
 .tok{color:var(--ok);font-weight:700}
@@ -766,14 +774,17 @@ function sortKey(d){const u0=urgency(d),u={l:typeof u0.l==="number"?u0.l:0};cons
 function byUrgency(a,b){const ka=sortKey(a),kb=sortKey(b);for(let i=0;i<3;i++){if(ka[i]!==kb[i])return ka[i]-kb[i]}return 0}
 
 /* ---------- render ---------- */
+/* Catégorie bien visible : bandeau de couleur à gauche et étiquette 🔧 Maintenance / 🧽 Ménage */
+const catK=d=>d.categorie==="Maintenance"?"mnt":d.categorie==="Ménage"?"men":"";
+const catBadge=d=>{const k=catK(d);return k?`<span class="catb ${k}">${k==="mnt"?"🔧 Maintenance":"🧽 Ménage"}</span>`:""};
 function card(d){
   const u=urgency(d), s=stepsOf(d), ns=nextStep(d), ot=openTasks(d);
   const L=d.type==="litige",mt=L?(d.montantDemande??d.montant):d.montant;
   const meta=[d.dateIncident?("le "+fmt(d.dateIncident)):null, L?d.voyageur:d.intervenant, mt!=null?(L?"demandé ":"")+eur(mt):null].filter(Boolean).map(esc).join(" · ");
   const bars=L?litSteps(d).map(x=>x[2]):s.map(([k])=>!!d.etapes?.[k]?.done);
-  return `<button class="card" type="button" data-open="${esc(d.id)}">
-    <div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>
-    <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie?` · <span style="${d.categorie==="Maintenance"?"color:var(--mnt)":d.categorie==="Ménage"?"color:var(--men)":""}">${esc(d.categorie)}</span>`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
+  return `<button class="card ${catK(d)?"cat-"+catK(d):""}" type="button" data-open="${esc(d.id)}">
+    <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>${catBadge(d)}</div>
+    <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${(()=>{const a=attenteOf(d);return a?`<div class="attline att-${a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>`:""})()}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
@@ -1065,7 +1076,7 @@ function renderDetail(){
   }
   s.innerHTML=`<div class="wrap">
   <div class="sheethead"><h2>${esc(d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
-  ${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:""}
+  <div class="cardtop">${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:"<span></span>"}${catBadge(d)}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
   ${dlHtml}
   ${rappelHtml(d)}
