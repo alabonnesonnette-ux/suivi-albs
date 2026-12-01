@@ -780,14 +780,31 @@ const enCoursOf=nom=>audits.find(x=>x.statut!=="termine"&&norm(x.logement)===nor
 /* Tâches de Franck et Julien : tableau double dans le premier onglet */
 const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
 /* Femmes de ménage qui ont leur colonne de tâches */
-const FDM_TACHES=["Kadhija","Greta","Grace","Sabrina","Ely","Nisafi"];
+const FDM_TACHES=["Greta","Khadija","Nissafi","Ely","Ness","Grace","Samba","Sabrina"];
+/* Anciennes orthographes gardées pour les tâches déjà créées */
+const fdmCanon=n=>({kadhija:"Khadija",nisafi:"Nissafi"})[norm(n)]||n;
+/* Femme de ménage attitrée de chaque logement */
+const FDM_LOGS={
+  Greta:["Duplex Échanges complices","Duplex Harmonie","Esprit Coton","Esprit Douceur","Esprit Nature","La Parenthèse","L'Escale cosy","Plaisir partagé","Le Factory","Vivre ensemble","Le Duplex Borderline","Le Spot"],
+  Khadija:["Green studio","L'Espérance","Le Boudoir","Le Bretzel","Le Café gourmand","Le Contemporain","Le Convivial","Le Joli Kieny","Le petit Riedi","Le Riedi","Mulhouse en douceur","Pierre Hau's"],
+  Nissafi:["Le Carré","Le Cartoon","Le Cocon fleuri","Le Distingué","Le Funny","Le Sunny","Terracotta"],
+  Ely:["Aux Portes de Bâle","La Coupole","La Croisette","Héritage Mulhousien"],
+  Ness:["Le Nid familiale","Maison Colina","Riverside Loft"],
+  Grace:["L'Échappée Belle","L'Élégant","Le Coquet"],
+  Samba:["L'Atelier","Le Vintage"],
+  Sabrina:["Le Nid douillet"]};
+const lkey=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/[^a-z0-9]+/g," ").trim();
+const fdmOf=logName=>{const k=lkey(logName);if(!k)return null;for(const [f,L] of Object.entries(FDM_LOGS))if(L.some(x=>lkey(x)===k))return f;return null};
+const fdmCls=n=>"tcf"+(Math.max(0,FDM_TACHES.indexOf(fdmCanon(n)))%8);
 const TAC_OUV="Liste ouverte", TAC_COM="Commande";
 /* Intervenants qu'on peut choisir directement (dossier et étapes) */
-const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],[TAC_COM,"tcom"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...FDM_TACHES.map((n,i)=>[n,"tcf"+(i%6)]),...(typeof tacListes!=="undefined"?(tacListes.listes||[]):[]).filter(n=>!FDM_TACHES.includes(n)).map((n,i)=>[n,"tcf"+((FDM_TACHES.length+i)%8)])];
-const isFdmT=n=>FDM_TACHES.some(x=>norm(x)===norm(n));
+const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],[TAC_COM,"tcom"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...FDM_TACHES.map((n,i)=>[n,"tcf"+(i%8)]),...(typeof tacListes!=="undefined"?(tacListes.listes||[]):[]).filter(n=>!FDM_TACHES.includes(n)).map((n,i)=>[n,"tcf"+((FDM_TACHES.length+i)%8)])];
+const isFdmT=n=>FDM_TACHES.some(x=>norm(x)===norm(fdmCanon(n)));
+/* Liste « Attribué à » avec la femme de ménage du logement en premier */
+const INTERVfor=logName=>{const f=fdmOf(logName),L=INTERV();if(!f)return L.map(([n,c])=>[n,c,n]);return [[f,fdmCls(f),"🧽 "+f+" · ménage du logement"],...L.filter(([n])=>n!==f).map(([n,c])=>[n,c,n])]};
 /* Petites colonnes : PH puis chaque femme de ménage, une couleur chacune */
 const tacPetits=()=>{const known=[...TAC_PERS.map(x=>x[0]),"PH",TAC_OUV,TAC_COM,...FDM_TACHES];
-  const extra=[...new Set(taches.map(t=>t.pour).filter(n=>n&&!known.includes(n)))];
+  const extra=[...new Set(taches.map(t=>fdmCanon(t.pour)).filter(n=>n&&!known.includes(n)))];
   const perso=(tacListes.listes||[]).filter(n=>!known.includes(n)&&!extra.includes(n));
   return [["PH","att-ph"],...[...FDM_TACHES,...extra.filter(n=>!(tacListes.listes||[]).includes(n)),...perso,...(tacListes.listes||[]).filter(n=>extra.includes(n))].map((n,i)=>[n,"tcf"+(i%8)])]};
 let tacListes={}, tacNewList=false, tacSansOpen=false;
@@ -800,11 +817,11 @@ function tacEtapes(){const out=[];
     const cur=st.find(([,,done])=>!done);
     for(const [k,l,done] of cur?[cur]:[]){const v=(d.etapesQui||{})[k];if(!v||v==="aucun")continue;
       let pour=null;if(v==="franck")pour="Franck";else if(v==="julien")pour="Julien";else if(v==="ph")pour="PH";else if(v==="menage")pour=TAC_OUV;
-      else if(v.startsWith("autre:")){const n=v.slice(6);pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(n))||null}
+      else if(v.startsWith("autre:")){const n=fdmCanon(v.slice(6));pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(n))||null}
       if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage",num:st.indexOf(cur)+1,tot:st.length,suite:(st.slice(st.indexOf(cur)+1).find(([,,dn])=>!dn)||[])[1]||""})}
     const curQui=cur&&(d.etapesQui||{})[cur[0]]&&(d.etapesQui||{})[cur[0]]!=="aucun";
     /* Dossier attribué directement à quelqu'un (champ « Attribué à ») */
-    if(d.intervenant&&!curQui){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(d.intervenant));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
+    if(d.intervenant&&!curQui){const pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(fdmCanon(d.intervenant)));if(pour&&!out.some(x=>x.d===d&&x.pour===pour))out.push({d,k:null,l:d.titre||"Dossier",pour,tick:false,dos:true})}}
   return out}
 function tacStepCard(x){const d=x.d,u=urgency(d).l===3,canClose=!x.k&&d.type!=="litige"&&!curStep(d);return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
   <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
@@ -822,7 +839,7 @@ function tacCard(t,k){return `<div class="tcard ${t.fait?"fait":""} ${tacRetard(
 function tacView(){
   const bkOld=!sauvegarde.lastAt||daysSince(sauvegarde.lastAt)>30;
   const ET=tacEtapes();
-  const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),et=ET.filter(x=>x.pour===n).sort((a,b)=>urgency(b.d).l-urgency(a.d).l),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length,nb=af.length+et.length;
+  const col=([n,k])=>{const mine=taches.filter(t=>fdmCanon(t.pour)===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),et=ET.filter(x=>x.pour===n).sort((a,b)=>urgency(b.d).l-urgency(a.d).l),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length,nb=af.length+et.length;
     const opn=tacColOpen(n);
     return `<section class="tcol ${k} ${opn?"":"ferme"}"><div class="tch"><button type="button" class="tctog" data-tcol="${esc(n)}" aria-expanded="${opn}"><span class="tcn">${esc(n)}</span><span class="tcar" aria-hidden="true">${opn?"▾":"▸"}</span></button><span class="tcs">${nb} à faire${et.length?` · dont ${et.length} venant des dossiers`:""}${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
       <div class="tlist">${af.map(t=>tacCard(t,k)).join("")}${et.map(tacStepCard).join("")}${nb||n===TAC_OUV?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
@@ -933,7 +950,7 @@ function quiChip(d,k,done){const q=quiStep(d,k);
 function quiPicker(d,k){if(sqOpen!==k)return"";const v=(d.etapesQui||{})[k]||"",cur=sqAutre===k||(v.startsWith("autre:")&&!isFdmT(v.slice(6))&&norm(v.slice(6))!==norm(TAC_COM))?"autre":v;
   return `<div class="quipick"><div class="pick">${[...ATT.filter(([a])=>a!=="menage"||cur==="menage"),["aucun","Personne"]].map(([a,l])=>`<button type="button" class="attc att-${a}" data-sqv="${a}" aria-pressed="${cur===a}">${a!=="aucun"?'<i class="adot"></i>':""}${esc(l)}</button>`).join("")}</div>
     <div class="pick"><button type="button" class="attc tcom" data-sqv="autre:${TAC_COM}" aria-pressed="${norm(v)===norm("autre:"+TAC_COM)}"><i class="adot"></i>🛒 ${TAC_COM}</button></div>
-    <div class="hint" style="margin-top:4px">Ou une femme de ménage :</div><div class="pick">${FDM_TACHES.map((n,i)=>`<button type="button" class="attc tcf${i%6}" data-sqv="autre:${esc(n)}" aria-pressed="${norm(v)===norm("autre:"+n)}"><i class="adot"></i>${esc(n)}</button>`).join("")}</div>
+    <div class="hint" style="margin-top:4px">Ou une femme de ménage :</div><div class="pick">${(()=>{const f=fdmOf(d.logement);return [...(f?[f]:[]),...FDM_TACHES.filter(x=>x!==f)]})().map(n=>`<button type="button" class="attc ${fdmCls(n)}" data-sqv="autre:${esc(n)}" aria-pressed="${norm(fdmCanon(v.slice(6)))===norm(n)&&v.startsWith("autre:")}"><i class="adot"></i>${n===fdmOf(d.logement)?"🧽 "+esc(n)+" · ménage du logement":esc(n)}</button>`).join("")}</div>
     ${cur==="autre"?`<div class="addrow"><input type="text" id="sqNom" value="${esc(v.slice(6))}" placeholder="Nom : plombier, serrurier…" maxlength="80"><button class="btn" type="button" id="sqOk">OK</button></div>`:""}
     ${v?`<button class="lnk" type="button" data-sqv="" style="align-self:flex-start">Revenir au choix automatique</button>`:""}</div>`}
 const attChips=list=>{const opts=[["","Tout le monde"],...ATT,["libre","À attribuer"]].map(([k,l])=>[k,k==="plateforme"?"Plateformes":l,k?list.filter(d=>attKey(d)===k).length:list.length]).filter(([k,,n])=>!k||n||fAtt===k);
@@ -1030,7 +1047,7 @@ function card(d){
     <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>${catBadge(d)}</div>
     <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
-    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?FDM_TACHES.findIndex(x=>norm(x)===norm(a.nom)):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%6):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
+    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?FDM_TACHES.findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
     ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${qk?cqDoneBtn(d):""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
@@ -1049,7 +1066,7 @@ async function cqClose(d,fromTasks){if(d.aFacturer==null||(d.aFacturer===true&&!
   cqOpen=null;await patch(d,{statut:"clos",closLe:nowIso()},"Dossier clos");cqRerender()}
 function cardQuick(d){const id=esc(d.id),op=cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;if(!op)return "";
   if(op==="close")return `<div class="cqp"><b>À facturer ?</b><div class="pick"><button type="button" class="attc" data-cqfac="${id}|non">Non, clore le dossier</button><button type="button" class="attc" data-cqfac="${id}|oui">Oui (ouvrir le dossier)</button></div></div>`;
-  const chips=(attr,cur)=>INTERV().map(([n,c])=>`<button type="button" class="attc ${c}" ${attr}="${esc(n)}" aria-pressed="${norm(cur)===norm(n)}"><i class="adot"></i>${esc(n)}</button>`).join("");
+  const chips=(attr,cur)=>INTERVfor(d.logement).map(([n,c,lb])=>`<button type="button" class="attc ${c}" ${attr}="${esc(n)}" aria-pressed="${norm(fdmCanon(cur))===norm(n)}"><i class="adot"></i>${esc(lb)}</button>`).join("");
   return `${op==="att"?`<div class="cqp"><div class="pick">${chips("data-cqv",d.intervenant||"")}</div>
     <div class="addrow"><input type="text" id="cqIn" data-cqid="${id}" data-cqk="att" placeholder="Autre intervenant : plombier, serrurier…" maxlength="80"><button class="btn" type="button" data-cqok="${id}|att">OK</button></div>
     ${d.intervenant?`<button type="button" class="lnk" data-cqv="" style="align-self:flex-start">Retirer « ${esc(d.intervenant)} »</button>`:""}</div>`:""}
@@ -1403,7 +1420,7 @@ function renderDetail(){
     <span class="hint">${q&&q.auto?"Choisi automatiquement. ":""}Chaque étape a sa personne : quand l'étape est cochée, on passe tout seul à la personne de l'étape suivante. Touchez la pastille d'une étape pour la changer.</span></div>`})():""}
   ${d.type==="litige"?litigeBox(d):`<div class="box"><div class="boxhead"><h3>Étapes</h3>${steps.length||stepEdit?`<button class="lnk" type="button" id="stEdit">${stepEdit?"Terminé":"Modifier les étapes"}</button>`:""}</div><div>${steps.map(([k,l,lib])=>{const e=d.etapes?.[k];return `<div class="stepwrap"><div class="steprow"><label class="check ${e?.done?"done":""}"><input type="checkbox" data-step="${k}" ${e?.done?"checked":""}><span><span class="t">${esc(l)}</span>${e?.done?`<span class="who">fait le ${fmtAt(e.at)}</span>`:""}</span></label>${stepEdit?`<button class="stdel" type="button" data-delstep="${esc(k)}" data-lib="${lib?1:""}" aria-label="Supprimer l'étape ${esc(l)}">✕</button>`:quiChip(d,k,!!e?.done)}</div>${stepEdit?"":quiPicker(d,k)}${stepEdit?"":stPjHtml(d,k)}</div>`}).join("")||`<div class="hint">Aucune étape pour l'instant. Écrivez vos étapes ci-dessous, dans l'ordre où vous voulez les suivre.</div>`}</div>
     <div class="stnewbox"><div class="addrow"><input type="text" id="stNew" placeholder="${steps.length?"Ajouter une étape":"Première étape"}, ex. : Appeler le plombier" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>
-    <div class="pick stqui"><span class="hint">Pour qui ?</span>${[...ATT.filter(([a])=>!["plateforme","autre","menage"].includes(a)).map(([a,l])=>[a,l,"att-"+a]),["autre:"+TAC_COM,"🛒 "+TAC_COM,"tcom"],...FDM_TACHES.map((n,i)=>["autre:"+n,n,"tcf"+(i%6)])].map(([a,l,c])=>`<button type="button" class="attc ${c}" data-stq="${esc(a)}" aria-pressed="${stNewQui===a}"><i class="adot"></i>${esc(l)}</button>`).join("")}<button type="button" class="attc att-autre" data-stq="autre" aria-pressed="${stNewQui==="autre"}"><i class="adot"></i>Autre…</button></div>
+    <div class="pick stqui"><span class="hint">Pour qui ?</span>${[...ATT.filter(([a])=>!["plateforme","autre","menage"].includes(a)).map(([a,l])=>[a,l,"att-"+a]),["autre:"+TAC_COM,"🛒 "+TAC_COM,"tcom"],...(()=>{const f=fdmOf(d.logement);return [...(f?[f]:[]),...FDM_TACHES.filter(x=>x!==f)].map(n=>["autre:"+n,n===f?"🧽 "+n+" · ménage du logement":n,fdmCls(n)])})()].map(([a,l,c])=>`<button type="button" class="attc ${c}" data-stq="${esc(a)}" aria-pressed="${stNewQui===a}"><i class="adot"></i>${esc(l)}</button>`).join("")}<button type="button" class="attc att-autre" data-stq="autre" aria-pressed="${stNewQui==="autre"}"><i class="adot"></i>Autre…</button></div>
     ${stNewQui==="autre"?`<input type="text" id="stQuiNom" placeholder="Nom de l'intervenant : plombier, serrurier…" maxlength="80">`:""}</div>
     ${stepEdit?`${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
   ${tasks.length?`<div class="box"><h3>Ce qu'il reste à faire</h3><div>${tasks.map(([id,t])=>{let due="";if(t.echeance&&!t.fait){const n=diff(t.echeance);due=`<span class="due ${n<0?"late":n<=1?"soon":"fine"}">${n<0?"En retard · prévu le "+fmt(t.echeance):"Pour le "+fmt(t.echeance)}</span>`}
@@ -1583,7 +1600,7 @@ function renderForm(){
     <div class="grid2"><div class="field"><label for="fDem">Montant demandé (€)</label><input type="text" inputmode="decimal" id="fDem" value="${esc(f.montantDemande)}" placeholder="Ex. : 229"></div>
     <div class="field"><label for="fDecl">Date de déclaration</label><input type="date" id="fDecl" value="${esc(f.dateDeclaration)}"><span class="hint">Si le litige est déjà déclaré.</span></div></div>
     <div class="field"><label for="fDl">À déclarer avant le</label><input type="date" id="fDl" value="${esc(f.dateLimite)}"><span class="hint">${auto?"Laissez vide pour le calcul automatique : "+fmt(auto)+(f.depart?" (sortie + 14 jours, règle Airbnb).":" (constat + 14 jours). Indiquez la date de sortie pour un calcul exact."):"Calculé automatiquement : date de sortie + 14 jours."}</span></div></div>`:""}
-  <div class="field"><label for="fInt">Attribué à (intervenant)</label><div class="pick fiv">${INTERV().map(([n,c])=>`<button type="button" class="attc ${c}" data-fiv="${esc(n)}" aria-pressed="${norm(f.intervenant)===norm(n)}"><i class="adot"></i>${esc(n)}</button>`).join("")}<button type="button" class="attc att-autre" data-fiv="" aria-pressed="${!!f.intervenant&&!INTERV().some(([n])=>norm(n)===norm(f.intervenant))}"><i class="adot"></i>Autre…</button></div>
+  <div class="field"><label for="fInt">Attribué à (intervenant)</label><div class="pick fiv">${INTERVfor(f.logement).map(([n,c,lb])=>`<button type="button" class="attc ${c}" data-fiv="${esc(n)}" aria-pressed="${norm(fdmCanon(f.intervenant))===norm(n)}"><i class="adot"></i>${esc(lb)}</button>`).join("")}<button type="button" class="attc att-autre" data-fiv="" aria-pressed="${!!f.intervenant&&!INTERV().some(([n])=>norm(n)===norm(fdmCanon(f.intervenant)))}"><i class="adot"></i>Autre…</button></div>
     <input type="text" id="fInt" value="${esc(f.intervenant)}" placeholder="Ou écrivez un autre intervenant : plombier, serrurier…" style="margin-top:6px"></div>
   <div class="grid2"><div class="field"><label for="fMont">Montant (€)</label><input type="text" id="fMont" inputmode="decimal" value="${esc(f.montant)}" placeholder="Ex. : 80"></div></div>
   <div class="field"><label for="fFac">À facturer</label><select id="fFac"><option value="" ${f.aFacturer===""?"selected":""}>Pas encore décidé</option><option value="oui" ${f.aFacturer==="oui"?"selected":""}>Oui</option><option value="non" ${f.aFacturer==="non"?"selected":""}>Non</option></select></div>
