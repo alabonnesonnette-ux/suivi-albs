@@ -486,6 +486,10 @@ details.pers .list{margin-top:10px}
 .tpour button[aria-pressed="true"]{background:var(--ac);color:var(--surface)}
 .tsec{margin:20px 2px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tboard.small{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tboard.one{grid-template-columns:1fr}
+.tco{--ac:var(--brand);--ac-bg:var(--sunk)}
+.tcard.step{border-left-style:dashed}
+.tico{font-size:16px;line-height:1}
 @media (min-width:700px){.tboard.small{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tboard.small .tcol{border-top-width:4px;padding:8px}
 .tboard.small .tcn{font-size:18px}
@@ -682,11 +686,27 @@ const fmtLong=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("fr-FR",
 const enCoursOf=nom=>audits.find(x=>x.statut!=="termine"&&norm(x.logement)===norm(nom));
 /* Tâches de Franck et Julien : tableau double dans le premier onglet */
 const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
-/* Petites colonnes : PH puis chaque femme de ménage (liste « Équipe ménage »), une couleur chacune */
-const tacPetits=()=>{const fdm=(cfgM.equipe||[]).filter(n=>n&&!TAC_PERS.some(([x])=>norm(x)===norm(n))&&norm(n)!=="ph");
-  const extra=[...new Set(taches.map(t=>t.pour).filter(n=>n&&!TAC_PERS.some(([x])=>x===n)&&n!=="PH"&&!fdm.includes(n)))];
-  return [["PH","att-ph"],...[...fdm,...extra].map((n,i)=>[n,"tcf"+(i%6)])]};
-const tacTous=()=>[...TAC_PERS,...tacPetits()];
+/* Femmes de ménage qui ont leur colonne de tâches */
+const FDM_TACHES=["Kadhija","Greta","Grace","Sabrina","Ely","Nisafi"];
+const TAC_OUV="Liste ouverte";
+const isFdmT=n=>FDM_TACHES.some(x=>norm(x)===norm(n));
+/* Petites colonnes : PH puis chaque femme de ménage, une couleur chacune */
+const tacPetits=()=>{const known=[...TAC_PERS.map(x=>x[0]),"PH",TAC_OUV,...FDM_TACHES];
+  const extra=[...new Set(taches.map(t=>t.pour).filter(n=>n&&!known.includes(n)))];
+  return [["PH","att-ph"],...[...FDM_TACHES,...extra].map((n,i)=>[n,"tcf"+(i%6)])]};
+const tacTous=()=>[...TAC_PERS,[TAC_OUV,"tco"],...tacPetits()];
+/* Étapes de dossier attribuées à quelqu'un : elles apparaissent dans sa colonne */
+function tacEtapes(){const out=[];
+  for(const d of dossiers){if(d.statut==="clos"||d.statut==="info")continue;
+    const st=d.type==="litige"?litSteps(d).map(([k,l,done])=>[k,l,done]):stepsOf(d).map(([k,l])=>[k,l,!!d.etapes?.[k]?.done]);
+    for(const [k,l,done] of st){if(done)continue;const v=(d.etapesQui||{})[k];if(!v||v==="aucun")continue;
+      let pour=null;if(v==="franck")pour="Franck";else if(v==="julien")pour="Julien";else if(v==="ph")pour="PH";else if(v==="menage")pour=TAC_OUV;
+      else if(v.startsWith("autre:")){const n=v.slice(6);pour=tacTous().map(x=>x[0]).find(x=>norm(x)===norm(n))||null}
+      if(pour)out.push({d,k,l,pour,tick:d.type!=="litige"||k==="proprio"||k==="proprioFin",menage:v==="menage"})}}
+  return out}
+function tacStepCard(x){const d=x.d,u=urgency(d).l===3;return `<div class="tcard step ${u?"late":""}">${x.tick?`<label class="tchk"><input type="checkbox" data-tstep="${esc(d.id)}|${esc(x.k)}" aria-label="Étape faite : ${esc(x.l)}"></label>`:`<span class="tchk tico">📁</span>`}
+  <button type="button" class="tbody" data-topen="${esc(d.id)}"><span class="tti">${u?`<b class="turg">Urgent</b> `:""}${esc(x.l)}</span>
+  <span class="tmeta"><span>📁 ${esc(d.titre||"Dossier")}</span>${d.logement?`<span>🏠 ${esc(d.logement)}</span>`:""}${x.menage?`<span>Équipe ménage</span>`:""}</span></button></div>`}
 let taches=[], tacFaites=new Set();
 const tacOrd=(a,b)=>(!!b.urgent-!!a.urgent)||((a.echeance||"9999")<(b.echeance||"9999")?-1:(a.echeance||"9999")>(b.echeance||"9999")?1:0)||String(a.creeLe||"").localeCompare(String(b.creeLe||""));
 const tacRetard=t=>!t.fait&&t.echeance&&t.echeance<today();
@@ -696,18 +716,23 @@ function tacCard(t,k){return `<div class="tcard ${t.fait?"fait":""} ${tacRetard(
   ${t.note?`<span class="tnote">${esc(t.note)}</span>`:""}</button></div>`}
 function tacView(){
   const bkOld=!sauvegarde.lastAt||daysSince(sauvegarde.lastAt)>30;
-  const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length;
-    return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${af.length} à faire${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
-      <div class="tlist">${af.map(t=>tacCard(t,k)).join("")||`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
+  const ET=tacEtapes();
+  const col=([n,k])=>{const mine=taches.filter(t=>t.pour===n),af=mine.filter(t=>!t.fait).sort(tacOrd),fa=mine.filter(t=>t.fait).sort((a,b)=>String(b.faitLe||"").localeCompare(String(a.faitLe||""))),et=ET.filter(x=>x.pour===n).sort((a,b)=>urgency(b.d).l-urgency(a.d).l),late=af.filter(tacRetard).length,urg=af.filter(t=>t.urgent).length,nb=af.length+et.length;
+    return `<section class="tcol ${k}"><div class="tch"><span class="tcn">${esc(n)}</span><span class="tcs">${nb} à faire${et.length?` · dont ${et.length} étape${et.length>1?"s":""} de dossier`:""}${urg?` · <b>${urg} urgente${urg>1?"s":""}</b>`:""}${late?` · <b>${late} en retard</b>`:""}</span><button class="btn tadd" type="button" data-tnew="${esc(n)}" aria-label="Ajouter une tâche pour ${esc(n)}">+ Ajouter</button></div>
+      <div class="tlist">${af.map(t=>tacCard(t,k)).join("")}${et.map(tacStepCard).join("")}${nb?"":`<div class="hint" style="padding:6px 2px">Rien à faire pour l'instant.</div>`}</div>
       ${fa.length?`<details class="tdone" data-tfa="${esc(n)}" ${tacFaites.has(n)?"open":""}><summary>Faites (${fa.length})</summary><div class="tlist">${fa.slice(0,30).map(t=>tacCard(t,k)).join("")}</div></details>`:""}</section>`};
   return `${bkOld?`<div class="band" style="margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span>💾 ${sauvegarde.lastAt?"Dernière sauvegarde il y a plus d'un mois.":"Aucune sauvegarde de secours pour l'instant."}</span><button class="lnk" type="button" id="bkGo">Faire la sauvegarde</button></div>`:""}
   <div class="tboard">${TAC_PERS.map(col).join("")}</div>
+  <div class="tsec">Tâches ouvertes · pour qui est disponible</div>
+  <div class="tboard one">${col([TAC_OUV,"tco"])}</div>
   <div class="tsec">PH et équipe ménage</div>
   <div class="tboard small">${tacPetits().map(col).join("")}</div>`}
 function tacBind(m){
   m.querySelectorAll("[data-tdone]").forEach(c=>c.onchange=async()=>{const t=taches.find(x=>x.id===c.dataset.tdone);if(!t)return;
     try{await db.doc("taches/"+t.id).update(c.checked?{fait:true,faitLe:nowIso(),faitPar:who()}:{fait:false,faitLe:null,faitPar:null});toast(c.checked?"Tâche faite ✓":"Tâche remise à faire")}catch(e){c.checked=!c.checked;toast(failMsg(e))}});
   m.querySelectorAll("[data-tedit]").forEach(b=>b.onclick=()=>openTache(b.dataset.tedit));
+  m.querySelectorAll("[data-topen]").forEach(b=>b.onclick=()=>openDetail(b.dataset.topen));
+  m.querySelectorAll("[data-tstep]").forEach(c=>c.onchange=()=>{const [id,k]=c.dataset.tstep.split("|"),d=dossiers.find(x=>x.id===id);if(!d)return;patch(d,{etapes:{[k]:{done:c.checked,at:nowIso()}}},c.checked?"Étape cochée dans le dossier":"Étape décochée")});
   m.querySelectorAll("[data-tnew]").forEach(b=>b.onclick=()=>openTache(null,b.dataset.tnew));
   m.querySelectorAll("[data-tfa]").forEach(d=>d.ontoggle=()=>{d.open?tacFaites.add(d.dataset.tfa):tacFaites.delete(d.dataset.tfa)});
   if($("#bkGo"))$("#bkGo").onclick=openAccount}
@@ -783,8 +808,9 @@ const attKey=d=>{if(d.statut==="clos"||d.statut==="info")return"fini";const cs=c
 /* Pastille « qui » d'une étape, et son sélecteur */
 function quiChip(d,k,done){const q=quiStep(d,k);
   return `<button type="button" class="quichip ${q&&q.k!=="aucun"?"att-"+q.k:"vide"} ${done?"fait":""}" data-sq="${esc(k)}" aria-expanded="${sqOpen===k}" aria-label="Choisir sur qui on attend pour cette étape">${q&&q.k!=="aucun"?`<i class="adot"></i>${esc(attLabel(q))}`:q?"Personne":"+ qui ?"}</button>`}
-function quiPicker(d,k){if(sqOpen!==k)return"";const v=(d.etapesQui||{})[k]||"",cur=sqAutre===k||v.startsWith("autre:")?"autre":v;
+function quiPicker(d,k){if(sqOpen!==k)return"";const v=(d.etapesQui||{})[k]||"",cur=sqAutre===k||(v.startsWith("autre:")&&!isFdmT(v.slice(6)))?"autre":v;
   return `<div class="quipick"><div class="pick">${[...ATT,["aucun","Personne"]].map(([a,l])=>`<button type="button" class="attc att-${a}" data-sqv="${a}" aria-pressed="${cur===a}">${a!=="aucun"?'<i class="adot"></i>':""}${esc(l)}</button>`).join("")}</div>
+    <div class="hint" style="margin-top:4px">Ou une femme de ménage :</div><div class="pick">${FDM_TACHES.map((n,i)=>`<button type="button" class="attc tcf${i%6}" data-sqv="autre:${esc(n)}" aria-pressed="${norm(v)===norm("autre:"+n)}"><i class="adot"></i>${esc(n)}</button>`).join("")}</div>
     ${cur==="autre"?`<div class="addrow"><input type="text" id="sqNom" value="${esc(v.slice(6))}" placeholder="Nom : plombier, serrurier…" maxlength="80"><button class="btn" type="button" id="sqOk">OK</button></div>`:""}
     ${v?`<button class="lnk" type="button" data-sqv="" style="align-self:flex-start">Revenir au choix automatique</button>`:""}</div>`}
 const attChips=list=>{const opts=[["","Tout le monde"],...ATT,["libre","À attribuer"]].map(([k,l])=>[k,k==="plateforme"?"Plateformes":l,k?list.filter(d=>attKey(d)===k).length:list.length]).filter(([k,,n])=>!k||n||fAtt===k);
@@ -1226,7 +1252,7 @@ function renderDetail(){
   s.querySelectorAll("[data-sq]").forEach(b=>b.onclick=e=>{e.preventDefault();sqOpen=sqOpen===b.dataset.sq?null:b.dataset.sq;sqAutre=null;renderDetail()});
   s.querySelectorAll("[data-sqv]").forEach(b=>b.onclick=()=>{const k=sqOpen,v=b.dataset.sqv;if(!k)return;
     if(v==="autre"){sqAutre=k;renderDetail();$("#sqNom")?.focus();return}
-    sqOpen=null;sqAutre=null;patch(d,{etapesQui:{[k]:v||null}},v?(v==="aucun"?"On n'attend sur personne pour cette étape":"On attend sur : "+(ATT.find(x=>x[0]===v)||[,""])[1]):"Retour au choix automatique")});
+    sqOpen=null;sqAutre=null;patch(d,{etapesQui:{[k]:v||null}},v?(v==="aucun"?"On n'attend sur personne pour cette étape":"On attend sur : "+(v.startsWith("autre:")?v.slice(6):(ATT.find(x=>x[0]===v)||[,""])[1])):"Retour au choix automatique")});
   if($("#sqNom")){const ok=()=>{const k=sqOpen,n=$("#sqNom").value.trim();if(!n)return toast("Écrivez le nom de l'intervenant");sqOpen=null;sqAutre=null;patch(d,{etapesQui:{[k]:"autre:"+n}},"On attend sur : "+n)};$("#sqOk").onclick=ok;$("#sqNom").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok()}}}
   s.querySelectorAll("[data-quis]").forEach(b=>b.onclick=()=>{const k=d.quiIntervient===b.dataset.quis?null:b.dataset.quis;
     const extra=k==="nous"?{urgent:true,statut:"ouvert",closLe:null}:k==="proprietaire"?{urgent:false,statut:"info",closLe:null}:{};
