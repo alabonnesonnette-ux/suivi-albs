@@ -489,6 +489,8 @@ details.pers .list{margin-top:10px}
 .tboard.one{grid-template-columns:1fr}
 .tco{--ac:var(--brand);--ac-bg:var(--sunk)}
 .tcard.step{border-left-style:dashed}
+.stnewbox{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.stqui{align-items:center}
 .tico{font-size:16px;line-height:1}
 @media (min-width:700px){.tboard.small{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .tboard.small .tcol{border-top-width:4px;padding:8px}
@@ -651,7 +653,7 @@ const STEPS={
 let mode="equipe", moi="";
 let db=null, view=mode==="menage"?"mm":"tac", fLog=null, fType="ouverts", fCat="", fQ="", fSec="", pF="tous", fAtt="";
 let menages=[], cfgM={protocole:[],equipe:[]}, assets=null, downloads=null;
-let fdmEdit=null, sqOpen=null, sqAutre=null, stepEdit=false, entEdit=false, entDraft=null, entUp={}, rqForm=false, rqDel=null, menBack=null, lsTab="suivi", editKey=null, addRub=false, histOpen=null, menOpen=null, degForm=false, uploading={}, recapMois=null, startForm=false;
+let stNewQui="", fdmEdit=null, sqOpen=null, sqAutre=null, stepEdit=false, entEdit=false, entDraft=null, entUp={}, rqForm=false, rqDel=null, menBack=null, lsTab="suivi", editKey=null, addRub=false, histOpen=null, menOpen=null, degForm=false, uploading={}, recapMois=null, startForm=false;
 const ICO={
  prio:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
  tac:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
@@ -1172,7 +1174,7 @@ function render(){
 }
 
 /* ---------- detail ---------- */
-function openDetail(id){if(id!==openId){stepEdit=false;sqOpen=null;sqAutre=null}if(logOpen){retLog=logOpen;logOpen=null}menOpen=null;menBack=null;auditOpen=null;openId=id;formState=null;$("#sheet").hidden=false;renderDetail()}
+function openDetail(id){if(id!==openId){stepEdit=false;sqOpen=null;sqAutre=null;stNewQui=""}if(logOpen){retLog=logOpen;logOpen=null}menOpen=null;menBack=null;auditOpen=null;openId=id;formState=null;$("#sheet").hidden=false;renderDetail()}
 let stUp={};
 const stPjOf=(d,k)=>Object.entries((d.etapesPJ||{})[k]||{}).filter(([,x])=>x&&!x.supprime&&x.a).map(([id,x])=>({id,...x})).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
 function stPjHtml(d,k){const L=stPjOf(d,k),im=L.filter(x=>x.type!=="application/pdf"),pdf=L.filter(x=>x.type==="application/pdf");
@@ -1220,7 +1222,9 @@ function renderDetail(){
     ${quiPicker(d,cs.k)}
     <span class="hint">${q&&q.auto?"Choisi automatiquement. ":""}Chaque étape a sa personne : quand l'étape est cochée, on passe tout seul à la personne de l'étape suivante. Touchez la pastille d'une étape pour la changer.</span></div>`})():""}
   ${d.type==="litige"?litigeBox(d):`<div class="box"><div class="boxhead"><h3>Étapes</h3>${steps.length||stepEdit?`<button class="lnk" type="button" id="stEdit">${stepEdit?"Terminé":"Modifier les étapes"}</button>`:""}</div><div>${steps.map(([k,l,lib])=>{const e=d.etapes?.[k];return `<div class="stepwrap"><div class="steprow"><label class="check ${e?.done?"done":""}"><input type="checkbox" data-step="${k}" ${e?.done?"checked":""}><span><span class="t">${esc(l)}</span>${e?.done?`<span class="who">fait le ${fmtAt(e.at)}</span>`:""}</span></label>${stepEdit?`<button class="stdel" type="button" data-delstep="${esc(k)}" data-lib="${lib?1:""}" aria-label="Supprimer l'étape ${esc(l)}">✕</button>`:quiChip(d,k,!!e?.done)}</div>${stepEdit?"":quiPicker(d,k)}${stepEdit?"":stPjHtml(d,k)}</div>`}).join("")||`<div class="hint">Aucune étape pour l'instant. Écrivez vos étapes ci-dessous, dans l'ordre où vous voulez les suivre.</div>`}</div>
-    ${stepEdit||!steps.length?`<div class="addrow"><input type="text" id="stNew" placeholder="Nouvelle étape, ex. : Clés récupérées" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
+    <div class="stnewbox"><div class="addrow"><input type="text" id="stNew" placeholder="${steps.length?"Ajouter une étape":"Première étape"}, ex. : Appeler le plombier" maxlength="120"><button class="btn" type="button" id="stAdd">Ajouter</button></div>
+    <div class="pick stqui"><span class="hint">Pour qui ?</span>${[...ATT.filter(([a])=>!["plateforme","autre"].includes(a)).map(([a,l])=>[a,l,"att-"+a]),...FDM_TACHES.map((n,i)=>["autre:"+n,n,"tcf"+(i%6)])].map(([a,l,c])=>`<button type="button" class="attc ${c}" data-stq="${esc(a)}" aria-pressed="${stNewQui===a}"><i class="adot"></i>${esc(l)}</button>`).join("")}</div></div>
+    ${stepEdit?`${hidN?`<button class="lnk" type="button" id="stBack" style="align-self:flex-start">Rétablir ${hidN>1?"les "+hidN+" étapes retirées":"l'étape retirée"}</button>`:""}`:""}</div>`}
   ${tasks.length?`<div class="box"><h3>Ce qu'il reste à faire</h3><div>${tasks.map(([id,t])=>{let due="";if(t.echeance&&!t.fait){const n=diff(t.echeance);due=`<span class="due ${n<0?"late":n<=1?"soon":"fine"}">${n<0?"En retard · prévu le "+fmt(t.echeance):"Pour le "+fmt(t.echeance)}</span>`}
       return `<label class="check ${t.fait?"done":""}"><input type="checkbox" data-task="${esc(id)}" ${t.fait?"checked":""}><span style="min-width:0;flex:1"><span class="t">${esc(t.texte)}</span><span class="who">${t.fait?"Fait le "+fmtAt(t.faitLe):due}</span></span><button class="btn ghost" type="button" data-deltask="${esc(id)}" aria-label="Retirer" style="padding:2px 8px">✕</button></label>`}).join("")}</div></div>`:""}
   <div class="box"><h3>Notes &amp; échanges</h3>
@@ -1241,7 +1245,8 @@ function renderDetail(){
   s.querySelectorAll("[data-step]").forEach(c=>c.onchange=()=>patch(d,{etapes:{[c.dataset.step]:{done:c.checked,at:nowIso()}}},c.checked?"Étape cochée":"Étape décochée"));
   if($("#stEdit"))$("#stEdit").onclick=()=>{stepEdit=!stepEdit;renderDetail()};
   s.querySelectorAll("[data-delstep]").forEach(b=>b.onclick=()=>{const k=b.dataset.delstep;patch(d,b.dataset.lib?{etapesLibres:{[k]:{supprime:true}}}:{etapesMasquees:{[k]:true}},"Étape supprimée")});
-  if($("#stAdd")){const add=()=>{const v=$("#stNew").value.trim();if(!v)return toast("Écrivez le nom de l'étape");patch(d,{etapesLibres:{["x"+Date.now().toString(36)]:{label:v,at:nowIso()}}},"Étape ajoutée")};$("#stAdd").onclick=add;$("#stNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+  if($("#stAdd")){const add=()=>{const v=$("#stNew").value.trim();if(!v)return toast("Écrivez le nom de l'étape");const k="x"+Date.now().toString(36),q=stNewQui;stNewQui="";patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:q}}:{})},q?"Étape ajoutée pour "+(q.startsWith("autre:")?q.slice(6):(ATT.find(x=>x[0]===q)||[,""])[1]):"Étape ajoutée")};
+    s.querySelectorAll("[data-stq]").forEach(b=>b.onclick=()=>{stNewQui=stNewQui===b.dataset.stq?"":b.dataset.stq;s.querySelectorAll("[data-stq]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.stq===stNewQui))});$("#stAdd").onclick=add;$("#stNew").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
   if($("#stBack"))$("#stBack").onclick=()=>patch(d,{etapesMasquees:Object.fromEntries(Object.keys(d.etapesMasquees||{}).map(k=>[k,false]))},"Étapes rétablies");
   s.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>patch(d,{taches:{[c.dataset.task]:c.checked?{fait:true,faitLe:nowIso()}:{fait:false}}},c.checked?"C'est fait":"Remis à faire"));
   s.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=e=>{e.preventDefault();patch(d,{taches:{[b.dataset.deltask]:{supprime:true}}},"Retiré")});
