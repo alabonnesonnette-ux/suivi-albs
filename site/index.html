@@ -790,27 +790,33 @@ const enCoursOf=nom=>audits.find(x=>x.statut!=="termine"&&norm(x.logement)===nor
 /* Tâches de Franck et Julien : tableau double dans le premier onglet */
 const TAC_PERS=[["Franck","att-franck"],["Julien","att-julien"]];
 /* Femmes de ménage qui ont leur colonne de tâches */
-const FDM_TACHES=["Greta","Khadija","Nissafi","Ely","Ness","Grace","Samba","Sabrina"];
-/* Anciennes orthographes gardées pour les tâches déjà créées */
-const fdmCanon=n=>({kadhija:"Khadija",nisafi:"Nissafi"})[norm(n)]||n;
-/* Femme de ménage attitrée de chaque logement */
-const FDM_LOGS={
-  Greta:["Duplex Échanges complices","Duplex Harmonie","Esprit Coton","Esprit Douceur","Esprit Nature","La Parenthèse","L'Escale cosy","Plaisir partagé","Le Factory","Vivre ensemble","Le Duplex Borderline","Le Spot"],
-  Khadija:["Green studio","L'Espérance","Le Boudoir","Le Bretzel","Le Café gourmand","Le Contemporain","Le Convivial","Le Joli Kieny","Le petit Riedi","Le Riedi","Mulhouse en douceur","Pierre Hau's"],
-  Nissafi:["Le Carré","Le Cartoon","Le Cocon fleuri","Le Distingué","Le Funny","Le Sunny","Terracotta"],
-  Ely:["Aux Portes de Bâle","La Coupole","La Croisette","Héritage Mulhousien"],
-  Ness:["Le Nid familiale","Maison Colina","Riverside Loft"],
-  Grace:["L'Échappée Belle","L'Élégant","Le Coquet"],
-  Samba:["L'Atelier","Le Vintage"],
-  Sabrina:["Le Nid douillet"]};
+/* Équipes ménage = uniquement celles renseignées dans les logements de l'appli (« Entreprise de ménage » du logement), en nom court */
+const FDM_OLD=["Greta","Khadija","Kadhija","Nissafi","Nisafi","Ely","Ness","Grace","Samba","Sabrina"];
+/* Mêmes équipes sous deux noms (entreprise / personne) : fusionnées sous le nom court choisi */
+const FDM_ALIAS=[[["heta","ely"],"Ely"],[["safta","ness"],"Ness"],[["zivilana","grace"],"Grace"],[["crispin","nissafi","nisafi"],"Nissafi"],[["kad clean","kadclean","kadija","khadija","kadhija"],"Khadija"]];
+const fdmAlias=full=>{const k=" "+lkey(full)+" ";for(const [keys,d] of FDM_ALIAS)if(keys.some(x=>k.includes(" "+x+" ")))return d;return null};
+const fdmCanon=n=>(n&&fdmAlias(n))||n;
 const lkey=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[’']/g," ").replace(/[^a-z0-9]+/g," ").trim();
-/* Nom court d'une équipe à partir du nom complet saisi dans le logement (« Greta FRASHI » → « Greta ») */
-const fdmShort=full=>{const k=lkey(full);if(!k)return null;const toks=k.split(" ");const f=FDM_TACHES.find(n=>toks.includes(lkey(n)))||(toks.map(t=>fdmCanon(t)).find(t=>FDM_TACHES.includes(t)));if(f)return f;const t=String(full).trim().split(/\s+/)[0]||"";return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():null};
-/* Femme de ménage d'un logement : d'abord l'« Entreprise de ménage » du logement (repris automatiquement, aussi pour les nouveaux logements), sinon la liste de départ */
-const fdmOf=logName=>{const k=lkey(logName);if(!k)return null;const L=(typeof logements!=="undefined"?logements:[]).find(l=>lkey(l.nom)===k);const w=L&&typeof fdmWho==="function"?fdmWho(L):"";if(w)return fdmShort(w);for(const [f,LL] of Object.entries(FDM_LOGS))if(LL.some(x=>lkey(x)===k))return f;return null};
-/* Équipe ménage = liste choisie + toute nouvelle équipe renseignée dans un logement */
-const fdmTeam=()=>{const extra=[];for(const l of (typeof logements!=="undefined"?logements:[])){if(l.ancien)continue;const w=typeof fdmWho==="function"?fdmWho(l):"";const n=w&&fdmShort(w);if(n&&!FDM_TACHES.includes(n)&&!extra.includes(n))extra.push(n)}return [...FDM_TACHES,...extra.sort((a,b)=>a.localeCompare(b,"fr"))]};
-const fdmCls=n=>"tcf"+(Math.max(0,fdmTeam().indexOf(fdmCanon(n)))%8);
+const fdmShort=full=>{const al=fdmAlias(full);if(al)return al;const t=String(full||"").trim().split(/[\s·,;\/]+/).filter(Boolean)[0]||"";return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():null};
+const fdmOf=logName=>{const k=lkey(logName);if(!k)return null;const L=(typeof logements!=="undefined"?logements:[]).find(l=>lkey(l.nom)===k);const w=L&&typeof fdmWho==="function"?fdmWho(L):"";return w?fdmShort(w):null};
+let fdmTeamC=null,fdmTeamK="",tachesOk=false,fdmMigDone=false;
+/* Une fois : les tâches / étapes / dossiers encore attribués à un ancien nom de la liste ménage sont passés à l'équipe du logement */
+async function fdmMigrate(){if(fdmMigDone||mode!=="equipe"||!tachesOk||!logements.length||!dossiers.length)return;const T=fdmTeam();if(!T.length)return;fdmMigDone=true;
+  const inT=n=>T.some(t=>norm(t)===norm(n));
+  /* nom à remplacer : alias d'une équipe (Heta → Ely…) ou ancien nom de la liste qui n'existe plus */
+  const target=(n,log)=>{if(!n)return null;const c=fdmCanon(n);if(c!==n&&inT(c))return c;if(FDM_OLD.some(o=>norm(o)===norm(n))&&!inT(n))return fdmOf(log);return null};
+  const ups=[];
+  for(const t of taches){const f=target(t.pour,t.logement);if(f&&f!==t.pour)ups.push(["taches/"+t.id,{pour:f}])}
+  for(const d of dossiers){const up={};
+    {const f=target(d.intervenant,d.logement);if(f&&f!==d.intervenant)up.intervenant=f}
+    const eq={};for(const [k,v] of Object.entries(d.etapesQui||{}))if(typeof v==="string"&&v.startsWith("autre:")){const f=target(v.slice(6),d.logement);if(f&&f!==v.slice(6))eq[k]="autre:"+f}
+    if(Object.keys(eq).length)up.etapesQui=eq;if(Object.keys(up).length)ups.push(["dossiers/"+d.id,up])}
+  if(!ups.length)return;HIST.off=true;let n=0;try{for(const [path,o] of ups){try{await db.doc(path).update(o);n++}catch(e){}}}finally{HIST.off=false}
+  if(n)toast(n+" tâche"+(n>1?"s":"")+" / dossier"+(n>1?"s":"")+" passé"+(n>1?"s":"")+" à l'équipe ménage du logement")}
+const fdmTeam=()=>{const LS=typeof logements!=="undefined"?logements:[];const key=LS.length+"|"+(typeof fdmWho==="function"?LS.map(l=>l.ancien?"":fdmWho(l)).join(","):"");if(fdmTeamC&&key===fdmTeamK)return fdmTeamC;
+  const cnt=new Map();for(const l of LS){if(l.ancien)continue;const w=typeof fdmWho==="function"?fdmWho(l):"";const n=w&&fdmShort(w);if(n)cnt.set(n,(cnt.get(n)||0)+1)}
+  fdmTeamK=key;fdmTeamC=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"fr")).map(x=>x[0]);return fdmTeamC};
+const fdmCls=n=>"tcf"+(Math.max(0,fdmTeam().indexOf(n))%8);
 const TAC_OUV="Liste ouverte", TAC_COM="Commande";
 /* Intervenants qu'on peut choisir directement (dossier et étapes) */
 const INTERV=()=>[["Franck","att-franck"],["PH","att-ph"],["Julien","att-julien"],[TAC_COM,"tcom"],["Manon","att-manon"],["Marion","att-marion"],["Propriétaire","att-proprietaire"],...fdmTeam().map((n,i)=>[n,"tcf"+(i%8)]),...(typeof tacListes!=="undefined"?(tacListes.listes||[]):[]).filter(n=>!fdmTeam().includes(n)).map((n,i)=>[n,"tcf"+((fdmTeam().length+i)%8)])];
@@ -4007,7 +4013,7 @@ async function startApp(user){
       if(prosCur&&$("#sheet").querySelector("[data-ptab]")){const r=prospects.find(x=>x.id===prosCur.id);const ae=document.activeElement;
         if(r&&!prosDirty&&!prosSaving&&String(r.majLe||"")>String(prosCur.majLe||"")&&!(ae&&ae.closest&&ae.closest("#sheet")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){prosCur=JSON.parse(JSON.stringify(r));prosCur.v=prosCur.v||{};prosCur.suivi=prosCur.suivi||{};renderProspect()}}},()=>{});
     db.doc("config/tacListes").onSnapshot(sn=>{tacListes=sn.exists?sn.data():{};if(view==="tac"&&!(document.activeElement&&document.activeElement.id==="tNewList"))render()},()=>{});
-    db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
+    db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));tachesOk=true;setTimeout(fdmMigrate,1500);if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
     db.collection("factures").onSnapshot(s=>{factures=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
     db.collection("audits").onSnapshot(s=>{audits=s.docs.map(d=>({id:d.id,...d.data()}));render();if(auditOpen)renderAudit();else if(logOpen&&!busy())renderLogSheet()},()=>{});
     db.collection("dossiers").onSnapshot(s=>{dossiers=s.docs.map(d=>({id:d.id,...d.data()}));render();
