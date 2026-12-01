@@ -1650,7 +1650,7 @@ function renderLogSheet(){
   const nom=logOpen, l=logements.find(x=>norm(x.nom)===norm(nom)), s=$("#sheet"), sy=s.scrollTop;
   const mine=dossiers.filter(d=>norm(d.logement)===norm(nom));
   /* Les dossiers de catégorie « Ménage » sont rangés dans l'onglet Ménages du logement */
-  const isMen=d=>d.categorie==="Ménage"||attKey(d)==="menage", menD=l?mine.filter(isMen):[], hors=l?mine.filter(d=>!isMen(d)):mine;
+  const isMen=d=>d.categorie==="Ménage"||attKey(d)==="menage"||/^Contrôle qualité/.test(d.titre||"")||isFdmT(d.intervenant||"")||Object.values(d.etapesQui||{}).some(v=>v==="menage"||(typeof v==="string"&&v.startsWith("autre:")&&isFdmT(v.slice(6)))), menD=l?mine.filter(isMen):[], hors=l?mine.filter(d=>!isMen(d)):mine;
   const op=hors.filter(isOpen).sort(byUrgency), inf=hors.filter(d=>d.statut==="info"), cl=hors.filter(d=>d.statut==="clos");
   const keep={rubVal:$("#rubVal")?.value,rubLab:$("#rubLab")?.value,rubVis:$("#rubVis")?.checked,asTxt:$("#asTxt")?.value||""};
   const team=mode==="equipe", tab=!l?"suivi":(team?lsTab:"fiche");
@@ -1671,7 +1671,7 @@ function renderLogSheet(){
     const relBox=`<div class="sec-title"><span>Problèmes ménage déclarés</span><span>${mOp.length} en cours</span></div>
       ${mOp.length?`<div class="list">${mOp.map(card).join("")}</div>`:`<div class="empty">Aucun problème ménage en cours. Ici se rangent tous les dossiers de catégorie « Ménage » (audits, femmes de ménage, voyageurs…) et ceux qui attendent l'équipe ménage.</div>`}
       ${mInf.length?`<div class="sec-title"><span>Infos ménage</span><span>${mInf.length}</span></div><div class="list">${mInf.map(card).join("")}</div>`:""}
-      ${mCl.length?`<details class="pers"><summary>Remarques ménage closes · ${mCl.length}</summary>${byMonth(mCl)}</details>`:""}
+      ${mCl.length?`<details class="pers"><summary>🗂 Archive · remarques ménage traitées · ${mCl.length}</summary>${byMonth(mCl)}</details>`:""}
       <div class="inline" style="margin-top:10px"><button class="btn" type="button" id="lsNewMen">+ Signaler une remarque ménage</button></div>`;
     s.innerHTML=head+rqBox.replace('<div class="sec-title"><span>Ménages réalisés</span></div>','')+fdmBoxHtml(l)+relBox+'<div class="sec-title" style="margin-top:24px"><span>Ménages réalisés</span></div>'+(ms.length?[...g.entries()].map(([k,a])=>`<div class="sec-title"><span>${MOIS[+k.slice(5)-1]} ${k.slice(0,4)}</span><span>${a.filter(x=>x.statut==="valide").length} validé${a.length>1?"s":""}</span></div><div class="list">${a.map(menCard).join("")}</div>`).join(""):`<div class="empty">Aucun ménage enregistré pour ce logement.</div>`)+`</div>`;s.scrollTop=sy;
     if($("#rqAdd"))$("#rqAdd").onclick=()=>{rqForm=true;renderLogSheet();$("#rqTxt")?.focus()};
