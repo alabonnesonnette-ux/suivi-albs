@@ -163,6 +163,9 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .pinfos{display:flex;flex-direction:column;gap:6px}
 .pcontact{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;background:var(--sunk);border-radius:10px;padding:10px 12px;margin-block:6px}
 .pcontact.edit{flex-direction:column;align-items:stretch}
+.pcontact.edit .field{margin:0}
+.pcbtns{display:flex;justify-content:flex-end;align-items:center;gap:14px}
+.pcok{border:1px solid var(--brand);background:transparent;color:var(--brand);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .pcl{display:flex;flex-direction:column;gap:1px;min-width:0}
 .pcl .pv{font-size:16px;font-weight:600;color:var(--ink);overflow-wrap:anywhere;text-decoration:none}
 .pcl a.pv{color:var(--brand)}
@@ -1763,7 +1766,7 @@ function proprioHtml(l,team,row){
   const pn=String(l.propNote||"").trim();
   return `<div class="box proprio"><h3>Propriétaire</h3>
     ${nom?`<div class="pname">${esc(nom)}</div>`:""}
-    ${pcEdit===l.id?`<div class="pcontact edit"><div class="field"><label for="pcTel">Téléphone</label><input type="tel" id="pcTel" data-nomic value="${esc(tel)}" placeholder="06 12 34 56 78" autocomplete="off"></div><div class="field"><label for="pcMail">E-mail de contact</label><input type="email" id="pcMail" data-nomic value="${esc(mail)}" placeholder="nom@exemple.fr" autocomplete="off"></div><div class="inline"><button class="btn pri" type="button" id="pcSave">Enregistrer</button><button class="btn ghost" type="button" id="pcNo">Annuler</button></div></div>`
+    ${pcEdit===l.id?`<div class="pcontact edit"><div class="field"><label for="pcTel">Téléphone</label><input type="tel" id="pcTel" data-nomic value="${esc(tel)}" placeholder="06 12 34 56 78" autocomplete="off"></div><div class="field"><label for="pcMail">E-mail de contact</label><input type="email" id="pcMail" data-nomic value="${esc(mail)}" placeholder="nom@exemple.fr" autocomplete="off"></div><div class="pcbtns"><button class="lnk" type="button" id="pcNo">Annuler</button><button class="pcok" type="button" id="pcSave">✓ Enregistrer</button></div></div>`
       :`<div class="pcontact"><div class="pcl"><span class="lbl">📞 Téléphone</span>${tel?`<a class="pv" href="tel:${esc(tel.replace(/[^\d+]/g,""))}">${esc(tel)}</a>`:`<span class="pv vide">à indiquer</span>`}</div><div class="pcl"><span class="lbl">✉️ E-mail</span>${mail?`<a class="pv" href="mailto:${esc(mail)}">${esc(mail)}</a>`:`<span class="pv vide">à indiquer</span>`}</div><button class="lnk" type="button" id="pcMod">${tel||mail?"Modifier":"+ Ajouter"}</button></div>`}
     ${lines.length?`<div class="pinfos">${lines.map(([k,x])=>`<div><span class="lbl">${esc(k)}</span><span class="pv">${esc(x)}</span></div>`).join("")}</div>`:""}
     ${pnEdit===l.id?`<div class="pavoir"><b>💡 À savoir sur le propriétaire</b><textarea id="pnTxt" rows="4" placeholder="Ex. : pour les litiges, ne pas déranger le propriétaire ; il s'occupe lui-même du jardin…">${esc(l.propNote||"")}</textarea>${micBtn("pnTxt")}<div class="inline"><button class="btn pri" type="button" id="pnSave">Enregistrer</button><button class="btn ghost" type="button" id="pnNo">Annuler</button></div></div>`
