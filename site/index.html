@@ -570,7 +570,8 @@ details.pers .list{margin-top:10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root:not([data-theme="light"]) .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root:not([data-theme="light"]) .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root:not([data-theme="light"]) .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root:not([data-theme="light"]) .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root:not([data-theme="light"]) .tcf5{--ac:#6FD0C8;--ac-bg:#16302E}:root:not([data-theme="light"]) .tcf6{--ac:#8CC4E0;--ac-bg:#16303A}:root:not([data-theme="light"]) .tcf7{--ac:#E0B25A;--ac-bg:#33280F}}
 :root[data-theme="dark"] .tcf0{--ac:#C7A6E6;--ac-bg:#2C2238}:root[data-theme="dark"] .tcf1{--ac:#F08CB8;--ac-bg:#3A1C2A}:root[data-theme="dark"] .tcf2{--ac:#7DBB8B;--ac-bg:#1E3123}:root[data-theme="dark"] .tcf3{--ac:#E8A27E;--ac-bg:#3A2418}:root[data-theme="dark"] .tcf4{--ac:#B9CC72;--ac-bg:#2A3018}:root[data-theme="dark"] .tcf5{--ac:#6FD0C8;--ac-bg:#16302E}:root[data-theme="dark"] .tcf6{--ac:#8CC4E0;--ac-bg:#16303A}:root[data-theme="dark"] .tcf7{--ac:#E0B25A;--ac-bg:#33280F}
 @media (max-width:380px){.tboard{gap:6px}.tcol{padding:8px 6px}.tcn{font-size:20px}}
-.dgville{display:flex;flex-direction:column;margin-top:14px}
+.dgville{display:flex;flex-direction:column;margin-top:22px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:0 10px 12px;box-shadow:0 2px 10px rgb(0 0 0/.06);overflow:hidden}
+.dgville>.dgvh{margin:0 -10px 4px;border-radius:0}
 .dgvh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;background:var(--ink);color:var(--surface);border-radius:12px;padding:10px 14px}
 .dgvh>span:first-child{font-family:var(--f-display);font-weight:700;font-size:21px;letter-spacing:.01em}
 .dgvh .hint{color:inherit;opacity:.85}
@@ -938,7 +939,7 @@ function quiPicker(d,k){if(sqOpen!==k)return"";const v=(d.etapesQui||{})[k]||"",
     ${v?`<button class="lnk" type="button" data-sqv="" style="align-self:flex-start">Revenir au choix automatique</button>`:""}</div>`}
 const attChips=list=>{const opts=[["","Tout le monde"],...ATT,["libre","À attribuer"]].map(([k,l])=>[k,k==="plateforme"?"Plateformes":l,k?list.filter(d=>attKey(d)===k).length:list.length]).filter(([k,,n])=>!k||n||fAtt===k);
   return `<div class="chips attchips" role="group" aria-label="On attend sur qui"><span class="chiplbl">On attend sur :</span>${opts.map(([k,l,n])=>`<button class="chip ${k?"attc att-"+k:""}" type="button" data-att="${k}" aria-pressed="${fAtt===k}">${k?'<i class="adot"></i>':""}${esc(l)}${k?" · "+n:""}</button>`).join("")}</div>`};
-const inAtt=d=>!fAtt||attKey(d)===fAtt;
+const inAtt=d=>view==="dos"||!fAtt||attKey(d)===fAtt;
 const secChips=list=>`<div class="chips" role="group" aria-label="Secteur">${SECTEURS.map(([k,l])=>`<button class="chip" type="button" data-sec="${k}" aria-pressed="${fSec===k}">${l}${k?" · "+list.filter(d=>secOf(d)===k).length:""}</button>`).join("")}</div>`;
 const blob=id=>pubUrl(id);
 let wq=Promise.resolve();const enqueue=f=>(wq=wq.then(f,f));
@@ -1296,7 +1297,7 @@ function render(){
       <div class="seg ${FT.length===3?"st3":""}">${FT.map(([k,l])=>`<button type="button" data-ft="${k}" aria-pressed="${fType===k}"><i class="sd"></i>${l} · ${dossiers.filter(d=>inTab(d)&&inF(d,k)).length}</button>`).join("")}</div>
       <input type="search" id="fQ" placeholder="Chercher un logement, un problème…" value="${esc(fQ)}">
       ${secChips(avantSec)}
-      ${fType==="clos"?"":attChips(avantAtt)}
+
       ${fLog?`<div class="chips"><button class="chip" type="button" aria-pressed="true" id="clearLog">${esc(fLog)} ✕</button></div>`:""}
       ${fType==="ouverts"?`<div class="seg"><button type="button" data-dtri="log" aria-pressed="${dosTri==="log"}">Par logement</button><button type="button" data-dtri="urg" aria-pressed="${dosTri!=="log"}">Par urgence</button></div>`:""}
     </div>
