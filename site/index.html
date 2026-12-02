@@ -759,7 +759,7 @@ const STEPS={
 let mode="equipe", moi="";
 let db=null, view=mode==="menage"?"mm":"tac", fLog=null, fType="ouverts", fCat="", fQ="", fSec="", pF="tous", fAtt="";
 let menages=[], cfgM={protocole:[],equipe:[]}, assets=null, downloads=null;
-let stNewQui="", fdmEdit=null, sqOpen=null, sqAutre=null, stepEdit=false, entEdit=false, entDraft=null, entUp={}, rqForm=false, rqDel=null, menBack=null, lsTab="suivi", editKey=null, addRub=false, histOpen=null, menOpen=null, degForm=false, uploading={}, recapMois=null, startForm=false;
+let litNoSv=new Set(), stNewQui="", fdmEdit=null, sqOpen=null, sqAutre=null, stepEdit=false, entEdit=false, entDraft=null, entUp={}, rqForm=false, rqDel=null, menBack=null, lsTab="suivi", editKey=null, addRub=false, histOpen=null, menOpen=null, degForm=false, uploading={}, recapMois=null, startForm=false;
 const ICO={
  prio:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
  tac:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11M3.5 18l1.5 1.5L7.5 17"/>',
@@ -1514,7 +1514,12 @@ function renderDetail(){
     if(d.aFacturer===true){const v=$("#facMont")?num($("#facMont").value):d.montant;if(v==null||v<=0){toast("Avant de clore : indiquez le montant à facturer");box?.classList.add("manque");box?.scrollIntoView({behavior:"smooth",block:"center"});$("#facMont")?.focus();return false}
       if(v!==d.montant)facPatch({montant:v})}
     return true};
-  if($("#closeAsk"))$("#closeAsk").onclick=()=>{if(!facOk())return;const ns=nextStep(d);$("#closeZone").innerHTML=`<div class="confirm">${ns?"Il reste des étapes non cochées. ":""}Clore ce dossier ?<button class="btn pri" type="button" id="closeYes">Oui, clore</button><button class="btn ghost" type="button" id="closeNo">Annuler</button></div>`;$("#closeYes").onclick=()=>{patch(d,{statut:"clos",closLe:nowIso()},"Dossier clos");back()};$("#closeNo").onclick=renderDetail};
+  if($("#closeAsk"))$("#closeAsk").onclick=()=>{if(!facOk())return;
+    /* Litige : avant de clore, vérifier qu'aucun suivi logement (réparation, remplacement, achat) n'est à créer */
+    if(d.type==="litige"&&!dossiers.some(x=>x.litigeId===d.id)&&!d.sansSuivi&&!litNoSv.has(d.id)){$("#closeZone").innerHTML=`<div class="confirm"><b>Avant de clore :</b> faut-il créer un dossier de suivi logement (réparation, remplacement, achat) ?<button class="btn pri" type="button" id="clSvOui">Oui, créer le suivi</button><button class="btn" type="button" id="clSvNon">Non, rien à faire</button><button class="btn ghost" type="button" id="closeNo">Annuler</button></div>`;
+      $("#clSvOui").onclick=()=>$("#toSuivi").click();$("#closeNo").onclick=renderDetail;
+      $("#clSvNon").onclick=async()=>{litNoSv.add(d.id);await patch(d,{sansSuivi:true});renderDetail();setTimeout(()=>$("#closeAsk")?.click(),0)};return}
+    const ns=nextStep(d);$("#closeZone").innerHTML=`<div class="confirm">${ns?"Il reste des étapes non cochées. ":""}Clore ce dossier ?<button class="btn pri" type="button" id="closeYes">Oui, clore</button><button class="btn ghost" type="button" id="closeNo">Annuler</button></div>`;$("#closeYes").onclick=()=>{patch(d,{statut:"clos",closLe:nowIso()},"Dossier clos");back()};$("#closeNo").onclick=renderDetail};
 }
 function litigeBox(d){
   const dec=decOf(d),st=litSteps(d),P=d.etapes||{},declDate=d.dateDeclaration||(P.declare?.done&&P.declare.at?P.declare.at.slice(0,10):"");
@@ -1527,7 +1532,6 @@ function litigeBox(d){
     ${dec!=="attente"?`<div class="grid2">${dec==="accepte"?`<div class="field"><label for="lRecu">Montant reçu (€)</label><input type="text" inputmode="decimal" id="lRecu" value="${d.montantRecu!=null?esc(String(d.montantRecu)):""}" placeholder="Ex. : 80"></div>`:""}<div class="field"><label for="lDateDec">Date de la décision</label><input type="date" id="lDateDec" value="${esc(d.dateDecision||"")}"></div></div>`:""}</div></div>
   <div class="lstep ${st[2][2]?"done":""}">${n(3,st[2][2])}<div><div class="lhead"><b>Propriétaire</b>${quiChip(d,st[2][0],st[2][2])}</div>${quiPicker(d,st[2][0])}${chk("proprio","Propriétaire informé du litige")}</div></div>
   ${dec==="accepte"?`<div class="lstep ${st[3][2]?"done":""}">${n(4,st[3][2])}<div><div class="lhead"><b>Paiement</b>${quiChip(d,st[3][0],st[3][2])}</div>${quiPicker(d,st[3][0])}${chk("proprioFin","Propriétaire prévenu que le litige a été payé")}</div></div>`:""}
-  <div class="lstep">${n("→",!!d.quiIntervient)}<div><b>Qui intervient ?</b><div class="pick">${[["nous","Nous (conciergerie)"],["proprietaire","Le propriétaire"],["aucun","Rien à faire"]].map(([k,l])=>`<button type="button" data-qui="${k}" aria-pressed="${d.quiIntervient===k}">${l}</button>`).join("")}</div><span class="hint">« Nous » crée un suivi <b style="color:var(--crit)">urgent</b> dans Dossiers. « Le propriétaire » le range en <b style="color:var(--warn)">Info</b>, dans Dossiers et dans la fiche du logement.</span></div></div>
   </div></div>`;
 }
 function bindLitige(d){
