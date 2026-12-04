@@ -358,6 +358,8 @@ textarea{min-height:76px;resize:vertical}
 .mcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;border-top:1px solid var(--line)}.mcr:first-child{border-top:0}
 .mcr .mcn{flex:1;min-width:120px;font-weight:600}.mcr input.mcn{font-weight:400}.mcr .mcin{width:64px;text-align:center;padding:8px 6px}
 .mcr .mcp{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.mcr .mci{flex:1 1 100%;padding:6px 10px;font-size:14px}.mcr .mcx{color:var(--muted)}
+.mcf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.mcfl{font-size:13px;background:rgba(168,147,49,.1);border-radius:8px;padding:4px 8px}
+.mcff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}.mcff #mcfD{flex:1;min-width:150px;padding:6px 10px;font-size:14px}.mcff input{padding:6px 10px;font-size:14px}
 .mco{padding:8px 12px 2px;font-size:12px;font-weight:600;color:var(--muted);border-top:1px solid var(--line);background:rgba(168,147,49,.06)}
 .lrow .dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block;margin-right:8px;vertical-align:middle}
 .lrow .mv{background:transparent;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:14px;color:var(--ink);flex:none}
@@ -1165,7 +1167,7 @@ const facMonths=()=>{const d=new Date(),o=[];for(let i=-3;i<=2;i++){const x=new 
 function facRows(){
   const kidOf=new Set(dossiers.filter(x=>x.litigeId&&x.type!=="litige").map(x=>x.litigeId));
   const a=dossiers.filter(d=>d.aFacturer===true&&!(d.type==="litige"&&kidOf.has(d.id))).map(d=>({k:"d",id:d.id,titre:d.titre||"Sans titre",sub:[fmt(d.dateIncident),d.intervenant?esc(d.intervenant):"",d.type==="litige"?"litige":d.litigeId?"suite d'un litige":""].filter(Boolean).join(" · "),logement:d.logement,mois:facMois(d),montant:facMontant(d),type:d.facType||"",fait:!!d.facture?.fait,le:d.facture?.le,date:d.dateIncident||""}));
-  const b=factures.filter(f=>!f.supprime).map(f=>({k:"f",id:f.id,titre:f.detail||"Sans détail",sub:f.auto?"ajouté automatiquement (pack du logement)":"ajouté à la main",logement:f.logement,mois:f.mois||"inconnu",montant:f.montant,type:f.facType||"",fait:!!f.facture?.fait,le:f.facture?.le,date:(f.creeLe||"").slice(0,10)}));
+  const b=factures.filter(f=>!f.supprime).map(f=>({k:"f",id:f.id,titre:f.detail||"Sans détail",sub:f.auto?"ajouté automatiquement (pack du logement)":f.source==="menage"?"ajouté depuis l'onglet Ménage":"ajouté à la main",logement:f.logement,mois:f.mois||"inconnu",montant:f.montant,type:f.facType||"",fait:!!f.facture?.fait,le:f.facture?.le,date:(f.creeLe||"").slice(0,10)}));
   return a.concat(b);
 }
 let facQ="",facMo="";
@@ -1714,7 +1716,7 @@ function renderForm(){
 }
 
 /* ---------- onglet « Ménage » : décompte mensuel des ménages par logement + ménages des communs ---------- */
-let mcMois=new Date().toISOString().slice(0,7),mcDoc={},mcHas=false,mcSub=null,mcIdx={};
+let mcFac=null,mcMois=new Date().toISOString().slice(0,7),mcDoc={},mcHas=false,mcSub=null,mcIdx={};
 const mcLab=mo=>MOIS[+mo.slice(5,7)-1]+" "+mo.slice(0,4);
 const mcNext=mo=>{const d=new Date(+mo.slice(0,4),+mo.slice(5,7),1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const mcPrev=mo=>{const d=new Date(+mo.slice(0,4),+mo.slice(5,7)-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
@@ -1730,7 +1732,10 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},C=mcCo
   const totM=act.reduce((s,l)=>s+num((L[l.id]||{}).n),0),totC=C.reduce((s,c)=>s+num(c.montant)*(c.n===""||c.n==null?1:num(c.n)),0),nC=C.length;
   const months=[...new Set([mcPrev(mcPrev(new Date().toISOString().slice(0,7))),...Object.keys(mcIdx.clos||{}),mcPrev(new Date().toISOString().slice(0,7)),new Date().toISOString().slice(0,7),mcNext(new Date().toISOString().slice(0,7)),mcMois])].sort().reverse();
   const row=l=>{const r=L[l.id]||{};return `<div class="mcr"><span class="mcn">${esc(l.nom)}</span><input data-nomic class="mcin" type="number" inputmode="numeric" min="0" step="1" data-mcn="${esc(l.id)}" value="${esc(r.n??"")}" placeholder="0" aria-label="Nombre de ménages ${esc(l.nom)}" ${dis}>
-    <label class="mcp"><input type="checkbox" data-mcp="${esc(l.id)}" ${r.prolong?"checked":""} ${dis}> Prolong.</label><input data-nomic class="mci" type="text" data-mci="${esc(l.id)}" value="${esc(r.info||"")}" placeholder="Divers / infos" aria-label="Infos ${esc(l.nom)}" ${dis}></div>`};
+    <label class="mcp"><input type="checkbox" data-mcp="${esc(l.id)}" ${r.prolong?"checked":""} ${dis}> Prolong.</label><input data-nomic class="mci" type="text" data-mci="${esc(l.id)}" value="${esc(r.info||"")}" placeholder="Divers / infos" aria-label="Infos ${esc(l.nom)}" ${dis}>
+    ${(()=>{const fs=factures.filter(f=>!f.supprime&&f.source==="menage"&&f.mois===mcMois&&norm(f.logement)===norm(l.nom));
+      return `<div class="mcf">${fs.map(f=>`<span class="mcfl">💶 ${esc(f.detail)} · <b>${eur(f.montant)}</b>${f.facture?.fait?" · facturé":clos?"":` <button type="button" class="lnk" data-mcfdel="${esc(f.id)}" aria-label="Retirer">✕</button>`}</span>`).join("")}
+      ${clos?"":mcFac===l.id?`<div class="mcff"><input data-nomic type="text" id="mcfD" placeholder="Ex. : frais de déplacement, envoi colis…" aria-label="Détail à facturer"><input data-nomic type="text" inputmode="decimal" id="mcfM" placeholder="€" aria-label="Montant" style="width:80px"><button class="btn pri" type="button" data-mcfok="${esc(l.id)}">Ajouter</button><button class="lnk" type="button" data-mcfno="1">Annuler</button></div>`:`<button class="lnk" type="button" data-mcfadd="${esc(l.id)}" style="font-size:13px">💶 + À facturer</button>`}</div>`})()}</div>`};
   const sect=([li,a])=>{const byO=new Map();for(const l of a){const o=mcOwner(l);const k=o?normA(o):"~"+l.id;if(!byO.has(k))byO.set(k,{o,a:[]});byO.get(k).a.push(l)}
     const gs=[...byO.values()].sort((x,y)=>(y.a.length>1)-(x.a.length>1)||String(x.o||x.a[0].nom).localeCompare(String(y.o||y.a[0].nom),"fr"));
     const t=a.reduce((s,l)=>s+num((L[l.id]||{}).n),0);
@@ -1747,6 +1752,12 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},C=mcCo
   $("#mcMo").onchange=e=>{mcMois=e.target.value;mcWatch();render()};
   const sv=async(patch,ok)=>{try{await mcSave(patch);if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
   m.querySelectorAll("[data-mcn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcn]:{n:i.value===""?"":Math.max(0,Math.round(+i.value)||0),maj:nowIso(),par:who()}}}).then(()=>{const t=m.querySelector(".summary .sum b");if(t)t.textContent=act.reduce((s,l)=>s+num((mcDoc.lignes?.[l.id]||{}).n),0)}));
+  m.querySelectorAll("[data-mcfadd]").forEach(b=>b.onclick=()=>{mcFac=b.dataset.mcfadd;render();setTimeout(()=>$("#mcfD")?.focus(),50)});
+  m.querySelectorAll("[data-mcfno]").forEach(b=>b.onclick=()=>{mcFac=null;render()});
+  m.querySelectorAll("[data-mcfok]").forEach(b=>b.onclick=async()=>{const l=logements.find(x=>x.id===b.dataset.mcfok);const det=$("#mcfD").value.trim(),mt=parseFloat(String($("#mcfM").value).replace(",",".").replace(/[^\d.]/g,""));
+    if(!det)return toast("Écrivez ce qu'il faut facturer");if(!isFinite(mt))return toast("Indiquez le montant");b.disabled=true;
+    try{await db.collection("factures").doc().set({logement:l.nom,detail:det,montant:mt,mois:mcMois,facType:"",source:"menage",par:who(),facture:{fait:false,le:null},creeLe:nowIso(),updatedAt:nowIso()});mcFac=null;toast("Ajouté dans la facturation de "+mcLab(mcMois));render()}catch(err){b.disabled=false;toast(failMsg(err))}});
+  m.querySelectorAll("[data-mcfdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Retirer ?";return}try{await db.doc("factures/"+b.dataset.mcfdel).delete();toast("Retiré de la facturation")}catch(err){toast(failMsg(err))}});
   m.querySelectorAll("[data-mci]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mci]:{info:i.value.trim(),maj:nowIso(),par:who()}}}));
   m.querySelectorAll("[data-mcp]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcp]:{prolong:i.checked,maj:nowIso(),par:who()}}}));
   const saveC=async(arr,ok)=>{try{await mcSave({communs:null});await mcSave({communs:arr});await db.doc("config/mcpt").set({...mcIdx,communs:arr.map(c=>({id:c.id,lib:c.lib,montant:c.montant}))});mcIdx={...mcIdx,communs:arr.map(c=>({id:c.id,lib:c.lib,montant:c.montant}))};if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
