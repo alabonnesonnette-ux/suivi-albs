@@ -357,6 +357,7 @@ textarea{min-height:76px;resize:vertical}
 .mcg{background:var(--surface);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .mcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;border-top:1px solid var(--line)}.mcr:first-child{border-top:0}
 .mcr .mcn{flex:1;min-width:120px;font-weight:600}.mcr input.mcn{font-weight:400}.mcr .mcin{width:64px;text-align:center;padding:8px 6px}
+.mcr .mcl{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);font-weight:600}.mcr .mcc{display:flex;align-items:center;gap:4px}.mcr .mcin.s{width:58px}
 .mcr .mcp{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}.mcr .mci{flex:1 1 100%;padding:6px 10px;font-size:14px}.mcr .mcx{color:var(--muted)}
 .mcf{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.mcfl{font-size:13px;background:rgba(168,147,49,.1);border-radius:8px;padding:4px 8px}
 .mcff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}.mcff #mcfD{flex:1;min-width:150px;padding:6px 10px;font-size:14px}.mcff input{padding:6px 10px;font-size:14px}
@@ -780,7 +781,7 @@ const ICO={
  mcpt:'<path d="M14 3l-4 9"/><path d="M7 12h8l2 9H5z"/><path d="M9 16v5M13 16v5"/>',
  mlog:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'};
 const ico=k=>ICO[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`:"";
-const TABS={equipe:[["tac","Tâches"],["dos","Dossiers"],["log","Logements"],["audit","Audit"],["lit","Litiges"],["fac","Facturation"],["pros","Prospects"],["mcpt","Ménage"]],menage:[["mm","Mes ménages"],["mlog","Logements"]]};
+const TABS={equipe:[["tac","Tâches"],["dos","Dossiers"],["log","Logements"],["audit","Audit"],["lit","Litiges"],["fac","Facturation"],["pros","Prospects"]],menage:[["mm","Mes ménages"],["mlog","Logements"]]};
 const FICHE_TPL=[["adresse","Adresse",true],["batiment","Bâtiment (étages, année de construction)",true],["boite","Code boîte à clés",true],["acces","Accès / entrée",true],["wifi","Wi-Fi (nom et mot de passe)",true],["tv","Télévision (fonctionnement)",true],["parking","Parking",true],["poubelles","Poubelles / tri",true],["linge","Linge et lits",true],["packs","Options et packs",true],["consignes","Consignes ménage",true],["equip","Équipements",true],["proprio","Propriétaire (contact)",false],["cles","Clés (remise)",false],["airbnb","Codes Airbnb et plateformes",false],["mairie","Mairie et taxe de séjour (extranet)",false],["annonce","Pour l'annonce (Marion)",false]];
 let dosTri=(()=>{try{return localStorage.getItem("albs-dtri")||"log"}catch(e){return "log"}})(), dosOpen=new Set();
 let auditCfg={}, auditForm=false, audits=[], auditOpen=null, grEdit=false, audUp={};
@@ -1170,7 +1171,7 @@ function facRows(){
   const b=factures.filter(f=>!f.supprime).map(f=>({k:"f",id:f.id,titre:f.detail||"Sans détail",sub:f.auto?"ajouté automatiquement (pack du logement)":f.source==="menage"?"ajouté depuis l'onglet Ménage":"ajouté à la main",logement:f.logement,mois:f.mois||"inconnu",montant:f.montant,type:f.facType||"",fait:!!f.facture?.fait,le:f.facture?.le,date:(f.creeLe||"").slice(0,10)}));
   return a.concat(b);
 }
-let facQ="",facMo="";
+let facQ="",facMo="",facSub=(()=>{try{return localStorage.getItem("albs-facsub")||"lignes"}catch(e){return "lignes"}})();
 function facView(m){
   /* Le champ de recherche en cours de saisie est gardé tel quel (pas recréé) : on peut taper des mots entiers, la saisie automatique du clavier marche */
   const allR0=facRows(),moisL=[...new Set(allR0.map(r=>r.mois))].sort().reverse();if(facMo&&!moisL.includes(facMo))facMo="";
@@ -1183,7 +1184,7 @@ function facView(m){
   const lnames=[...new Set(allR.map(r=>facLogName(r.logement)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"fr"));
   const dl=`${lnames.map(n=>`<option value="${esc(n)}">`).join("")}`;
   const keep=m.querySelector("#facQ")&&m.querySelector("#facBody");
-  if(!keep)m.innerHTML=`<div class="facsearch" style="position:relative;margin:0 0 12px"><input type="text" id="facQ" list="facQL" enterkeyhint="search" value="${esc(facQ)}" placeholder="🔍 Rechercher un logement…" aria-label="Rechercher un logement" autocomplete="off" style="width:100%;padding:12px 40px 12px 14px;font-size:16px"><button type="button" id="facQX" aria-label="Effacer la recherche" ${facQ?"":"hidden"} style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;padding:6px 10px;color:var(--muted)">✕</button><datalist id="facQL">${dl}</datalist></div><div id="facBody"></div>`;
+  if(!keep)m.innerHTML=facSubHtml()+`<div class="facsearch" style="position:relative;margin:0 0 12px"><input type="text" id="facQ" list="facQL" enterkeyhint="search" value="${esc(facQ)}" placeholder="🔍 Rechercher un logement…" aria-label="Rechercher un logement" autocomplete="off" style="width:100%;padding:12px 40px 12px 14px;font-size:16px"><button type="button" id="facQX" aria-label="Effacer la recherche" ${facQ?"":"hidden"} style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:18px;padding:6px 10px;color:var(--muted)">✕</button><datalist id="facQL">${dl}</datalist></div><div id="facBody"></div>`;
   else{$("#facQL").innerHTML=dl;$("#facQX").hidden=!facQ;if(document.activeElement!==$("#facQ")&&$("#facQ").value!==facQ)$("#facQ").value=facQ}
   m.querySelector("#facBody").innerHTML=`<div class="inline" style="align-items:center;gap:10px;margin:0 0 12px"><label for="facMoSel" class="hint" style="margin:0">Mois</label><select id="facMoSel" data-nomic style="flex:1;min-width:190px"><option value="">Tous les mois</option>${moisL.map(mo=>`<option value="${mo}" ${mo===facMo?"selected":""}>${mo==="inconnu"?"Date inconnue":MOIS[+mo.slice(5,7)-1]+" "+mo.slice(0,4)}</option>`).join("")}</select></div>${qn?`<div class="hint" style="margin:-4px 0 10px">${all.length} ligne${all.length>1?"s":""} pour « ${esc(facQ)} »${facF!=="tous"&&list.length!==all.length?` · ${list.length} affichée${list.length>1?"s":""} (${facF==="faits"?"facturées":"à facturer"})`:""}</div>`:""}
   <div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum w"><b>${eur(tot(all.filter(r=>!r.fait)))}</b><span>reste à facturer · ${nA} ligne${nA>1?"s":""}</span></div><div class="sum"><b style="color:var(--ok)">${eur(tot(all.filter(r=>r.fait)))}</b><span>déjà facturé · ${nF} ligne${nF>1?"s":""}</span></div></div>
@@ -1193,7 +1194,7 @@ function facView(m){
     return `<div class="sec-title"><span>${mo==="inconnu"?"Date inconnue":MOIS[+mo.slice(5,7)-1]+" "+mo.slice(0,4)}</span><span>${eur(tot(a))}</span></div>`+[...byL.entries()].sort((x,y)=>x[0].localeCompare(y[0],"fr")).map(([lg,rs])=>`<div class="fac-l"><div class="fac-h"><span>${esc(lg)}</span><span>${eur(tot(rs))}</span></div>
       ${rs.sort((x,y)=>String(x.date).localeCompare(String(y.date))).map(r=>`<div class="fac-r ${r.fait?"done":""}"><button class="t" type="button" ${r.k==="d"?`data-open="${esc(r.id)}"`:`data-facedit="${esc(r.id)}"`} style="background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit">${esc(r.titre)}<span>${r.sub}</span></button><span class="m">${r.montant!=null?eur(r.montant):`<span style="color:var(--warn);font-weight:600;font-size:12px">montant ?</span>`}</span><span class="ftype" role="group" aria-label="Type">${["Débours","Vente"].map(t=>`<button type="button" data-factype="${r.k}:${esc(r.id)}:${t}" aria-pressed="${r.type===t}">${t}</button>`).join("")}</span>${r.fait?"":`<select class="fmois" data-facmois="${r.k}:${esc(r.id)}" aria-label="Mois de facturation" data-nomic>${[...new Set([...facMonths(),r.mois].filter(x=>x!=="inconnu"))].sort().map(x=>`<option value="${x}" ${x===r.mois?"selected":""}>${["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."][+x.slice(5,7)-1]} ${x.slice(0,4)}</option>`).join("")}</select>`}<button class="fbtn ${r.fait?"ok":""}" type="button" data-fact="${r.k}:${esc(r.id)}">${r.fait?"✓ Facturé "+fmt((r.le||"").slice(0,10)):"Marquer facturé"}</button>${r.k==="f"?`<button class="fbtn" type="button" data-facdel="${esc(r.id)}" title="Supprimer cette ligne" aria-label="Supprimer cette ligne" style="padding:5px 9px">🗑</button>`:r.fait?"":`<button class="fbtn" type="button" data-unfac="${esc(r.id)}" title="Ne pas facturer" aria-label="Retirer de la facturation" style="padding:5px 9px">✕</button>`}</div>`).join("")}</div>`).join("")}).join("")
   :`<div class="empty">${facF==="faits"?"Rien n'a encore été marqué comme facturé.":qn?"Aucune ligne pour « "+esc(facQ)+" »"+(facF!=="tous"?" dans ce filtre : essayez « Tout ».":"."):"Rien à facturer pour l'instant. Ajoutez une ligne avec le bouton ci-dessus, ou choisissez « À facturer : Oui » dans un dossier."}</div>`}`;
-  $("#facAdd").onclick=()=>openFacForm();$("#facMoSel").onchange=e=>{facMo=e.target.value;render()};
+  $("#facAdd").onclick=()=>openFacForm();facSubBind(m);$("#facMoSel").onchange=e=>{facMo=e.target.value;render()};
   const fq=$("#facQ");if(!fq.dataset.b){fq.dataset.b="1";let comp=false,t=null;const go=()=>{clearTimeout(t);t=setTimeout(()=>{if(comp)return;facQ=fq.value;render()},300)};
     fq.addEventListener("compositionstart",()=>{comp=true});fq.addEventListener("compositionend",()=>{comp=false;go()});fq.addEventListener("input",go);
     fq.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(t);facQ=fq.value;render()}});fq.addEventListener("change",()=>{if(fq.value!==facQ){facQ=fq.value;render()}})}
@@ -1316,9 +1317,8 @@ function render(){
     m.querySelectorAll("[data-delfdm]").forEach(b=>b.onclick=()=>saveCfg({equipe:(cfgM.equipe||[]).filter(x=>x!==b.dataset.delfdm)},"Retiré de l'équipe ménage"));
     return;
   }
-  if(view==="fac"){facView(m);return}
+  if(view==="fac"){if(facSub==="men"){mcptView(m);return}facView(m);return}
   if(view==="pros"){prosView(m);return}
-  if(view==="mcpt"){mcptView(m);return}
   if(view==="tac"){m.innerHTML=tacView();tacBind(m)}
   else if(view==="prio"){
     const openSec=open.filter(inSec), openS=openSec.filter(inAtt);
@@ -1721,53 +1721,67 @@ const mcLab=mo=>MOIS[+mo.slice(5,7)-1]+" "+mo.slice(0,4);
 const mcNext=mo=>{const d=new Date(+mo.slice(0,4),+mo.slice(5,7),1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 const mcPrev=mo=>{const d=new Date(+mo.slice(0,4),+mo.slice(5,7)-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
 function mcWatch(){if(mcSub&&mcSub.mo===mcMois)return;if(mcSub)mcSub.off();mcDoc={};mcHas=false;const mo=mcMois;
-  const off=db.doc("config/mcpt-"+mo).onSnapshot(sn=>{if(mo!==mcMois)return;mcHas=!!sn.exists;mcDoc=sn.exists?sn.data():{};const ae=document.activeElement;if(view==="mcpt"&&!(ae&&ae.closest&&ae.closest("#mcpt")&&/INPUT|TEXTAREA/.test(ae.tagName)))render()},()=>{});mcSub={mo,off}}
+  const off=db.doc("config/mcpt-"+mo).onSnapshot(sn=>{if(mo!==mcMois)return;mcHas=!!sn.exists;mcDoc=sn.exists?sn.data():{};const ae=document.activeElement;if(view==="fac"&&facSub==="men"&&!(ae&&ae.closest&&ae.closest("#mcpt")&&/INPUT|TEXTAREA/.test(ae.tagName)))render()},()=>{});mcSub={mo,off}}
 /* communs du mois : ceux du mois, sinon le modèle (derniers forfaits enregistrés) */
-const mcCommuns=()=>Array.isArray(mcDoc.communs)?mcDoc.communs:(mcIdx.communs||[]).map(c=>({id:c.id,lib:c.lib,montant:c.montant,n:"",info:""}));
 async function mcSave(patch){const ref=db.doc("config/mcpt-"+mcMois);
-  if(!mcHas){const base={mois:mcMois,lignes:{},communs:mcCommuns(),creeLe:nowIso()};const d=jmerge(base,patch);await ref.set(d);mcDoc=d;mcHas=true}else{await ref.update(patch);mcDoc=jmerge(mcDoc,patch)}}
+  if(!mcHas){const base={mois:mcMois,lignes:{},creeLe:nowIso()};const d=jmerge(base,patch);await ref.set(d);mcDoc=d;mcHas=true}else{await ref.update(patch);mcDoc=jmerge(mcDoc,patch)}}
 const mcOwner=l=>{try{return (attVals(l).proprio||"").trim()}catch(e){return ""}};
-function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},C=mcCommuns(),dis=clos?"disabled":"";
-  const act=logements.filter(l=>l.id&&!l.ancien),G=groupLog(act);const num=x=>Number(String(x??"").replace(",","."))||0;
-  const totM=act.reduce((s,l)=>s+num((L[l.id]||{}).n),0),totC=C.reduce((s,c)=>s+num(c.montant)*(c.n===""||c.n==null?1:num(c.n)),0),nC=C.length;
-  const months=[...new Set([mcPrev(mcPrev(new Date().toISOString().slice(0,7))),...Object.keys(mcIdx.clos||{}),mcPrev(new Date().toISOString().slice(0,7)),new Date().toISOString().slice(0,7),mcNext(new Date().toISOString().slice(0,7)),mcMois])].sort().reverse();
-  const row=l=>{const r=L[l.id]||{};return `<div class="mcr"><span class="mcn">${esc(l.nom)}</span><input data-nomic class="mcin" type="number" inputmode="numeric" min="0" step="1" data-mcn="${esc(l.id)}" value="${esc(r.n??"")}" placeholder="0" aria-label="Nombre de ménages ${esc(l.nom)}" ${dis}>
-    <label class="mcp"><input type="checkbox" data-mcp="${esc(l.id)}" ${r.prolong?"checked":""} ${dis}> Prolong.</label><input data-nomic class="mci" type="text" data-mci="${esc(l.id)}" value="${esc(r.info||"")}" placeholder="Divers / infos" aria-label="Infos ${esc(l.nom)}" ${dis}>
-    ${(()=>{const fs=factures.filter(f=>!f.supprime&&f.source==="menage"&&f.mois===mcMois&&norm(f.logement)===norm(l.nom));
-      return `<div class="mcf">${fs.map(f=>`<span class="mcfl">💶 ${esc(f.detail)} · <b>${eur(f.montant)}</b>${f.facture?.fait?" · facturé":clos?"":` <button type="button" class="lnk" data-mcfdel="${esc(f.id)}" aria-label="Retirer">✕</button>`}</span>`).join("")}
-      ${clos?"":mcFac===l.id?`<div class="mcff"><input data-nomic type="text" id="mcfD" placeholder="Ex. : frais de déplacement, envoi colis…" aria-label="Détail à facturer"><input data-nomic type="text" inputmode="decimal" id="mcfM" placeholder="€" aria-label="Montant" style="width:80px"><button class="btn pri" type="button" data-mcfok="${esc(l.id)}">Ajouter</button><button class="lnk" type="button" data-mcfno="1">Annuler</button></div>`:`<button class="lnk" type="button" data-mcfadd="${esc(l.id)}" style="font-size:13px">💶 + À facturer</button>`}</div>`})()}</div>`};
-  const sect=([li,a])=>{const byO=new Map();for(const l of a){const o=mcOwner(l);const k=o?normA(o):"~"+l.id;if(!byO.has(k))byO.set(k,{o,a:[]});byO.get(k).a.push(l)}
-    const gs=[...byO.values()].sort((x,y)=>(y.a.length>1)-(x.a.length>1)||String(x.o||x.a[0].nom).localeCompare(String(y.o||y.a[0].nom),"fr"));
-    const t=a.reduce((s,l)=>s+num((L[l.id]||{}).n),0);
-    return `<div class="sec-title"><span>${esc(li)}</span><span>${t} ménage${t>1?"s":""}</span></div><div class="mcg">${gs.map(g=>(g.a.length>1&&g.o?`<div class="mco">👤 ${esc(g.o)} · ${g.a.length} logements</div>`:"")+logSort(g.a).map(row).join("")).join("")}</div>`};
-  m.innerHTML=`<div id="mcpt"><div class="inline" style="align-items:center;gap:10px;margin-bottom:10px"><label for="mcMo" class="hint" style="margin:0">Mois</label><select id="mcMo" data-nomic style="flex:1;min-width:190px">${months.map(mo=>`<option value="${mo}" ${mo===mcMois?"selected":""}>${(mcIdx.clos||{})[mo]?"🔒 ":""}${mcLab(mo)}</option>`).join("")}</select></div>
+let mcGrp=(()=>{try{return localStorage.getItem("albs-mcgrp")||"secteur"}catch(e){return "secteur"}})(),mcEq="";
+const facSubHtml=()=>`<div class="seg" style="margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr"><button type="button" data-facsub="lignes" aria-pressed="${facSub!=="men"}">🧾 Lignes à facturer</button><button type="button" data-facsub="men" aria-pressed="${facSub==="men"}">🧹 Ménages</button></div>`;
+const facSubBind=m=>m.querySelectorAll("[data-facsub]").forEach(b=>b.onclick=()=>{facSub=b.dataset.facsub;try{localStorage.setItem("albs-facsub",facSub)}catch(e){}m.innerHTML="";render()});
+function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=clos?"disabled":"",CM=mcIdx.cm||{};
+  const act=logements.filter(l=>l.id&&!l.ancien);const num=x=>Number(String(x??"").replace(",","."))||0;
+  const cmOf=l=>{const r=L[l.id]||{};return r.cm!==undefined&&r.cm!==""?r.cm:(CM[l.id]??"")};
+  const totC=a=>a.reduce((s,l)=>s+num((L[l.id]||{}).cn)*num(cmOf(l)),0),totN=a=>a.reduce((s,l)=>s+num((L[l.id]||{}).n),0);
+  const cur=new Date().toISOString().slice(0,7);
+  const months=[...new Set([mcPrev(mcPrev(cur)),...Object.keys(mcIdx.clos||{}),mcPrev(cur),cur,mcNext(cur),mcMois])].sort().reverse();
+  const row=l=>{const r=L[l.id]||{};const fs=factures.filter(f=>!f.supprime&&f.source==="menage"&&f.mois===mcMois&&norm(f.logement)===norm(l.nom));
+    return `<div class="mcr"><span class="mcn">${esc(l.nom)}${mcGrp==="equipe"?`<small class="hint" style="display:block;font-weight:400">${esc(l.lieu||"")}</small>`:fdmWho(l)?`<small class="hint" style="display:block;font-weight:400">🧹 ${esc(fdmWho(l))}</small>`:""}</span>
+    <label class="mcl">Ménages<input data-nomic class="mcin" type="number" inputmode="numeric" min="0" step="1" data-mcn="${esc(l.id)}" value="${esc(r.n??"")}" placeholder="0" aria-label="Nombre de ménages ${esc(l.nom)}" ${dis}></label>
+    <label class="mcl">Communs<span class="mcc"><input data-nomic class="mcin s" type="number" inputmode="numeric" min="0" step="1" data-mccn="${esc(l.id)}" value="${esc(r.cn??"")}" placeholder="0" aria-label="Nombre de ménages des communs ${esc(l.nom)}" ${dis}><span class="mcx">×</span><input data-nomic class="mcin s" type="text" inputmode="decimal" data-mccm="${esc(l.id)}" value="${esc(cmOf(l))}" placeholder="€" aria-label="Forfait communs ${esc(l.nom)}" ${dis}><span class="mcx">€</span></span></label>
+    <label class="mcp"><input type="checkbox" data-mcp="${esc(l.id)}" ${r.prolong?"checked":""} ${dis}> Prolong.</label>
+    <input data-nomic class="mci" type="text" data-mci="${esc(l.id)}" value="${esc(r.info||"")}" placeholder="Divers / infos" aria-label="Infos ${esc(l.nom)}" ${dis}>
+    <div class="mcf">${fs.map(f=>`<span class="mcfl">💶 ${esc(f.detail)} · <b>${eur(f.montant)}</b>${f.facture?.fait?" · facturé":clos?"":` <button type="button" class="lnk" data-mcfdel="${esc(f.id)}" aria-label="Retirer">✕</button>`}</span>`).join("")}
+      ${clos?"":mcFac===l.id?`<div class="mcff"><input data-nomic type="text" id="mcfD" placeholder="Ex. : frais de déplacement, envoi colis…" aria-label="Détail à facturer"><input data-nomic type="text" inputmode="decimal" id="mcfM" placeholder="€" aria-label="Montant" style="width:80px"><button class="btn pri" type="button" data-mcfok="${esc(l.id)}">Ajouter</button><button class="lnk" type="button" data-mcfno="1">Annuler</button></div>`:`<button class="lnk" type="button" data-mcfadd="${esc(l.id)}" style="font-size:13px">💶 + À facturer</button>`}</div></div>`};
+  const head=(t,a)=>{const n=totN(a),c=totC(a);return `<div class="sec-title"><span>${t}</span><span>${n} ménage${n>1?"s":""}${c?" · communs "+eur(c):""}</span></div>`};
+  let body="";
+  if(mcGrp==="equipe"){const G=new Map();for(const l of act){const w=fdmWhoLong(l),k=w?norm(fdmWho(l)):"~";if(!G.has(k))G.set(k,{nom:w,a:[]});G.get(k).a.push(l)}
+    let gs=[...G.entries()].map(([k,g])=>({k,...g})).sort((x,y)=>(x.k==="~")-(y.k==="~")||x.nom.localeCompare(y.nom,"fr"));const all=gs;if(mcEq)gs=gs.filter(g=>g.k===mcEq);
+    body=`<div class="inline" style="align-items:center;gap:10px;margin:0 0 10px"><label for="mcEqS" class="hint" style="margin:0">Équipe</label><select id="mcEqS" data-nomic style="flex:1;min-width:190px"><option value="">Toutes les équipes</option>${all.map(g=>`<option value="${esc(g.k)}" ${g.k===mcEq?"selected":""}>${esc(g.nom||"Personne renseignée")} (${g.a.length})</option>`).join("")}</select></div>`
+      +gs.map(g=>head((g.k!=="~"?"🧹 ":"⚠ ")+esc(g.nom||"Équipe non renseignée")+` · ${g.a.length} logement${g.a.length>1?"s":""}`,g.a)+`<div class="mcg">${[...g.a].sort((x,y)=>String(x.lieu||"").localeCompare(String(y.lieu||""),"fr")||x.nom.localeCompare(y.nom,"fr")).map(row).join("")}</div>`).join("")}
+  else body=groupLog(act).map(([li,a])=>{const byO=new Map();for(const l of a){const o=mcOwner(l);const k=o?normA(o):"~"+l.id;if(!byO.has(k))byO.set(k,{o,a:[]});byO.get(k).a.push(l)}
+      const gs=[...byO.values()].sort((x,y)=>(y.a.length>1)-(x.a.length>1)||String(x.o||x.a[0].nom).localeCompare(String(y.o||y.a[0].nom),"fr"));
+      return head(esc(li),a)+`<div class="mcg">${gs.map(g=>(g.a.length>1&&g.o?`<div class="mco">👤 ${esc(g.o)} · ${g.a.length} logements</div>`:"")+logSort(g.a).map(row).join("")).join("")}</div>`}).join("");
+  const sel=mcEq&&mcGrp==="equipe"?act.filter(l=>(fdmWho(l)?norm(fdmWho(l)):"~")===mcEq):act;
+  m.innerHTML=facSubHtml()+`<div id="mcpt"><div class="inline" style="align-items:center;gap:10px;margin-bottom:10px"><label for="mcMo" class="hint" style="margin:0">Mois</label><select id="mcMo" data-nomic style="flex:1;min-width:190px">${months.map(mo=>`<option value="${mo}" ${mo===mcMois?"selected":""}>${(mcIdx.clos||{})[mo]?"🔒 ":""}${mcLab(mo)}</option>`).join("")}</select></div>
+    <div class="seg" style="margin:0 0 12px;display:grid;grid-template-columns:1fr 1fr"><button type="button" data-mcgrp="secteur" aria-pressed="${mcGrp!=="equipe"}">Par secteur</button><button type="button" data-mcgrp="equipe" aria-pressed="${mcGrp==="equipe"}">Par équipe ménage</button></div>
     ${clos?`<div class="pavoir" style="margin-bottom:12px">🔒 <b>${esc(mcLab(mcMois))} est clôturé</b>${mcDoc.closLe?" le "+esc(fmtAt(mcDoc.closLe)):""}${mcDoc.closPar?" par "+esc(mcDoc.closPar):""}. Il reste consultable ici. <button class="lnk" type="button" id="mcOpen">Rouvrir</button></div>`:""}
-    <div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum"><b>${totM}</b><span>ménages de logements</span></div><div class="sum"><b>${eur(totC)}</b><span>ménages des communs · ${nC}</span></div></div>
-    ${G.map(sect).join("")||`<div class="empty">Aucun logement.</div>`}
-    <div class="sec-title" style="margin-top:22px"><span>🧹 Ménages des communs</span><span>${eur(totC)}</span></div>
-    <div class="mcg">${C.map((c,i)=>`<div class="mcr"><input data-nomic class="mcn" type="text" data-mcc="${i}|lib" value="${esc(c.lib||"")}" placeholder="Ex. : Communs 108 av. de Colmar" aria-label="Libellé" ${dis}><input data-nomic class="mcin" type="number" inputmode="numeric" min="0" step="1" data-mcc="${i}|n" value="${esc(c.n??"")}" placeholder="1" aria-label="Nombre de passages" ${dis} title="Nombre de passages"><span class="mcx">×</span><input data-nomic class="mcin" type="text" inputmode="decimal" data-mcc="${i}|montant" value="${esc(c.montant??"")}" placeholder="€" aria-label="Montant du forfait" ${dis}><span class="mcx">€</span>${clos?"":`<button type="button" class="lnk" data-mccrm="${i}" aria-label="Retirer">✕</button>`}<input data-nomic class="mci" type="text" data-mcc="${i}|info" value="${esc(c.info||"")}" placeholder="Divers / infos" aria-label="Infos" ${dis}></div>`).join("")||`<div class="hint" style="padding:10px 12px">Aucun forfait de communs pour l'instant.</div>`}</div>
-    ${clos?"":`<button class="btn" type="button" id="mcAddC" style="margin-top:8px">+ Ajouter un ménage de communs</button>`}
-    <div class="hint" style="margin-top:6px">Les forfaits des communs (libellé et montant) sont repris automatiquement chaque nouveau mois ; seul le nombre de passages est à remplir.</div>
+    <div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum"><b id="mcTotN">${totN(sel)}</b><span>ménages de logements</span></div><div class="sum"><b id="mcTotC">${eur(totC(sel))}</b><span>ménages des communs</span></div></div>
+    ${body||`<div class="empty">Aucun logement.</div>`}
+    <div class="hint" style="margin-top:8px">Le forfait des communs (montant) de chaque logement est repris automatiquement les mois suivants ; il suffit de remettre le nombre.</div>
     ${clos?"":`<div style="margin-top:22px"><button class="btn pri" type="button" id="mcClose" style="width:100%">🔒 Clôturer ${esc(mcLab(mcMois))} et préparer ${esc(mcLab(mcNext(mcMois)))}</button><div class="hint" style="margin-top:4px">Le mois est gardé en archive (sélecteur « Mois » en haut) et n'est plus modifiable, sauf si vous le rouvrez.</div></div>`}</div>`;
+  facSubBind(m);
   $("#mcMo").onchange=e=>{mcMois=e.target.value;mcWatch();render()};
-  const sv=async(patch,ok)=>{try{await mcSave(patch);if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
-  m.querySelectorAll("[data-mcn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcn]:{n:i.value===""?"":Math.max(0,Math.round(+i.value)||0),maj:nowIso(),par:who()}}}).then(()=>{const t=m.querySelector(".summary .sum b");if(t)t.textContent=act.reduce((s,l)=>s+num((mcDoc.lignes?.[l.id]||{}).n),0)}));
+  m.querySelectorAll("[data-mcgrp]").forEach(b=>b.onclick=()=>{mcGrp=b.dataset.mcgrp;try{localStorage.setItem("albs-mcgrp",mcGrp)}catch(e){}render()});
+  if($("#mcEqS"))$("#mcEqS").onchange=e=>{mcEq=e.target.value;render()};
+  const upd=()=>{const a=$("#mcTotN"),c=$("#mcTotC");if(a)a.textContent=totN(sel.map(x=>x));if(c)c.textContent=eur(totC(sel))};
+  const sv=async(patch,ok)=>{try{await mcSave(patch);Object.assign(L,mcDoc.lignes||{});upd();if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
+  const iv=v=>v===""?"":Math.max(0,Math.round(+v)||0);
+  m.querySelectorAll("[data-mcn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcn]:{n:iv(i.value),maj:nowIso(),par:who()}}}));
+  m.querySelectorAll("[data-mccn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mccn]:{cn:iv(i.value),maj:nowIso(),par:who()}}}));
+  m.querySelectorAll("[data-mccm]").forEach(i=>i.onchange=async()=>{const id=i.dataset.mccm,v=i.value.trim().replace(",",".");await sv({lignes:{[id]:{cm:v,maj:nowIso(),par:who()}}});
+    try{mcIdx={...mcIdx,cm:{...(mcIdx.cm||{}),[id]:v}};await db.doc("config/mcpt").set(mcIdx)}catch(err){}});
+  m.querySelectorAll("[data-mci]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mci]:{info:i.value.trim(),maj:nowIso(),par:who()}}}));
+  m.querySelectorAll("[data-mcp]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcp]:{prolong:i.checked,maj:nowIso(),par:who()}}}));
   m.querySelectorAll("[data-mcfadd]").forEach(b=>b.onclick=()=>{mcFac=b.dataset.mcfadd;render();setTimeout(()=>$("#mcfD")?.focus(),50)});
   m.querySelectorAll("[data-mcfno]").forEach(b=>b.onclick=()=>{mcFac=null;render()});
   m.querySelectorAll("[data-mcfok]").forEach(b=>b.onclick=async()=>{const l=logements.find(x=>x.id===b.dataset.mcfok);const det=$("#mcfD").value.trim(),mt=parseFloat(String($("#mcfM").value).replace(",",".").replace(/[^\d.]/g,""));
     if(!det)return toast("Écrivez ce qu'il faut facturer");if(!isFinite(mt))return toast("Indiquez le montant");b.disabled=true;
     try{await db.collection("factures").doc().set({logement:l.nom,detail:det,montant:mt,mois:mcMois,facType:"",source:"menage",par:who(),facture:{fait:false,le:null},creeLe:nowIso(),updatedAt:nowIso()});mcFac=null;toast("Ajouté dans la facturation de "+mcLab(mcMois));render()}catch(err){b.disabled=false;toast(failMsg(err))}});
   m.querySelectorAll("[data-mcfdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Retirer ?";return}try{await db.doc("factures/"+b.dataset.mcfdel).delete();toast("Retiré de la facturation")}catch(err){toast(failMsg(err))}});
-  m.querySelectorAll("[data-mci]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mci]:{info:i.value.trim(),maj:nowIso(),par:who()}}}));
-  m.querySelectorAll("[data-mcp]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcp]:{prolong:i.checked,maj:nowIso(),par:who()}}}));
-  const saveC=async(arr,ok)=>{try{await mcSave({communs:null});await mcSave({communs:arr});await db.doc("config/mcpt").set({...mcIdx,communs:arr.map(c=>({id:c.id,lib:c.lib,montant:c.montant}))});mcIdx={...mcIdx,communs:arr.map(c=>({id:c.id,lib:c.lib,montant:c.montant}))};if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
-  m.querySelectorAll("[data-mcc]").forEach(i=>i.onchange=()=>{const [ix,part]=i.dataset.mcc.split("|");const arr=mcCommuns().map(c=>({...c}));if(!arr[+ix])return;arr[+ix][part]=part==="n"?(i.value===""?"":Math.max(0,Math.round(+i.value)||0)):i.value.trim();saveC(arr)});
-  m.querySelectorAll("[data-mccrm]").forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Retirer ?";return}const arr=mcCommuns().filter((c,i)=>i!==+b.dataset.mccrm);await saveC(arr,"Forfait retiré");render()});
-  if($("#mcAddC"))$("#mcAddC").onclick=async()=>{const arr=[...mcCommuns().map(c=>({...c})),{id:"c"+Date.now().toString(36),lib:"",montant:"",n:"",info:""}];await saveC(arr);render();setTimeout(()=>{const a=m.querySelectorAll('[data-mcc$="|lib"]');a.length&&a[a.length-1].focus()},60)};
   if($("#mcClose"))$("#mcClose").onclick=async()=>{const b=$("#mcClose");if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmer la clôture de "+mcLab(mcMois)+" ?";return}b.disabled=true;
-    try{const mo=mcMois,nx=mcNext(mo),Cc=mcCommuns();await mcSave({clos:true,closLe:nowIso(),closPar:who(),communs:Cc});
-      const tpl=Cc.map(c=>({id:c.id,lib:c.lib,montant:c.montant}));mcIdx={...mcIdx,communs:tpl,clos:{...(mcIdx.clos||{}),[mo]:{le:nowIso(),par:who()}}};await db.doc("config/mcpt").set(mcIdx);
-      const nref=db.doc("config/mcpt-"+nx);const ns=await nref.get();if(!ns.exists)await nref.set({mois:nx,lignes:{},communs:tpl.map(c=>({...c,n:"",info:""})),creeLe:nowIso()});
+    try{const mo=mcMois,nx=mcNext(mo);const cm={...(mcIdx.cm||{})};for(const l of act)cm[l.id]=cmOf(l);
+      await mcSave({clos:true,closLe:nowIso(),closPar:who()});mcIdx={...mcIdx,cm,clos:{...(mcIdx.clos||{}),[mo]:{le:nowIso(),par:who()}}};await db.doc("config/mcpt").set(mcIdx);
       mcMois=nx;mcWatch();toast(mcLab(mo)+" clôturé · "+mcLab(nx)+" prêt");render()}catch(err){b.disabled=false;toast(failMsg(err))}};
   if($("#mcOpen"))$("#mcOpen").onclick=async()=>{try{await mcSave({clos:false});const c={...(mcIdx.clos||{})};delete c[mcMois];mcIdx={...mcIdx,clos:c};await db.doc("config/mcpt").set(mcIdx);toast(mcLab(mcMois)+" rouvert");render()}catch(err){toast(failMsg(err))}}}
 /* ---------- dupliquer un suivi sur d'autres logements (une copie par logement coché) ---------- */
@@ -4089,7 +4103,7 @@ async function startApp(user){
     db.doc("config/sauvegarde").onSnapshot(s=>{sauvegarde=s.exists?s.data():{};render()},()=>{});
     db.doc("config/societe").onSnapshot(sn=>{socCfg=sn.exists?sn.data():{}},()=>{});
     db.doc("config/logmasques").onSnapshot(sn=>{logMasq=sn.exists?sn.data():{};if(view==="log"&&!busy())render()},()=>{});
-    db.doc("config/mcpt").onSnapshot(sn=>{mcIdx=sn.exists?sn.data():{};if(view==="mcpt"&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#mcpt")))render()},()=>{});
+    db.doc("config/mcpt").onSnapshot(sn=>{mcIdx=sn.exists?sn.data():{};if(view==="fac"&&facSub==="men"&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("#mcpt")))render()},()=>{});
     db.doc("config/infos").onSnapshot(sn=>{infoCfg=sn.exists?sn.data():{}},()=>{});
     db.doc("config/signature").onSnapshot(sn=>{signCfg=sn.exists?sn.data():{}},()=>{});
     db.doc("config/contrats").onSnapshot(sn=>{ctrsCfg=sn.exists?sn.data():{};if(logOpen&&!busy())renderLogSheet()},()=>{});
