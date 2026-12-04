@@ -1731,14 +1731,14 @@ const facSubHtml=()=>`<div class="seg" style="margin:0 0 14px;display:grid;grid-
 const facSubBind=m=>m.querySelectorAll("[data-facsub]").forEach(b=>b.onclick=()=>{facSub=b.dataset.facsub;try{localStorage.setItem("albs-facsub",facSub)}catch(e){}m.innerHTML="";render()});
 function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=clos?"disabled":"",CM=mcIdx.cm||{};
   const act=logements.filter(l=>l.id&&!l.ancien);const num=x=>Number(String(x??"").replace(",","."))||0;
-  const cmOf=l=>{const r=L[l.id]||{};return r.cm!==undefined&&r.cm!==""?r.cm:(CM[l.id]??"")};
-  const totC=a=>a.reduce((s,l)=>s+num((L[l.id]||{}).cn)*num(cmOf(l)),0),totN=a=>a.reduce((s,l)=>s+num((L[l.id]||{}).n),0);
+  const cmOf=l=>{const r=L[l.id]||{};return r.cm!==undefined&&r.cm!==""?r.cm:(CM[l.id]??"")},CN=mcIdx.cn||{},cnOf=l=>{const r=L[l.id]||{};return r.cn!==undefined?r.cn:(CN[l.id]??"")};
+  const totC=a=>a.reduce((s,l)=>s+num(cnOf(l))*num(cmOf(l)),0),totN=a=>a.reduce((s,l)=>s+num((L[l.id]||{}).n),0);
   const cur=new Date().toISOString().slice(0,7);
   const months=[...new Set([mcPrev(mcPrev(cur)),...Object.keys(mcIdx.clos||{}),mcPrev(cur),cur,mcNext(cur),mcMois])].sort().reverse();
   const row=l=>{const r=L[l.id]||{};const fs=factures.filter(f=>!f.supprime&&f.source==="menage"&&f.mois===mcMois&&norm(f.logement)===norm(l.nom));
     return `<div class="mcr"><span class="mcn">${esc(l.nom)}${mcGrp==="equipe"?`<small class="hint" style="display:block;font-weight:400">${esc(l.lieu||"")}</small>`:fdmWho(l)?`<small class="hint" style="display:block;font-weight:400">🧹 ${esc(fdmWho(l))}</small>`:""}</span>
     <label class="mcl">Ménages<input data-nomic class="mcin" type="number" inputmode="numeric" min="0" step="1" data-mcn="${esc(l.id)}" value="${esc(r.n??"")}" placeholder="0" aria-label="Nombre de ménages ${esc(l.nom)}" ${dis}></label>
-    <label class="mcl">Communs<span class="mcc"><input data-nomic class="mcin s" type="number" inputmode="numeric" min="0" step="1" data-mccn="${esc(l.id)}" value="${esc(r.cn??"")}" placeholder="0" aria-label="Nombre de ménages des communs ${esc(l.nom)}" ${dis}><span class="mcx">×</span><input data-nomic class="mcin s" type="text" inputmode="decimal" data-mccm="${esc(l.id)}" value="${esc(cmOf(l))}" placeholder="€" aria-label="Forfait communs ${esc(l.nom)}" ${dis}><span class="mcx">€</span></span></label>
+    <label class="mcl">Communs<span class="mcc"><input data-nomic class="mcin s" type="number" inputmode="numeric" min="0" step="1" data-mccn="${esc(l.id)}" value="${esc(cnOf(l))}" placeholder="0" aria-label="Nombre de ménages des communs ${esc(l.nom)}" ${dis}><span class="mcx">×</span><input data-nomic class="mcin s" type="text" inputmode="decimal" data-mccm="${esc(l.id)}" value="${esc(cmOf(l))}" placeholder="€" aria-label="Forfait communs ${esc(l.nom)}" ${dis}><span class="mcx">€</span></span></label>
     <label class="mcp"><input type="checkbox" data-mcp="${esc(l.id)}" ${r.prolong?"checked":""} ${dis}> Prolong.</label>
     <input data-nomic class="mci" type="text" data-mci="${esc(l.id)}" value="${esc(r.info||"")}" placeholder="Divers / infos" aria-label="Infos ${esc(l.nom)}" ${dis}>
     <div class="mcf">${fs.map(f=>`<span class="mcfl">💶 ${esc(f.detail)} · <b>${eur(f.montant)}</b>${f.facture?.fait?" · facturé":clos?"":` <button type="button" class="lnk" data-mcfdel="${esc(f.id)}" aria-label="Retirer">✕</button>`}</span>`).join("")}
@@ -1758,7 +1758,7 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
     ${clos?`<div class="pavoir" style="margin-bottom:12px">🔒 <b>${esc(mcLab(mcMois))} est clôturé</b>${mcDoc.closLe?" le "+esc(fmtAt(mcDoc.closLe)):""}${mcDoc.closPar?" par "+esc(mcDoc.closPar):""}. Il reste consultable ici. <button class="lnk" type="button" id="mcOpen">Rouvrir</button></div>`:""}
     <div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum"><b id="mcTotN">${totN(sel)}</b><span>ménages de logements</span></div><div class="sum"><b id="mcTotC">${eur(totC(sel))}</b><span>ménages des communs</span></div></div>
     ${body||`<div class="empty">Aucun logement.</div>`}
-    <div class="hint" style="margin-top:8px">Le forfait des communs (montant) de chaque logement est repris automatiquement les mois suivants ; il suffit de remettre le nombre.</div>
+    <div class="hint" style="margin-top:8px">Les ménages des communs (nombre et forfait) de chaque logement sont repris automatiquement les mois suivants ; modifiez-les seulement s'ils changent.</div>
     ${clos?"":`<div style="margin-top:22px"><button class="btn pri" type="button" id="mcClose" style="width:100%">🔒 Clôturer ${esc(mcLab(mcMois))} et préparer ${esc(mcLab(mcNext(mcMois)))}</button><div class="hint" style="margin-top:4px">Le mois est gardé en archive (sélecteur « Mois » en haut) et n'est plus modifiable, sauf si vous le rouvrez.</div></div>`}</div>`;
   facSubBind(m);
   $("#mcMo").onchange=e=>{mcMois=e.target.value;mcWatch();render()};
@@ -1768,7 +1768,8 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
   const sv=async(patch,ok)=>{try{await mcSave(patch);Object.assign(L,mcDoc.lignes||{});upd();if(ok)toast(ok)}catch(err){toast(failMsg(err))}};
   const iv=v=>v===""?"":Math.max(0,Math.round(+v)||0);
   m.querySelectorAll("[data-mcn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcn]:{n:iv(i.value),maj:nowIso(),par:who()}}}));
-  m.querySelectorAll("[data-mccn]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mccn]:{cn:iv(i.value),maj:nowIso(),par:who()}}}));
+  m.querySelectorAll("[data-mccn]").forEach(i=>i.onchange=async()=>{const id=i.dataset.mccn,v=iv(i.value);await sv({lignes:{[id]:{cn:v,maj:nowIso(),par:who()}}});
+    try{mcIdx={...mcIdx,cn:{...(mcIdx.cn||{}),[id]:v}};await db.doc("config/mcpt").set(mcIdx)}catch(err){}});
   m.querySelectorAll("[data-mccm]").forEach(i=>i.onchange=async()=>{const id=i.dataset.mccm,v=i.value.trim().replace(",",".");await sv({lignes:{[id]:{cm:v,maj:nowIso(),par:who()}}});
     try{mcIdx={...mcIdx,cm:{...(mcIdx.cm||{}),[id]:v}};await db.doc("config/mcpt").set(mcIdx)}catch(err){}});
   m.querySelectorAll("[data-mci]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mci]:{info:i.value.trim(),maj:nowIso(),par:who()}}}));
@@ -1780,8 +1781,8 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
     try{await db.collection("factures").doc().set({logement:l.nom,detail:det,montant:mt,mois:mcMois,facType:"",source:"menage",par:who(),facture:{fait:false,le:null},creeLe:nowIso(),updatedAt:nowIso()});mcFac=null;toast("Ajouté dans la facturation de "+mcLab(mcMois));render()}catch(err){b.disabled=false;toast(failMsg(err))}});
   m.querySelectorAll("[data-mcfdel]").forEach(b=>b.onclick=async()=>{if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Retirer ?";return}try{await db.doc("factures/"+b.dataset.mcfdel).delete();toast("Retiré de la facturation")}catch(err){toast(failMsg(err))}});
   if($("#mcClose"))$("#mcClose").onclick=async()=>{const b=$("#mcClose");if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Confirmer la clôture de "+mcLab(mcMois)+" ?";return}b.disabled=true;
-    try{const mo=mcMois,nx=mcNext(mo);const cm={...(mcIdx.cm||{})};for(const l of act)cm[l.id]=cmOf(l);
-      await mcSave({clos:true,closLe:nowIso(),closPar:who()});mcIdx={...mcIdx,cm,clos:{...(mcIdx.clos||{}),[mo]:{le:nowIso(),par:who()}}};await db.doc("config/mcpt").set(mcIdx);
+    try{const mo=mcMois,nx=mcNext(mo);const cm={...(mcIdx.cm||{})},cn={...(mcIdx.cn||{})};for(const l of act){cm[l.id]=cmOf(l);cn[l.id]=cnOf(l)}
+      await mcSave({clos:true,closLe:nowIso(),closPar:who()});mcIdx={...mcIdx,cm,cn,clos:{...(mcIdx.clos||{}),[mo]:{le:nowIso(),par:who()}}};await db.doc("config/mcpt").set(mcIdx);
       mcMois=nx;mcWatch();toast(mcLab(mo)+" clôturé · "+mcLab(nx)+" prêt");render()}catch(err){b.disabled=false;toast(failMsg(err))}};
   if($("#mcOpen"))$("#mcOpen").onclick=async()=>{try{await mcSave({clos:false});const c={...(mcIdx.clos||{})};delete c[mcMois];mcIdx={...mcIdx,clos:c};await db.doc("config/mcpt").set(mcIdx);toast(mcLab(mcMois)+" rouvert");render()}catch(err){toast(failMsg(err))}}}
 /* ---------- dupliquer un suivi sur d'autres logements (une copie par logement coché) ---------- */
