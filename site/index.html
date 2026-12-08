@@ -795,6 +795,17 @@ const GR0=[
  ["Accueil et extérieur",["Livret d'accueil à jour","Consommables d'accueil (café, thé, papier, savon)","Balcon, terrasse ou extérieur","Parking et accès bien indiqués"]]];
 const DEFAULT_GRILLE=GR0.map(([t,its],i)=>({id:"s"+(i+1),titre:t,items:its.map((l,j)=>({k:"s"+(i+1)+"i"+(j+1),label:l}))}));
 const grille=()=>auditCfg.grille&&auditCfg.grille.length?auditCfg.grille:DEFAULT_GRILLE;
+/* chaque nouvel audit part de la grille de base (pas de l'audit précédent) ; pièces toutes faites à ajouter */
+const baseG=()=>GR0.map(([t,its],i)=>({id:"s"+(i+1),titre:t,base:i,items:its.map((l,j)=>({k:"s"+(i+1)+"i"+(j+1),label:l}))}));
+const AUD_PIECES=[["Chambre",3],["Salle de bain",4,"Salle de bain"],["WC",-1,"WC",["WC : chasse d'eau, propreté, abattant","Lave-mains, savon et essuie-mains","Papier toilette et brosse WC","Ventilation, absence d'odeur"]],["Séjour",1],["Cuisine",2],["Entrée",0],["Extérieur",-1,"Extérieur",["Propreté (sol, mobilier, mégots)","Mobilier de jardin en bon état","Éclairage extérieur","Plantes et espaces verts entretenus"]]];
+const audSecBase=g=>{if(g.base!=null&&GR0[g.base])return g.base;const t=normA(g.titre).replace(/\s*\d+.*$/,"").replace(/s$/,"");const i=GR0.findIndex(([x])=>{const y=normA(x);return y===normA(g.titre)||y.replace(/s$/,"")===t||y.split(/ et | /)[0].replace(/s$/,"")===t});return i>=0?i:null};
+function audNewSec(a,type,after){const P=AUD_PIECES.find(x=>x[0]===type),G=JSON.parse(JSON.stringify(a.grille||[])),uid=Date.now().toString(36);
+  let labels,base=null,nm=type;if(P){if(P[1]>=0){base=P[1];labels=GR0[P[1]][1]}else labels=P[3]}
+  else{const src=G.find(g=>g.id===after);const bi=src?audSecBase(src):null;if(bi!=null){base=bi;labels=GR0[bi][1];nm=(AUD_PIECES.find(x=>x[1]===bi)||[GR0[bi][0]])[0]}else{labels=(src?src.items:[]).map(x=>x.label);nm=src?src.titre.replace(/\s*\d+\s*$/,""):type}}
+  const same=G.filter(g=>(base!=null&&audSecBase(g)===base)||normA(g.titre).startsWith(normA(nm)));
+  if(same.length===1&&base!=null&&normA(same[0].titre)===normA(GR0[base][0])&&/s$/.test(GR0[base][0]))same[0].titre=nm+" 1";
+  const sec={id:"g"+uid,titre:same.length?nm+" "+(same.length+1):nm,items:labels.map((l,j)=>({k:"c"+uid+"i"+j,label:l}))};if(base!=null)sec.base=base;
+  const last=same.length?G.indexOf(same[same.length-1]):-1,at=last>=0?last+1:G.length;G.splice(at,0,sec);return {G,sec}}
 const audItems=a=>(a.grille||[]).flatMap(x=>x.items.map(it=>({...it,sec:x.titre})));
 const audSt=(a,k)=>a.items?.[k]||{};
 const audPhotos=(a,k)=>Object.entries(a.items?.[k]?.photos||{}).filter(([,p])=>!p.supprime&&p.a).map(([id,p])=>({id,...p}));
@@ -1384,11 +1395,9 @@ function render(){
     m.innerHTML=`<div class="prog"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="big">${done} / ${tot} contrôlés</span><span class="hint">${tot-done} restant${tot-done>1?"s":""}${auditCfg.debut?" · tournée depuis le "+fmt(auditCfg.debut):""}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>
       ${groups.map(([li,a])=>{const d=a.filter(auditDone).length;return `<div class="sec-title"><span>${esc(li)}</span><span>${d}/${a.length}</span></div><div class="tiles">${[...a].sort(sortT).map(tile).join("")}</div>`}).join("")}
       <div class="box" style="margin-top:20px"><h3>Nouvelle tournée</h3><div class="hint">Remet tous les logements « à contrôler » pour une nouvelle série d'audits. Les audits passés restent dans la fiche de chaque logement.</div><div id="roundZone"><button class="btn" type="button" id="roundAsk">Démarrer une nouvelle tournée</button></div></div>
-      ${grilleBox()}
       <div class="box"><h3>Logo des rapports PDF</h3><div class="hint">Il apparaît en haut de tous les PDF (audits, fiches logement, fiches d'entrée). Sans logo ajouté ici, c'est le logo officiel À La Bonne Sonnette qui est utilisé.</div>
         ${auditCfg.logo?`<img src="${blob(auditCfg.logo)}" alt="Logo actuel" style="max-height:70px;max-width:200px;object-fit:contain;align-self:flex-start;background:#fff;border-radius:8px;padding:6px;border:1px solid var(--line)">`:`<span class="hint">Aucun logo pour l'instant : le nom « À La Bonne Sonnette » est écrit à la place.</span>`}
         ${assets?`<div class="inline"><label class="btn photo-btn">${auditCfg.logo?"Changer le logo":"Ajouter le logo"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden id="logoIn"></label>${auditCfg.logo?`<button class="btn ghost" type="button" id="logoDel">Retirer</button>`:""}</div>`:`<span class="hint">L'ajout du logo n'est pas disponible depuis ce compte.</span>`}</div>`;
-    bindGrille();
     if($("#logoIn"))$("#logoIn").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const id=await uploadOne(f);await db.doc("config/audit").set({...auditCfg,logo:id,at:nowIso()});toast("Logo enregistré")}catch(err){toast(upErr(err))}};
     if($("#logoDel"))$("#logoDel").onclick=async()=>{try{await db.doc("config/audit").set({...auditCfg,logo:null,at:nowIso()});toast("Logo retiré")}catch(err){toast(failMsg(err))}};
     $("#roundAsk").onclick=()=>{$("#roundZone").innerHTML=`<div class="confirm">Repartir de zéro à partir d'aujourd'hui ?<button class="btn pri" type="button" id="roundYes">Oui, démarrer</button><button class="btn ghost" type="button" id="roundNo">Annuler</button></div>`;
@@ -1869,7 +1878,7 @@ function renderLogSheet(){
     if($("#aOpen"))$("#aOpen").onclick=()=>{auditForm=true;renderLogSheet()};
     if($("#aCancel"))$("#aCancel").onclick=()=>{auditForm=false;renderLogSheet()};
     if($("#aGo"))$("#aGo").onclick=async()=>{const date=$("#aDate").value;if(!date)return toast("Indiquez la date de l'audit");$("#aGo").disabled=true;
-      try{const ref=db.collection("audits").doc();await ref.set({logement:l.nom,lieu:l.lieu||"",date,statut:"en_cours",grille:cloneG(),items:{},remarque:"",debutLe:nowIso()});
+      try{const ref=db.collection("audits").doc();await ref.set({logement:l.nom,lieu:l.lieu||"",date,statut:"en_cours",grille:baseG(),items:{},remarque:"",debutLe:nowIso()});
         await db.doc("logements/"+l.id).update({audits:{["a"+Date.now().toString(36)]:{date,at:nowIso(),auditId:ref.id}}});auditForm=false;toast("Audit commencé · marqué comme fait le "+fmt(date));openAudit(ref.id)}
       catch(e){$("#aGo").disabled=false;toast(failMsg(e))}};
     s.querySelectorAll("[data-delaudit]").forEach(b=>b.onclick=async()=>{try{await db.doc("logements/"+l.id).update({audits:{[b.dataset.delaudit]:{supprime:true}}});toast("Audit retiré")}catch(e){toast(failMsg(e))}});
@@ -2172,38 +2181,44 @@ async function synthPdf(a){const S=audSynth(a);await loadJsPdf();const doc=new w
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(...MUT);doc.text(pdfTxt("À La Bonne Sonnette · synthèse d'audit · page "+i+"/"+n),W-M,H-8,{align:"right"})}
   await pdfDeliver(doc.output("blob"),"Synthese audit "+a.logement.replace(/œ/g,"oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 '._-]/g,"").trim()+" "+a.date+".pdf")}
 function menageText(a){const F=kItems(a,"men"),L=["Récap ménage · "+a.logement,"Audit du "+fmtLong(a.date),""];if(!F.length)L.push("Aucun point ménage à reprendre. Merci !");else{L.push("Points à reprendre :");for(const it of F){const x=audSt(a,it.k);L.push("- "+it.label+(x.note?" : "+x.note:"")+(x.dueMen?" (avant le "+fmt(x.dueMen)+")":""))}}L.push("","À La Bonne Sonnette");return L.join("\n")}
-function openAudit(id){const r=logOpen||retLog;openId=null;formState=null;logOpen=null;menOpen=null;retLog=r;auditOpen=id;$("#sheet").hidden=false;$("#sheet").scrollTop=0;renderAudit()}
+function openAudit(id){const r=logOpen||retLog;openId=null;formState=null;logOpen=null;menOpen=null;retLog=r;auditOpen=id;$("#sheet").hidden=false;$("#sheet").scrollTop=0;$("#sheet").dataset.audid="";audAnc=null;secRen=null;secDelAsk=null;renderAudit()}
 const audUpd=(a,obj,msg)=>enqueue(()=>db.doc("audits/"+a.id).update(obj)).then(()=>{if(msg)toast(msg)},e=>toast(failMsg(e)));
 let delAsk=null;
 function renderAudit(){
   if(crOpen&&crOpen===auditOpen){if(!crD)renderCr();return}
   const a=audits.find(x=>x.id===auditOpen),s=$("#sheet");
+  if(!a&&s.dataset.audid===auditOpen&&s.querySelector("[data-asecbox]"))return; /* mise à jour en cours : on garde l'écran tel quel */
   if(!a){s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>Audit introuvable</h2><button class="btn ghost" type="button" data-close>Fermer</button></div></div>`;return}
   const keep={},act=document.activeElement,fk=act&&s.contains(act)?(act.dataset.anote?"n:"+act.dataset.anote:act.dataset.anew?"w:"+act.dataset.anew:act.id||null):null,sy=s.scrollTop;
   s.querySelectorAll("[data-anote]").forEach(t=>keep["n:"+t.dataset.anote]=t.value);s.querySelectorAll("[data-anew]").forEach(t=>keep["w:"+t.dataset.anew]=t.value);s.querySelectorAll("[data-akdue]").forEach(t=>keep["d:"+t.dataset.akdue]=t.value);["aRem","aSecNew"].forEach(i=>{if($("#"+i))keep[i]=$("#"+i).value});s.querySelectorAll("[data-asecnote]").forEach(t=>keep[t.id]=t.value);
+  /* repère : l'élément visible en haut de l'écran, pour retrouver exactement la même place après la mise à jour */
+  let topA=null;if(s.dataset.audid===a.id){const st0=s.getBoundingClientRect().top+70;for(const el of s.querySelectorAll("[data-akey],[data-asecbox]")){const r=el.getBoundingClientRect();if(r.bottom>st0){topA={sel:el.dataset.akey?`[data-akey="${CSS.escape(el.dataset.akey)}"]`:`[data-asecbox="${CSS.escape(el.dataset.asecbox)}"]`,top:r.top};break}}}
   const st=audStats(a),done=a.statut==="termine",pct=st.tot?Math.round(st.c/st.tot*100):0,todoSuivi=audItems(a).filter(x=>audSt(a,x.k).rep==="non"&&audSt(a,x.k).controle&&!audSt(a,x.k).suiviId).length;
   s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>Audit · ${esc(a.logement)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
   <div class="grid2"><div class="field"><label for="aDateEd">Date de l'audit</label><input type="date" id="aDateEd" value="${esc(a.date)}"></div><div class="field"><span class="lbl">Statut</span><span style="font-weight:700;color:${done?"var(--ok)":"var(--warn)"};padding-top:9px">${done?"✓ Terminé le "+fmtAt(a.finLe):"● En cours"}</span></div></div>
   <div class="prog"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="big">${st.c} / ${st.tot} contrôlés</span><span class="hint">${pct} %</span></div><div class="bar" style="background:var(--sunk)"><i style="width:${pct}%"></i></div>
     <div class="stats"><span class="dec-accepte">${st.ok} conforme${st.ok>1?"s":""}</span><span class="dec-refuse">${st.nok} non conforme${st.nok>1?"s":""}</span><span class="dec-neutre">${st.na} autre${st.na>1?"s":""}</span></div></div>
-  ${(a.grille||[]).map(g=>{const its=g.items,c=its.filter(it=>audSt(a,it.k).controle).length;return `<div class="box"><h3 style="display:flex;justify-content:space-between"><span>${esc(g.titre)}</span><span>${c}/${its.length}</span></h3><div>
-    ${its.map(it=>{const x=audSt(a,it.k),ph=audPhotos(a,it.k),up=audUp[a.id+"|"+it.k],sid=x.suiviId||ptIds[a.id+"|"+it.k];return `<div class="aitem ${x.controle&&x.rep==="non"?"non":x.controle&&x.rep==="oui"?"oui":""}">
-      <div class="arow"><span class="alab">${esc(it.label)}${delAsk===it.k?`<span class="who" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><button type="button" class="lnk" data-adelit="${esc(it.k)}|seul" style="color:var(--crit)">Retirer de cet audit</button>${grille().some(g=>g.items.some(y=>y.k===it.k||norm(y.label)===norm(it.label)))?`<button type="button" class="lnk" data-adelit="${esc(it.k)}|tous" style="color:var(--crit)">Retirer aussi des prochains audits</button>`:""}<button type="button" class="lnk" data-adelask="">Annuler</button></span>`:`<button type="button" class="lnk" data-adelask="${esc(it.k)}" aria-label="Retirer ${esc(it.label)}" style="margin-left:6px;font-size:12px;opacity:.7">✕</button>`}${x.controle&&!x.rep?`<span class="who">Contrôlé · conforme ?</span>`:""}</span><div class="okko" role="group" aria-label="Résultat du contrôle">
+  ${(a.grille||[]).map(g=>{const its=g.items,c=its.filter(it=>audSt(a,it.k).controle).length;const phS=audSecPh(a,g.id),upS=audUp[a.id+"|S"+g.id];return `<div class="box" data-asecbox="${esc(g.id)}">${secRen===g.id?`<div class="inline" style="margin-bottom:6px"><input type="text" id="aSecRenIn" data-nomic value="${esc(g.titre)}" aria-label="Nom de la pièce"><button class="btn pri" type="button" data-asecrenok="${esc(g.id)}" style="flex:0 0 auto">OK</button><button class="btn ghost" type="button" data-asecren="" style="flex:0 0 auto">Annuler</button></div>`:`<h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(g.titre)} <button type="button" class="lnk" data-asecren="${esc(g.id)}" aria-label="Renommer ${esc(g.titre)}" style="font-size:13px">✎ Renommer</button></span><span>${c}/${its.length}</span></h3>`}
+    <div class="inline" style="gap:12px;margin:-2px 0 6px;flex-wrap:wrap"><button type="button" class="lnk" data-asecdup="${esc(g.id)}" style="font-size:13px">＋ Ajouter une autre pièce « ${esc(g.titre.replace(/\s*\d+\s*$/,""))} »</button><button type="button" class="lnk" data-asecdel="${esc(g.id)}" style="font-size:13px;color:var(--crit)">${secDelAsk===g.id?"Confirmer : supprimer cette pièce":"✕ Supprimer"}</button></div><div>
+    ${its.map(it=>{const x=audSt(a,it.k),ph=audPhotos(a,it.k),up=audUp[a.id+"|"+it.k],sid=x.suiviId||ptIds[a.id+"|"+it.k];return `<div class="aitem ${x.controle&&x.rep==="non"?"non":x.controle&&x.rep==="oui"?"oui":""}" data-akey="${esc(it.k)}">
+      <div class="arow"><span class="alab">${esc(it.label)}${delAsk===it.k?`<span class="who" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><button type="button" class="lnk" data-adelit="${esc(it.k)}|seul" style="color:var(--crit)">Retirer de cet audit</button><button type="button" class="lnk" data-adelask="">Annuler</button></span>`:`<button type="button" class="lnk" data-adelask="${esc(it.k)}" aria-label="Retirer ${esc(it.label)}" style="margin-left:6px;font-size:12px;opacity:.7">✕</button>`}${x.controle&&!x.rep?`<span class="who">Contrôlé · conforme ?</span>`:""}</span><div class="okko" role="group" aria-label="Résultat du contrôle">
         <button type="button" class="okb" data-arep="${esc(it.k)}" data-v="oui" aria-pressed="${!!x.controle&&x.rep==="oui"}" aria-label="Conforme">✓</button>
         <button type="button" class="kob" data-arep="${esc(it.k)}" data-v="non" aria-pressed="${!!x.controle&&x.rep==="non"}" aria-label="Problème : créer un dossier">✗</button>
         <button type="button" class="nab" data-arep="${esc(it.k)}" data-v="na" aria-pressed="${!!x.controle&&x.rep==="na"}" aria-label="Autre : écrire une remarque">Autre</button></div></div>
       ${x.controle?`<div class="anok">
         <textarea data-anote="${esc(it.k)}" placeholder="${x.rep==="non"?"Ce qui ne va pas, ce qu'il faut faire…":x.rep==="na"?"Écrivez votre remarque…":"Note (facultatif)"}" style="min-height:${x.rep==="non"?56:40}px">${esc(x.note||"")}</textarea>
         ${ph.length?thumbs(ph,"A"+it.k):""}
-        ${assets?`<label class="btn photo-btn" style="align-self:flex-start">${up?"Envoi en cours…":"📷 "+(ph.length?"Ajouter une photo":"Photo")}<input type="file" accept="image/*" capture="environment" multiple hidden data-aup="${esc(it.k)}"></label>`:""}
+        ${assets?`<label class="btn photo-btn" style="align-self:flex-start">${up?"Envoi en cours…":"📷 "+(ph.length?"Ajouter une photo":"Photo")}<input type="file" accept="image/*" multiple hidden data-aup="${esc(it.k)}"></label>`:""}
         ${x.rep==="non"?`<div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Qui doit reprendre ce point ?</span><div class="inline">${["mnt","men"].map(K=>`<button type="button" class="kbtn ${K}" data-akflag="${K}|${esc(it.k)}" aria-pressed="${!!x[KINDS[K].flag]}">${x[KINDS[K].flag]?"✓ ":""}${KINDS[K].btn}</button>`).join("")}</div>
           ${["mnt","men"].filter(K=>x[KINDS[K].flag]).map(K=>`<div class="kbox ${K}"><div class="field"><label for="due-${K}-${esc(it.k)}" style="color:var(--${K})">${K==="mnt"?"Intervention":"Ménage"} à faire avant le (facultatif)</label><input type="date" id="due-${K}-${esc(it.k)}" data-akdue="${K}|${esc(it.k)}" value="${esc(x[KINDS[K].due]||"")}"></div></div>`).join("")}
           <div class="ptdos">${sid?`<span>📁 Dossier créé dans Dossiers${x.menage&&!x.maint?" · Ménage":x.maint?" · Maintenance":""}</span><button class="lnk" type="button" data-open="${esc(sid)}">Voir le dossier →</button>`:`<span class="hint">${x.maint||x.menage?"Création du dossier…":"Pas de dossier : choisissez Maintenance ou Ménage si quelqu'un doit intervenir."}</span>`}</div></div>`:""}
       </div>`:""}
     </div>`}).join("")}</div>
     <div class="inline"><input type="text" data-anew="${esc(g.id)}" placeholder="Ajouter un point à contrôler (pour cet audit)"><button class="btn" type="button" data-aadd="${esc(g.id)}" style="flex:0 0 auto">Ajouter</button></div>
-    <div class="field" style="margin-top:8px"><label for="asn_${esc(g.id)}">Note libre · ${esc(g.titre)}</label><textarea id="asn_${esc(g.id)}" data-asecnote="${esc(g.id)}" rows="2" placeholder="Ce que vous voulez noter sur cette partie">${esc((a.secNotes||{})[g.id]||"")}</textarea></div></div>`}).join("")}
-  <div class="box"><h3>Nouvelle rubrique</h3><div class="inline"><input type="text" id="aSecNew" placeholder="Ex. : Jardin et piscine"><button class="btn" type="button" id="aSecAdd" style="flex:0 0 auto">Ajouter</button></div><span class="hint">Les points et rubriques ajoutés pendant un audit ne valent que pour cet audit. Pour changer la grille de tous les audits : onglet Audits → « Modifier la grille ».</span></div>
+    <div class="field" style="margin-top:8px"><label for="asn_${esc(g.id)}">Infos générales · ${esc(g.titre)}</label><textarea id="asn_${esc(g.id)}" data-asecnote="${esc(g.id)}" rows="2" placeholder="Ce que vous voulez noter sur cette pièce">${esc((a.secNotes||{})[g.id]||"")}</textarea>${micBtn("asn_"+g.id)}
+      ${phS.length?thumbs(phS,"S"+g.id):""}${assets?`<label class="btn photo-btn" style="align-self:flex-start">${upS?"Envoi en cours…":"📷 "+(phS.length?"Ajouter des photos":"Photos de la pièce")}<input type="file" accept="image/*" multiple hidden data-asecup="${esc(g.id)}"></label>`:""}</div></div>`}).join("")}
+  <div class="box"><h3>Ajouter une pièce</h3><div class="chips">${AUD_PIECES.map(([t])=>`<button type="button" class="chip" data-apiece="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div><span class="hint">La pièce arrive avec ses points à vérifier de base ; renommez-la ensuite (ex. « Chambre 2 à l'étage »).</span>
+    <div class="inline" style="margin-top:10px"><input type="text" id="aSecNew" placeholder="Autre rubrique, ex. : Jardin et piscine"><button class="btn" type="button" id="aSecAdd" style="flex:0 0 auto">Ajouter</button></div><span class="hint">Ce que vous ajoutez ici ne vaut que pour cet audit : chaque nouvel audit repart des rubriques de base.</span></div>
   <div class="box"><h3>Notes libres / remarque générale</h3><textarea id="aRem" rows="5" placeholder="Impression générale, points à surveiller, à transmettre au propriétaire… Vous pouvez aussi dicter.">${esc(a.remarque||"")}</textarea>${micBtn("aRem")}</div>
   ${synthHtml(a)}
   <div class="box"><h3>Finaliser</h3><div class="inline" id="aEndZone">
@@ -2227,13 +2242,16 @@ function renderAudit(){
   </div>`;
   s.querySelectorAll("[data-anote]").forEach(t=>{const k="n:"+t.dataset.anote;if(k in keep)t.value=keep[k]});s.querySelectorAll("[data-anew]").forEach(t=>{const k="w:"+t.dataset.anew;if(k in keep)t.value=keep[k]});s.querySelectorAll("[data-akdue]").forEach(t=>{const k="d:"+t.dataset.akdue;if(k in keep)t.value=keep[k]});["aRem","aSecNew"].forEach(i=>{if(i in keep&&$("#"+i))$("#"+i).value=keep[i]});s.querySelectorAll("[data-asecnote]").forEach(t=>{if(t.id in keep)t.value=keep[t.id]});
   if(fk){const el=fk.startsWith("n:")?s.querySelector(`[data-anote="${CSS.escape(fk.slice(2))}"]`):fk.startsWith("w:")?s.querySelector(`[data-anew="${CSS.escape(fk.slice(2))}"]`):document.getElementById(fk);if(el){el.focus({preventScroll:true});if(el.setSelectionRange&&el.value!=null)try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
-  s.scrollTop=sy;
-  /* Garder le point touché au même endroit de l'écran, et ne pas renvoyer le curseur dans un champ quand on touche un bouton */
-  if(audAnc){const n=s.querySelector(audAnc.sel);if(n)s.scrollTop+=n.getBoundingClientRect().top-audAnc.top;audAnc=null}
+  const fresh=s.dataset.audid!==a.id;s.dataset.audid=a.id;s.scrollTop=fresh?0:sy;
+  /* Garder le point touché au même endroit de l'écran (pendant quelques secondes, même si l'écran se met à jour plusieurs fois), sinon garder ce qui était en haut */
+  const anc=audAnc&&Date.now()-audAnc.t<4000?audAnc:null;let placed=false;
+  if(audGoSec){const n=s.querySelector(`[data-asecbox="${CSS.escape(audGoSec)}"]`);if(n){s.scrollTop+=n.getBoundingClientRect().top-s.getBoundingClientRect().top-80;audGoSec=null;placed=true}}
+  if(!placed&&anc){const n=s.querySelector(anc.sel);if(n){s.scrollTop+=n.getBoundingClientRect().top-anc.top;placed=true}}
+  if(!placed&&topA&&!fresh){const n=s.querySelector(topA.sel);if(n)s.scrollTop+=n.getBoundingClientRect().top-topA.top}
   if(!s.dataset.audcap){s.dataset.audcap="1";s.addEventListener("pointerdown",e=>{if(!auditOpen||crOpen)return;const el=e.target.closest("button,label,summary,[role=button]");if(!el)return;
       const ae=document.activeElement;if(ae&&ae!==el&&s.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!el.contains(ae))ae.blur();
       const at=[...el.attributes].find(x=>x.name.startsWith("data-a")),sel=at?`[${at.name}="${CSS.escape(at.value)}"]${el.dataset.v?`[data-v="${CSS.escape(el.dataset.v)}"]`:""}`:el.id?"#"+CSS.escape(el.id):null;
-      audAnc=sel?{sel,top:el.getBoundingClientRect().top}:null},true)}
+      audAnc=sel?{sel,top:el.getBoundingClientRect().top,t:Date.now()}:null},true)}
   $("#aDateEd").onchange=async e=>{const v=e.target.value;if(!v)return;await audUpd(a,{date:v});const L=logByName(a.logement);const ent=L&&Object.entries(L.audits||{}).find(([,h])=>h.auditId===a.id);if(ent)try{await db.doc("logements/"+L.id).update({audits:{[ent[0]]:{date:v}}})}catch(err){}toast("Date mise à jour")};
   s.querySelectorAll("[data-actl]").forEach(c=>c.onchange=()=>audUpd(a,{items:{[c.dataset.actl]:c.checked?{controle:true,at:nowIso()}:{controle:false,rep:null}}}));
   s.querySelectorAll("[data-arep]").forEach(b=>b.onclick=async()=>{const k=b.dataset.arep,v=b.dataset.v,cur=audSt(a,k),on=!!cur.controle&&cur.rep===v,pt=on?{controle:false,rep:null}:{controle:true,rep:v,at:nowIso()};
@@ -2246,6 +2264,13 @@ function renderAudit(){
   $("#aSecAdd").onclick=async()=>{const v=$("#aSecNew").value.trim();if(!v)return toast("Écrivez le nom de la rubrique");$("#aSecNew").value="";const sec={id:"g"+Date.now().toString(36),titre:v,items:[]};
     await audUpd(a,{grille:[...a.grille,sec]},"Rubrique ajoutée à cet audit")};
   $("#aRem").onchange=e=>audUpd(a,{remarque:e.target.value.trim()},"Remarque enregistrée");
+  const goSec=id=>{audAnc=null;audGoSec=id};
+  s.querySelectorAll("[data-apiece]").forEach(b=>b.onclick=async()=>{const {G,sec}=audNewSec(a,b.dataset.apiece);goSec(sec.id);await audUpd(a,{grille:G},"« "+sec.titre+" » ajoutée")});
+  s.querySelectorAll("[data-asecdup]").forEach(b=>b.onclick=async()=>{const {G,sec}=audNewSec(a,null,b.dataset.asecdup);goSec(sec.id);await audUpd(a,{grille:G},"« "+sec.titre+" » ajoutée")});
+  s.querySelectorAll("[data-asecren]").forEach(b=>b.onclick=()=>{secRen=b.dataset.asecren||null;renderAudit();const i=$("#aSecRenIn");if(i){i.focus({preventScroll:true});i.select()}});
+  const renOk=async id=>{const v=($("#aSecRenIn").value||"").trim();if(!v)return toast("Écrivez le nom de la pièce");secRen=null;const G=JSON.parse(JSON.stringify(a.grille)).map(g=>g.id===id?{...g,titre:v}:g);await audUpd(a,{grille:G},"Pièce renommée")};
+  s.querySelectorAll("[data-asecrenok]").forEach(b=>b.onclick=()=>renOk(b.dataset.asecrenok));if($("#aSecRenIn"))$("#aSecRenIn").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();renOk(secRen)}};
+  s.querySelectorAll("[data-asecdel]").forEach(b=>b.onclick=async()=>{const id=b.dataset.asecdel;if(secDelAsk!==id){secDelAsk=id;renderAudit();return}secDelAsk=null;const g=a.grille.find(x=>x.id===id);const G=a.grille.filter(x=>x.id!==id);await audUpd(a,{grille:G},"« "+(g?g.titre:"Pièce")+" » supprimée");if(g)for(const it of g.items)if(ptHas(a,it.k))syncPoint(a,it.k,{controle:false,rep:null})});
   s.querySelectorAll("[data-asecnote]").forEach(t=>t.onchange=()=>audUpd(a,{secNotes:{[t.dataset.asecnote]:t.value.trim()}},"Note enregistrée"));
   s.querySelectorAll("[data-adelask]").forEach(b=>b.onclick=()=>{delAsk=b.dataset.adelask||null;renderAudit()});
   s.querySelectorAll("[data-adelit]").forEach(b=>b.onclick=async()=>{const [k,mode]=b.dataset.adelit.split("|");const it=audItems(a).find(x=>x.k===k);delAsk=null;
@@ -2280,6 +2305,9 @@ function renderAudit(){
     $("#aDelNo").onclick=renderAudit;$("#aDelYes").onclick=async()=>{try{const ids=audItems(a).flatMap(it=>audPhotos(a,it.k).map(p=>p.a));const L=logByName(a.logement);const ent=L&&Object.entries(L.audits||{}).find(([,h])=>h.auditId===a.id);
       await db.doc("audits/"+a.id).delete();if(ent)await db.doc("logements/"+L.id).update({audits:{[ent[0]]:{supprime:true}}});if(assets)for(const x of ids)assets.delete(x).catch(()=>{});toast("Audit supprimé");auditOpen=null;if(retLog)openLogSheet(retLog);else closeSheet()}catch(e){toast(failMsg(e))}}};
 }
+const audSecPh=(a,id)=>Object.entries((a.secPhotos||{})[id]||{}).filter(([,p])=>!p.supprime&&p.a).map(([pid,p])=>({id:pid,...p}));
+async function handleSecUp(id,files){const a=audits.find(x=>x.id===auditOpen);if(!a||!assets||!files.length)return;const key=a.id+"|S"+id;audUp[key]=(audUp[key]||0)+files.length;renderAudit();
+  for(const f of files){try{const pid=await uploadOne(f);await enqueue(()=>db.doc("audits/"+a.id).update({secPhotos:{[id]:{["p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{a:pid,at:nowIso()}}}}))}catch(e){toast(upErr(e))}audUp[key]--;if(auditOpen===a.id)renderAudit()}}
 async function handleAudUp(k,files){const a=audits.find(x=>x.id===auditOpen);if(!a||!assets||!files.length)return;const key=a.id+"|"+k;audUp[key]=(audUp[key]||0)+files.length;renderAudit();
   const added=[];for(const f of files){try{const id=await uploadOne(f);await enqueue(()=>db.doc("audits/"+a.id).update({items:{[k]:{photos:{["p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{a:id,at:nowIso()}}}}}));added.push(id)}catch(e){toast(upErr(e))}audUp[key]--;if(auditOpen===a.id)renderAudit()}
   if(added.length&&ptHas(a,k)){const fresh=audits.find(x=>x.id===a.id)||a;syncPoint(fresh,k,{},added)}}
@@ -2306,7 +2334,7 @@ function pdfLogo(doc,lg,x,y,maxW,maxH,pad=2.5){let w=maxW,h=lg.h*w/lg.w;if(h>max
   doc.setFillColor(255,255,255);doc.roundedRect(x,y,w+2*pad,h+2*pad,2.5,2.5,"F");doc.addImage(lg.u,lg.fmt,x+pad,y+pad,w,h);return{w:w+2*pad,h:h+2*pad}}
 /* ===== Compte rendu propriétaire (fiche à part, après un audit) =====
    Brouillon gardé sur l'audit (crDoc), modèles de textes par propriétaire dans config/crModeles. */
-let audAnc=null, crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
+let audAnc=null, audGoSec=null, audTopAnc=null, secRen=null, secDelAsk=null, crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
 const CR_STD={
   grand:"AUDIT REPORT", sous:"ANALYSE ET RECOMMANDATIONS",
   intro:"Bonjour,\n\nDans le cadre de notre démarche qualité, nous avons réalisé un audit complet du logement {logement}. Cette visite nous a permis de vérifier en détail la literie, les équipements, les salles de bain, le mobilier et l’état général du logement.",
@@ -2566,7 +2594,8 @@ async function auditPdf(a,kind){
         doc.setFont("helvetica","normal");doc.setFontSize(9.5);const lines=doc.splitTextToSize(it.label,W-2*M-36),lh=4.1;need(lines.length*lh+1.5);doc.setTextColor(...INK);doc.text(lines,M+2,y+3.4);doc.setFont("helvetica","bold");doc.setTextColor(...stt[1]);doc.text(stt[0],W-M-2,y+3.4,{align:"right"});y+=lines.length*lh+1.2;
         if(x.controle&&x.note){doc.setFont("helvetica","italic");doc.setFontSize(8.8);const nl=doc.splitTextToSize(pdfTxt(x.note),W-2*M-12);need(nl.length*3.8+1);doc.setTextColor(110,102,74);doc.text(nl,M+6,y+3);y+=nl.length*3.8+0.8}
         doc.setDrawColor(236,226,212);doc.setLineWidth(0.2);doc.line(M,y,W-M,y);y+=0.8}
-      const sn=(a.secNotes||{})[g.id];if(sn){doc.setFont("helvetica","normal");doc.setFontSize(9);const nl=doc.splitTextToSize(pdfTxt("Note : "+sn),W-2*M-6);need(nl.length*4+2);doc.setTextColor(...INK);doc.text(nl,M+2,y+3.6);y+=nl.length*4+1.5}}
+      const sn=(a.secNotes||{})[g.id];if(sn){doc.setFont("helvetica","normal");doc.setFontSize(9);const nl=doc.splitTextToSize(pdfTxt("Infos : "+sn),W-2*M-6);need(nl.length*4+2);doc.setTextColor(...INK);doc.text(nl,M+2,y+3.6);y+=nl.length*4+1.5}
+      const sp=audSecPh(a,g.id);if(sp.length){y+=1.5;let col=0,rowH=0;const pw=(W-2*M-12)/3;for(const p of sp){try{const im=await imgData(p.a);let w=pw,h=im.h*w/im.w;if(h>50){h=50;w=im.w*h/im.h}if(col===0)need(h+3);doc.addImage(im.u,"JPEG",M+2+col*(pw+2),y,w,h);rowH=Math.max(rowH,h);col++;if(col===3){y+=rowH+3;col=0;rowH=0}}catch(e){}}if(col)y+=rowH+3}}
     if(a.remarque){y+=4;txt("Remarque générale",12,BR,true);y+=1;txt(a.remarque,10,INK,false)}}
   else{y+=4;need(26);doc.setDrawColor(230,216,197);doc.setFillColor(...CREAM);doc.roundedRect(M,y,W-2*M,22,2,2,"FD");doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setTextColor(...INK);doc.text(kind==="mnt"?"Intervention réalisée le :":"Points repris le :",M+4,y+8);doc.text("Par :",M+4,y+16);doc.setDrawColor(...MUT);doc.line(M+48,y+8.5,W-M-6,y+8.5);doc.line(M+16,y+16.5,W-M-6,y+16.5);y+=26}
   const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFillColor(...GOLD);doc.rect(0,H-14,W,0.6,"F");doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(...MUT);doc.text("À La Bonne Sonnette · "+title+" · "+a.logement+" · "+fmt(a.date)+"/"+a.date.slice(0,4),M,H-8);doc.text("Page "+p+"/"+n,W-M,H-8,{align:"right"})}
@@ -2642,7 +2671,8 @@ async function handleUp(k,files){
   for(const f of files){try{const a=await uploadOne(f);await enqueue(()=>db.doc("menages/"+m.id).update({photos:{[k]:{["p"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]:{a,at:nowIso()}}}}))}catch(e){toast(upErr(e))}
     uploading[key]--;if(menOpen===m.id&&!degForm)renderMenage()}
 }
-async function delPhoto(ref){if(ref.startsWith("A")&&auditOpen){const a=audits.find(x=>x.id===auditOpen);if(!a)return;const [k,pid]=ref.slice(1).split("|");const id=a.items?.[k]?.photos?.[pid]?.a;await audUpd(a,{items:{[k]:{photos:{[pid]:{supprime:true}}}}},"Photo retirée");if(ptHas(a,k))await syncPoint(a,k,{},[],id);if(id&&assets)assets.delete(id).catch(()=>{});return}
+async function delPhoto(ref){if(ref.startsWith("S")&&auditOpen){const a=audits.find(x=>x.id===auditOpen);if(!a)return;const [id,pid]=ref.slice(1).split("|");const ph=(((a.secPhotos||{})[id]||{})[pid]||{}).a;await audUpd(a,{secPhotos:{[id]:{[pid]:{supprime:true}}}},"Photo retirée");if(ph&&assets)assets.delete(ph).catch(()=>{});return}
+  if(ref.startsWith("A")&&auditOpen){const a=audits.find(x=>x.id===auditOpen);if(!a)return;const [k,pid]=ref.slice(1).split("|");const id=a.items?.[k]?.photos?.[pid]?.a;await audUpd(a,{items:{[k]:{photos:{[pid]:{supprime:true}}}}},"Photo retirée");if(ptHas(a,k))await syncPoint(a,k,{},[],id);if(id&&assets)assets.delete(id).catch(()=>{});return}
   const m=menages.find(x=>x.id===menOpen);if(!m)return;const [k,pid]=ref.split("|");const a=m.photos?.[k]?.[pid]?.a;
   try{await enqueue(()=>db.doc("menages/"+m.id).update({photos:{[k]:{[pid]:{supprime:true}}}}));if(a&&assets)assets.delete(a).catch(()=>{});toast("Photo retirée")}catch(e){toast(failMsg(e))}}
 
@@ -4077,7 +4107,7 @@ function openLogForm(id){
 }
 
 /* ---------- events ---------- */
-function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
+function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";s.dataset.audid="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
 document.addEventListener("click",e=>{
   if(e.target.closest(".cqi,.cqp,#undoBar"))return;
   const t=e.target.closest("[data-open],[data-close],[data-view],[data-ft],[data-log],[data-edlog],[data-men],[data-mode],[data-lstab],[data-thumb],[data-delph],[data-aud],[data-pf],[data-sec],[data-att]");if(!t)return;
@@ -4102,7 +4132,7 @@ $("#botFab").onclick=botOpen;
 $("#fab").onclick=()=>mode==="menage"?openStart():view==="fac"?openFacForm():view==="pros"?newProspect():view==="tac"?openTache(null):openForm(null,view==="lit"?"litige":"suivi");
 $("#modeBtn").onclick=openAccount;
 $("#lb").onclick=()=>{$("#lb").hidden=true;$("#lbImg").removeAttribute("src")};
-document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches("[data-up]")){const f=[...t.files];t.value="";handleUp(t.dataset.up,f)}else if(t.matches&&t.matches("[data-aup]")){const f=[...t.files];t.value="";handleAudUp(t.dataset.aup,f)}});
+document.addEventListener("change",e=>{const t=e.target;if(t.matches&&t.matches("[data-up]")){const f=[...t.files];t.value="";handleUp(t.dataset.up,f)}else if(t.matches&&t.matches("[data-aup]")){const f=[...t.files];t.value="";handleAudUp(t.dataset.aup,f)}else if(t.matches&&t.matches("[data-asecup]")){const f=[...t.files];t.value="";handleSecUp(t.dataset.asecup,f)}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#lb").hidden)$("#lb").click()});
 
 /* ---------- connexion & démarrage ---------- */
