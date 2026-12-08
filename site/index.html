@@ -2184,6 +2184,7 @@ function menageText(a){const F=kItems(a,"men"),L=["Récap ménage · "+a.logemen
 function openAudit(id){const r=logOpen||retLog;openId=null;formState=null;logOpen=null;menOpen=null;retLog=r;auditOpen=id;$("#sheet").hidden=false;$("#sheet").scrollTop=0;$("#sheet").dataset.audid="";audAnc=null;secRen=null;secDelAsk=null;renderAudit()}
 const audUpd=(a,obj,msg)=>enqueue(()=>db.doc("audits/"+a.id).update(obj)).then(()=>{if(msg)toast(msg)},e=>toast(failMsg(e)));
 let delAsk=null;
+function audTopKey(s){const st0=s.getBoundingClientRect().top+70;for(const el of s.querySelectorAll("[data-akey],[data-asecbox]")){const r=el.getBoundingClientRect();if(r.bottom>st0)return {id:auditOpen,sel:el.dataset.akey?`[data-akey="${CSS.escape(el.dataset.akey)}"]`:`[data-asecbox="${CSS.escape(el.dataset.asecbox)}"]`,top:r.top}}return null}
 function renderAudit(){
   if(crOpen&&crOpen===auditOpen){if(!crD)renderCr();return}
   const a=audits.find(x=>x.id===auditOpen),s=$("#sheet");
@@ -2198,7 +2199,8 @@ function renderAudit(){
   <div class="grid2"><div class="field"><label for="aDateEd">Date de l'audit</label><input type="date" id="aDateEd" value="${esc(a.date)}"></div><div class="field"><span class="lbl">Statut</span><span style="font-weight:700;color:${done?"var(--ok)":"var(--warn)"};padding-top:9px">${done?"✓ Terminé le "+fmtAt(a.finLe):"● En cours"}</span></div></div>
   <div class="prog"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><span class="big">${st.c} / ${st.tot} contrôlés</span><span class="hint">${pct} %</span></div><div class="bar" style="background:var(--sunk)"><i style="width:${pct}%"></i></div>
     <div class="stats"><span class="dec-accepte">${st.ok} conforme${st.ok>1?"s":""}</span><span class="dec-refuse">${st.nok} non conforme${st.nok>1?"s":""}</span><span class="dec-neutre">${st.na} autre${st.na>1?"s":""}</span></div></div>
-  ${(a.grille||[]).map(g=>{const its=g.items,c=its.filter(it=>audSt(a,it.k).controle).length;const phS=audSecPh(a,g.id),upS=audUp[a.id+"|S"+g.id];return `<div class="box" data-asecbox="${esc(g.id)}">${secRen===g.id?`<div class="inline" style="margin-bottom:6px"><input type="text" id="aSecRenIn" data-nomic value="${esc(g.titre)}" aria-label="Nom de la pièce"><button class="btn pri" type="button" data-asecrenok="${esc(g.id)}" style="flex:0 0 auto">OK</button><button class="btn ghost" type="button" data-asecren="" style="flex:0 0 auto">Annuler</button></div>`:`<h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(g.titre)} <button type="button" class="lnk" data-asecren="${esc(g.id)}" aria-label="Renommer ${esc(g.titre)}" style="font-size:13px">✎ Renommer</button></span><span>${c}/${its.length}</span></h3>`}
+  <div class="inline" style="justify-content:flex-end;gap:14px;margin:4px 0 8px"><button type="button" class="lnk" data-acolall="1">▸ Tout replier</button><button type="button" class="lnk" data-acolall="0">▾ Tout déplier</button></div>
+  ${(a.grille||[]).map(g=>{const its=g.items,c=its.filter(it=>audSt(a,it.k).controle).length;const phS=audSecPh(a,g.id),upS=audUp[a.id+"|S"+g.id],col=!!(audCol[a.id]||{})[g.id];return `<div class="box" data-asecbox="${esc(g.id)}">${secRen===g.id?`<div class="inline" style="margin-bottom:6px"><input type="text" id="aSecRenIn" data-nomic value="${esc(g.titre)}" aria-label="Nom de la pièce"><button class="btn pri" type="button" data-asecrenok="${esc(g.id)}" style="flex:0 0 auto">OK</button><button class="btn ghost" type="button" data-asecren="" style="flex:0 0 auto">Annuler</button></div>`:`<h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:${col?0:8}px"><span><button type="button" data-aseccol="${esc(g.id)}" aria-expanded="${!col}" style="all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent">${col?"▸":"▾"} ${esc(g.titre)}</button> <button type="button" class="lnk" data-asecren="${esc(g.id)}" aria-label="Renommer ${esc(g.titre)}" style="font-size:13px">✎ Renommer</button></span><span>${c}/${its.length}</span></h3>`}${col?"":`
     <div class="inline" style="gap:12px;margin:-2px 0 6px;flex-wrap:wrap"><button type="button" class="lnk" data-asecdup="${esc(g.id)}" style="font-size:13px">＋ Ajouter une autre pièce « ${esc(g.titre.replace(/\s*\d+\s*$/,""))} »</button><button type="button" class="lnk" data-asecdel="${esc(g.id)}" style="font-size:13px;color:var(--crit)">${secDelAsk===g.id?"Confirmer : supprimer cette pièce":"✕ Supprimer"}</button></div><div>
     ${its.map(it=>{const x=audSt(a,it.k),ph=audPhotos(a,it.k),up=audUp[a.id+"|"+it.k],sid=x.suiviId||ptIds[a.id+"|"+it.k];return `<div class="aitem ${x.controle&&x.rep==="non"?"non":x.controle&&x.rep==="oui"?"oui":""}" data-akey="${esc(it.k)}">
       <div class="arow"><span class="alab">${esc(it.label)}${delAsk===it.k?`<span class="who" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><button type="button" class="lnk" data-adelit="${esc(it.k)}|seul" style="color:var(--crit)">Retirer de cet audit</button><button type="button" class="lnk" data-adelask="">Annuler</button></span>`:`<button type="button" class="lnk" data-adelask="${esc(it.k)}" aria-label="Retirer ${esc(it.label)}" style="margin-left:6px;font-size:12px;opacity:.7">✕</button>`}${x.controle&&!x.rep?`<span class="who">Contrôlé · conforme ?</span>`:""}</span><div class="okko" role="group" aria-label="Résultat du contrôle">
@@ -2216,7 +2218,7 @@ function renderAudit(){
     </div>`}).join("")}</div>
     <div class="inline"><input type="text" data-anew="${esc(g.id)}" placeholder="Ajouter un point à contrôler (pour cet audit)"><button class="btn" type="button" data-aadd="${esc(g.id)}" style="flex:0 0 auto">Ajouter</button></div>
     <div class="field" style="margin-top:8px"><label for="asn_${esc(g.id)}">Infos générales · ${esc(g.titre)}</label><textarea id="asn_${esc(g.id)}" data-asecnote="${esc(g.id)}" rows="2" placeholder="Ce que vous voulez noter sur cette pièce">${esc((a.secNotes||{})[g.id]||"")}</textarea>${micBtn("asn_"+g.id)}
-      ${phS.length?thumbs(phS,"S"+g.id):""}${assets?`<label class="btn photo-btn" style="align-self:flex-start">${upS?"Envoi en cours…":"📷 "+(phS.length?"Ajouter des photos":"Photos de la pièce")}<input type="file" accept="image/*" multiple hidden data-asecup="${esc(g.id)}"></label>`:""}</div></div>`}).join("")}
+      ${phS.length?thumbs(phS,"S"+g.id):""}${assets?`<label class="btn photo-btn" style="align-self:flex-start">${upS?"Envoi en cours…":"📷 "+(phS.length?"Ajouter des photos":"Photos de la pièce")}<input type="file" accept="image/*" multiple hidden data-asecup="${esc(g.id)}"></label>`:""}</div>`}</div>`}).join("")}
   <div class="box"><h3>Ajouter une pièce</h3><div class="chips">${AUD_PIECES.map(([t])=>`<button type="button" class="chip" data-apiece="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div><span class="hint">La pièce arrive avec ses points à vérifier de base ; renommez-la ensuite (ex. « Chambre 2 à l'étage »).</span>
     <div class="inline" style="margin-top:10px"><input type="text" id="aSecNew" placeholder="Autre rubrique, ex. : Jardin et piscine"><button class="btn" type="button" id="aSecAdd" style="flex:0 0 auto">Ajouter</button></div><span class="hint">Ce que vous ajoutez ici ne vaut que pour cet audit : chaque nouvel audit repart des rubriques de base.</span></div>
   <div class="box"><h3>Notes libres / remarque générale</h3><textarea id="aRem" rows="5" placeholder="Impression générale, points à surveiller, à transmettre au propriétaire… Vous pouvez aussi dicter.">${esc(a.remarque||"")}</textarea>${micBtn("aRem")}</div>
@@ -2247,7 +2249,13 @@ function renderAudit(){
   const anc=audAnc&&Date.now()-audAnc.t<4000?audAnc:null;let placed=false;
   if(audGoSec){const n=s.querySelector(`[data-asecbox="${CSS.escape(audGoSec)}"]`);if(n){s.scrollTop+=n.getBoundingClientRect().top-s.getBoundingClientRect().top-80;audGoSec=null;placed=true}}
   if(!placed&&anc){const n=s.querySelector(anc.sel);if(n){s.scrollTop+=n.getBoundingClientRect().top-anc.top;placed=true}}
-  if(!placed&&topA&&!fresh){const n=s.querySelector(topA.sel);if(n)s.scrollTop+=n.getBoundingClientRect().top-topA.top}
+  if(!placed&&!fresh){const K=audKeep&&audKeep.id===a.id?audKeep:topA;if(K){const n=s.querySelector(K.sel);if(n){s.scrollTop+=n.getBoundingClientRect().top-K.top;placed=true}}}
+  if(fresh)audKeep=null;audRenderAt=Date.now();
+  {const want=s.scrollTop,t0=audRenderAt,fix=()=>{if(audRenderAt!==t0||auditOpen!==a.id||crOpen||audTouchAt>t0)return;if(Math.abs(s.scrollTop-want)>2){s.scrollTop=want}};requestAnimationFrame(()=>{fix();requestAnimationFrame(fix)});setTimeout(fix,80);setTimeout(fix,300)}
+  if(!s.dataset.audkeep){s.dataset.audkeep="1";
+    s.addEventListener("touchstart",()=>{audTouchAt=Date.now()},{passive:true,capture:true});
+    s.addEventListener("scroll",()=>{if(!auditOpen||crOpen||Date.now()-audRenderAt<400)return;audKeep=audTopKey(s)},{passive:true})}
+  audKeep=audTopKey(s);
   if(!s.dataset.audcap){s.dataset.audcap="1";s.addEventListener("pointerdown",e=>{if(!auditOpen||crOpen)return;const el=e.target.closest("button,label,summary,[role=button]");if(!el)return;
       const ae=document.activeElement;if(ae&&ae!==el&&s.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&!el.contains(ae))ae.blur();
       const at=[...el.attributes].find(x=>x.name.startsWith("data-a")),sel=at?`[${at.name}="${CSS.escape(at.value)}"]${el.dataset.v?`[data-v="${CSS.escape(el.dataset.v)}"]`:""}`:el.id?"#"+CSS.escape(el.id):null;
@@ -2265,6 +2273,9 @@ function renderAudit(){
     await audUpd(a,{grille:[...a.grille,sec]},"Rubrique ajoutée à cet audit")};
   $("#aRem").onchange=e=>audUpd(a,{remarque:e.target.value.trim()},"Remarque enregistrée");
   const goSec=id=>{audAnc=null;audGoSec=id};
+  const colSave=()=>{try{localStorage.setItem("albs-audcol",JSON.stringify(audCol))}catch(e){}};
+  s.querySelectorAll("[data-aseccol]").forEach(b=>b.onclick=()=>{const id=b.dataset.aseccol,C=audCol[a.id]=audCol[a.id]||{};if(C[id])delete C[id];else C[id]=1;colSave();renderAudit()});
+  s.querySelectorAll("[data-acolall]").forEach(b=>b.onclick=()=>{audCol[a.id]=b.dataset.acolall==="1"?Object.fromEntries((a.grille||[]).map(g=>[g.id,1])):{};colSave();renderAudit()});
   s.querySelectorAll("[data-apiece]").forEach(b=>b.onclick=async()=>{const {G,sec}=audNewSec(a,b.dataset.apiece);goSec(sec.id);await audUpd(a,{grille:G},"« "+sec.titre+" » ajoutée")});
   s.querySelectorAll("[data-asecdup]").forEach(b=>b.onclick=async()=>{const {G,sec}=audNewSec(a,null,b.dataset.asecdup);goSec(sec.id);await audUpd(a,{grille:G},"« "+sec.titre+" » ajoutée")});
   s.querySelectorAll("[data-asecren]").forEach(b=>b.onclick=()=>{secRen=b.dataset.asecren||null;renderAudit();const i=$("#aSecRenIn");if(i){i.focus({preventScroll:true});i.select()}});
@@ -2334,7 +2345,7 @@ function pdfLogo(doc,lg,x,y,maxW,maxH,pad=2.5){let w=maxW,h=lg.h*w/lg.w;if(h>max
   doc.setFillColor(255,255,255);doc.roundedRect(x,y,w+2*pad,h+2*pad,2.5,2.5,"F");doc.addImage(lg.u,lg.fmt,x+pad,y+pad,w,h);return{w:w+2*pad,h:h+2*pad}}
 /* ===== Compte rendu propriétaire (fiche à part, après un audit) =====
    Brouillon gardé sur l'audit (crDoc), modèles de textes par propriétaire dans config/crModeles. */
-let audAnc=null, audGoSec=null, audTopAnc=null, secRen=null, secDelAsk=null, crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
+let audCol=(()=>{try{return JSON.parse(localStorage.getItem("albs-audcol")||"{}")||{}}catch(e){return {}}})(), audKeep=null, audRenderAt=0, audTouchAt=0, audAnc=null, audGoSec=null, audTopAnc=null, secRen=null, secDelAsk=null, crGrp={}, crAnc=null, crOpen=null, crD=null, crModeles={}, crPick=null, crSaveT=null, crAsk=null;
 const CR_STD={
   grand:"AUDIT REPORT", sous:"ANALYSE ET RECOMMANDATIONS",
   intro:"Bonjour,\n\nDans le cadre de notre démarche qualité, nous avons réalisé un audit complet du logement {logement}. Cette visite nous a permis de vérifier en détail la literie, les équipements, les salles de bain, le mobilier et l’état général du logement.",
