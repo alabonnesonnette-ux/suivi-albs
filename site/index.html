@@ -1931,16 +1931,26 @@ const qtSlug=a=>"qt-"+normA(a).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").s
 const qtDist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
 const qtWalk=d=>Math.max(1,Math.round(d*1.25/75)),qtCar=d=>Math.max(1,Math.round(d*1.4/450+1));
 const qtKm=d=>d<1000?(Math.round(d/10)*10)+" m":(d/1000).toFixed(1).replace(".",",")+" km";
-let livQt={};
+let livQt={},qtAddOpen=false;
 async function qtGeo(adr){const tries=[`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(adr)}&limit=1`,`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(adr)}&limit=1`];
   for(const u of tries){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const f=(j.features||[])[0];if(f&&f.geometry)return {lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],label:f.properties&&f.properties.label||adr}}catch(e){}}
   try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(adr)}`);const j=await r.json();if(j[0])return {lat:+j[0].lat,lon:+j[0].lon,label:adr}}catch(e){}
   return null}
+/* 2e source : Nominatim (OpenStreetMap), une catégorie à la fois */
+async function qtNomi(lat,lon){const dLa=0.022,dLo=0.033,vb=[lon-dLo,lat+dLa,lon+dLo,lat-dLa].join(",");const out=[];
+  const C=[["supermarket","shop"],["convenience","shop"],["bakery","shop"],["butcher","shop"],["tobacco","shop"],["newsagent","shop"],["pharmacy","amenity"],["restaurant","amenity"],["fast_food","amenity"],["cafe","amenity"],["bar","amenity"],["pub","amenity"],["bus_stop","highway"],["tram_stop","railway"]];
+  for(const [v,k] of C){try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=40&bounded=1&viewbox=${vb}&extratags=1&addressdetails=1&q=${encodeURIComponent("["+k+"="+v+"]")}`);
+      if(r.ok){const L=await r.json();for(const x of L||[]){const a=x.address||{},t={...(x.extratags||{}),name:x.name||(x.namedetails||{}).name};if(!t.name)continue;t[k]=v;if(a.road)t["addr:street"]=a.road;if(a.house_number)t["addr:housenumber"]=a.house_number;t["addr:city"]=a.city||a.town||a.village||a.municipality||"";out.push({type:"node",id:x.osm_id,lat:+x.lat,lon:+x.lon,tags:t})}}}catch(e){}
+    await new Promise(r=>setTimeout(r,1100))}
+  return out}
 async function qtSearch(adr,step){step&&step("Recherche de l'adresse…");const g=await qtGeo(adr);if(!g)throw new Error("adresse");
   const {lat,lon}=g,R=2500;const q=`[out:json][timeout:30];(nwr(around:${R},${lat},${lon})[shop~"^(supermarket|convenience|bakery|pastry|butcher|greengrocer|deli|tobacco|newsagent)$"][name];nwr(around:${R},${lat},${lon})[amenity~"^(pharmacy|restaurant|fast_food|cafe|bar|pub|biergarten)$"][name];nwr(around:900,${lat},${lon})[highway=bus_stop][name];nwr(around:900,${lat},${lon})[railway~"^(tram_stop|halt|station)$"][name];);out center tags;`;
   step&&step("Recherche des commerces, restaurants et arrêts autour…");let j=null;
-  for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){try{const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});if(r.ok){j=await r.json();break}}catch(e){}}
-  if(!j)throw new Error("overpass");
+  for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"]){
+    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),35000);const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"},signal:ctl.signal});clearTimeout(tm);
+      if(r.ok){const x=await r.json();if(x&&Array.isArray(x.elements)&&x.elements.length){j=x;break}console.warn("overpass vide",u,x&&x.remark)}}catch(e){console.warn("overpass",u,e)}}
+  if(!j){step&&step("Le premier service de carte ne répond pas : deuxième recherche en cours (environ 20 secondes)…");j={elements:await qtNomi(lat,lon)}}
+  if(!j.elements.length)throw new Error("vide");
   const items=[],stops={};
   for(const e of j.elements||[]){const t=e.tags||{},la=e.lat??(e.center||{}).lat,lo=e.lon??(e.center||{}).lon;if(la==null)continue;const d=qtDist(lat,lon,la,lo);
     if(t.highway==="bus_stop"||t.railway){const k=normA(t.name);const s=stops[k];const lines=String(t.route_ref||"").split(/[;,]/).map(x=>x.trim()).filter(Boolean);const tram=!!t.railway;
@@ -1962,34 +1972,41 @@ function qtBoxHtml(l,q){const adr=livAddr(l),Q=livQt[qtSlug(adr)],busy=livBusy&&
   const grp=[["shop","Commerces"],["rest","Restaurants"],["bar","Bars et cafés"],["stop","Arrêts de bus et de tram"]];
   const lab=k=>(QT_TR[k]||(livTpl&&livTpl.t[k])||{fr:k}).fr;
   return `<div class="hint" style="margin-top:8px">Adresse utilisée : <b>${esc(adr)}</b></div>
-   <div class="inline" style="margin-top:8px">${busy?"":`<button class="btn${Q?"":" pri"}" type="button" id="qtGo">🔎 ${Q?"Relancer la recherche":"Chercher autour de l'adresse"}</button>`}</div>
-   ${Q?`<div class="hint" style="margin-top:6px">Cochez ce que vous voulez voir dans le livret (les plus proches sont déjà cochés). Le quartier est partagé par tous les logements de cette adresse. Vous pouvez ajouter un petit mot sur un restaurant ou un bar : il sera traduit.</div>
+   <div class="inline" style="margin-top:8px;flex-wrap:wrap">${busy?"":`<button class="btn${Q?"":" pri"}" type="button" id="qtGo">🔎 ${Q?"Relancer la recherche":"Chercher autour de l'adresse"}</button><button class="btn" type="button" id="qtAdd">＋ Ajouter une adresse</button>`}</div>
+   ${qtAddOpen?`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:6px"><b style="font-size:14px">Ajouter une adresse à la main</b><input type="text" id="qtAddN" placeholder="Nom (ex. Boulangerie Paul)" aria-label="Nom"><select id="qtAddC" aria-label="Sorte d'adresse">${[["shop|sh_super","Supermarché"],["shop|sh_conv","Supérette"],["shop|sh_bakery","Boulangerie"],["shop|sh_pharma","Pharmacie"],["shop|sh_tabac","Tabac-presse"],["shop|sh_butcher","Boucherie"],["rest|fd_rest","Restaurant"],["rest|cu_regional","Restaurant alsacien"],["rest|cu_italian","Restaurant italien · pizzas"],["rest|cu_asian","Restaurant asiatique"],["rest|cu_burger","Burgers"],["rest|fd_fast","Restauration rapide"],["bar|fd_bar","Bar"],["bar|fd_cafe","Café"],["bar|cu_wine","Bar à vins"],["stop|bus","Arrêt de bus"]].map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select><input type="text" id="qtAddA" placeholder="Adresse (ex. 3 rue de la Gare) : sert au lien carte et au temps de trajet" aria-label="Adresse"><div class="inline"><button class="btn pri" type="button" id="qtAddGo">Ajouter</button><button class="btn ghost" type="button" id="qtAddX">Annuler</button></div></div>`:""}
+   ${Q?`${Q.items.length?"":`<div class="band" style="margin-top:8px">La recherche n'a rien renvoyé. Relancez-la dans quelques minutes, ou ajoutez vos adresses à la main.</div>`}<div class="hint" style="margin-top:6px">Cochez ce que vous voulez voir dans le livret (les plus proches sont déjà cochés). Le quartier est partagé par tous les logements de cette adresse. Vous pouvez ajouter un petit mot sur un restaurant ou un bar : il sera traduit.</div>
     ${grp.map(([c,t])=>{const L=Q.items.map((x,i)=>({...x,i})).filter(x=>x.cat===c);if(!L.length)return `<div class="field"><span class="lbl">${t}</span><span class="hint">Rien trouvé à proximité.</span></div>`;
-      return `<div class="field"><span class="lbl">${t} · ${L.filter(x=>x.keep).length} choisi${L.filter(x=>x.keep).length>1?"s":""}</span><div style="display:grid;gap:4px">${L.slice(0,c==="shop"?30:20).map(x=>`<div style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;${x.keep?"background:var(--soft,#f4efe4)":""}"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-qtk="${x.i}" ${x.keep?"checked":""} style="margin-top:3px"><span style="flex:1"><b>${esc(x.nom)}</b> <span class="hint">· ${c==="stop"?(x.tram?"Tram":"Bus")+(x.lines&&x.lines.length?" "+esc(x.lines.join(", ")):""):esc(lab(x.lab))} · ${qtKm(x.d)}</span>${x.adr?`<br><span class="hint">${esc(x.adr)}</span>`:""}</span></label>${x.keep&&(c==="rest"||c==="bar")?`<input type="text" data-qtn="${x.i}" value="${esc(x.note||"")}" placeholder="Petit mot (facultatif), ex. : terrasse agréable, tartes flambées" aria-label="Petit mot sur ${esc(x.nom)}" style="margin-top:6px">`:""}</div>`).join("")}</div></div>`}).join("")}`:""}`}
+      return `<div class="field"><span class="lbl">${t} · ${L.filter(x=>x.keep).length} choisi${L.filter(x=>x.keep).length>1?"s":""}</span><div style="display:grid;gap:4px">${L.slice(0,c==="shop"?30:20).map(x=>`<div style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;${x.keep?"background:var(--soft,#f4efe4)":""}"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-qtk="${x.i}" ${x.keep?"checked":""} style="margin-top:3px"><span style="flex:1"><b>${esc(x.nom)}</b> <span class="hint">· ${c==="stop"?(x.tram?"Tram":"Bus")+(x.lines&&x.lines.length?" "+esc(x.lines.join(", ")):""):esc(lab(x.lab))} ${x.nod?"":" · "+qtKm(x.d)}${x.manuel?" · ajouté à la main":""}</span>${x.adr?`<br><span class="hint">${esc(x.adr)}</span>`:""}</span></label>${x.keep&&(c==="rest"||c==="bar")?`<input type="text" data-qtn="${x.i}" value="${esc(x.note||"")}" placeholder="Petit mot (facultatif), ex. : terrasse agréable, tartes flambées" aria-label="Petit mot sur ${esc(x.nom)}" style="margin-top:6px">`:""}</div>`).join("")}</div></div>`}).join("")}`:""}`}
 function qtBind(l,s){const adr=livAddr(l),k=qtSlug(adr);
   const save=Q=>{livQt[k]=Q;return db.doc("config/"+k).set(Q).catch(e=>toast(failMsg(e)))};
   if($("#qtGo"))$("#qtGo").onclick=async()=>{try{livBusy="Recherche…";renderLogSheet();const old=livQt[k];const Q=await qtSearch(adr,m=>{livBusy=m;renderLogSheet()});
       if(old&&old.items){const ok=new Map(old.items.map(x=>[x.cat+normA(x.nom),x]));for(const x of Q.items){const o=ok.get(x.cat+normA(x.nom));if(o){x.keep=o.keep;if(o.note)x.note=o.note}}}
       await save(Q);livBusy="";renderLogSheet();toast(Q.items.length+" adresses trouvées autour du logement")}
-    catch(e){livBusy="";renderLogSheet();toast(e&&e.message==="adresse"?"Adresse introuvable : vérifiez la rubrique Adresse de la fiche (numéro, rue, code postal, ville)":"La recherche n'a pas abouti : vérifiez la connexion et réessayez dans un moment")}};
+    catch(e){livBusy="";renderLogSheet();toast(e&&e.message==="adresse"?"Adresse introuvable : vérifiez la rubrique Adresse de la fiche (numéro, rue, code postal, ville)":e&&e.message==="vide"?"Les services de carte n'ont rien renvoyé pour le moment : réessayez dans quelques minutes, ou ajoutez vos adresses à la main":"La recherche n'a pas abouti : vérifiez la connexion et réessayez dans un moment")}};
+  /* ajout à la main */
+  if($("#qtAddGo"))$("#qtAddGo").onclick=async()=>{const nom=($("#qtAddN").value||"").trim(),cat=$("#qtAddC").value,a2=($("#qtAddA").value||"").trim();if(!nom)return toast("Écrivez le nom");
+    const [c,lab]=cat.split("|");let Q=livQt[k];if(!Q){const g=await qtGeo(adr);Q={adr,label:adr,lat:g&&g.lat,lon:g&&g.lon,at:nowIso(),items:[]}}
+    let d=null;if(a2&&Q.lat!=null){const g=await qtGeo(a2+(/\d{5}/.test(a2)?"":" "+((adr.match(/\d{5}\s+[^,\n]+/)||[""])[0])));if(g)d=qtDist(Q.lat,Q.lon,g.lat,g.lon)}
+    Q.items=[...Q.items,{cat:c,ty:"manuel",lab,nom,d:d==null?0:d,nod:d==null,adr:a2,keep:true,manuel:true}];await save(Q);qtAddOpen=false;renderLogSheet();toast("« "+nom+" » ajouté")};
+  [$("#qtAdd"),$("#qtAddX")].forEach(b=>{if(b)b.onclick=()=>{qtAddOpen=!qtAddOpen;renderLogSheet();const i=$("#qtAddN");if(i)i.focus({preventScroll:true})}});
   s.querySelectorAll("[data-qtk]").forEach(c=>c.onchange=()=>{const Q=livQt[k];if(!Q)return;Q.items[+c.dataset.qtk].keep=c.checked;save(Q);renderLogSheet()});
   s.querySelectorAll("[data-qtn]").forEach(c=>c.onchange=()=>{const Q=livQt[k];if(!Q)return;Q.items[+c.dataset.qtn].note=c.value.trim();save(Q)})}
 /* fabrique les rubriques « Vous déplacer », « Commerces » et « Bonnes tables & bars » à partir du quartier choisi */
 function qtSections(tpl,Q,adr,D,noteTr){const pin=(tpl.match(/<a class="maplink"[^>]*>(<svg[\s\S]*?<\/svg>)/)||[])[1]||"",bus=(tpl.match(/<span class="pt">(<svg[\s\S]*?<\/svg>)/)||[])[1]||"";
   const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const map=(nom,a)=>`<a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([nom,a].filter(Boolean).join(", "))}" target="_blank" rel="noopener">${pin}<span data-t="map">${e(D.map.fr)}</span></a>`;
-  const tm=d=>qtWalk(d)<=20?`<b>${qtWalk(d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span>${qtWalk(d)>8?`<br><b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`:""}`:`<b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`;
+  const tm=(d,x)=>x&&x.nod?"":qtWalk(d)<=20?`<b>${qtWalk(d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span>${qtWalk(d)>8?`<br><b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`:""}`:`<b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`;
   const city=(adr.match(/\d{5}\s+([^,\n]+)/)||[])[1]||"";
   const place=x=>{const a=x.adr||city;const nk=x.note?noteTr(x.note):null;return `<div class="place"><div><h3>${e(x.nom)}</h3><p class="tag" data-t="${x.lab}">${e((D[x.lab]||{fr:x.lab}).fr)}</p>${nk?`<p data-t="${nk}">${e(D[nk].fr)}</p>`:""}${x.adr?`<p class="meta">${e(x.adr)}</p>`:""}${map(x.nom,a)}</div>
-<p class="meta tr">${tm(x.d)}</p></div>`};
+<p class="meta tr">${tm(x.d,x)}</p></div>`};
   const K=c=>Q.items.filter(x=>x.cat===c&&x.keep).sort((a,b)=>a.d-b.d);
   const stops=K("stop"),shops=K("shop"),rest=K("rest"),bars=K("bar");
   D.qa_addr=Object.fromEntries(Object.entries(QT_TR.qa_addr).map(([l,v])=>[l,v.replace("{ADR}",adr)]));
   const around=`<section id="around" class="sec">
 <p class="eye"><span data-t="g_eye">${e(D.g_eye.fr)}</span></p><h2 class="h"><span data-t="g_title">${e(D.g_title.fr)}</span></h2><div class="rule"></div>
 <p class="lead" data-t="qa_addr">${e(D.qa_addr.fr)}</p>
-<p>${map("",adr)}</p>${stops.length?`<h3 class="sub"><span data-t="qa_stops">${e(D.qa_stops.fr)}</span></h3><div class="dests">${stops.map(x=>`<div class="dest"><div class="dh"><h3>${e(x.nom)}</h3><span class="meta">${qtKm(x.d)}</span></div>
-<div class="modes"><span><b>${qtWalk(x.d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span></span>${x.lines&&x.lines.length?`<span class="pt">${bus}<span data-t="qa_line">${e(D.qa_line.fr)}</span> ${e(x.lines.join(", "))}</span>`:`<span class="pt">${bus}${x.tram?"Tram":"Bus"}</span>`}</div></div>`).join("")}</div>`:""}
+<p>${map("",adr)}</p>${stops.length?`<h3 class="sub"><span data-t="qa_stops">${e(D.qa_stops.fr)}</span></h3><div class="dests">${stops.map(x=>`<div class="dest"><div class="dh"><h3>${e(x.nom)}</h3><span class="meta">${x.nod?"":qtKm(x.d)}</span></div>
+<div class="modes">${x.nod?"":`<span><b>${qtWalk(x.d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span></span>`}${x.lines&&x.lines.length?`<span class="pt">${bus}<span data-t="qa_line">${e(D.qa_line.fr)}</span> ${e(x.lines.join(", "))}</span>`:`<span class="pt">${bus}${x.tram?"Tram":"Bus"}</span>`}</div></div>`).join("")}</div>`:""}
 </section>`;
   const shopsH=shops.length?`<section id="shops" class="sec">
 <img class="banner" src="{{IMG:courses.jpg}}" alt="" loading="lazy">
