@@ -1892,6 +1892,119 @@ function renderLogSheet(){
 function back(){if(retLog){openLogSheet(retLog)}else closeSheet()}
 
 /* ---------- livret d'accueil (site web du logement, 8 langues) ---------- */
+/* ---------- quartier automatique du livret (OpenStreetMap, autour de l'adresse de la fiche) ---------- */
+const QT_TR={
+ qa_addr:{fr:"Le logement se trouve au {ADR}.",en:"The accommodation is located at {ADR}.",de:"Die Unterkunft befindet sich hier: {ADR}.",es:"El alojamiento se encuentra en {ADR}.",it:"L’alloggio si trova in {ADR}.",pt:"O alojamento fica em {ADR}.",nl:"De accommodatie bevindt zich op {ADR}.",tr:"Konaklama yeri şu adrestedir: {ADR}."},
+ qa_stops:{fr:"Arrêts de bus et de tram les plus proches",en:"Nearest bus and tram stops",de:"Nächste Bus- und Straßenbahnhaltestellen",es:"Paradas de autobús y tranvía más cercanas",it:"Fermate di autobus e tram più vicine",pt:"Paragens de autocarro e elétrico mais próximas",nl:"Dichtstbijzijnde bus- en tramhaltes",tr:"En yakın otobüs ve tramvay durakları"},
+ qa_line:{fr:"Lignes",en:"Lines",de:"Linien",es:"Líneas",it:"Linee",pt:"Linhas",nl:"Lijnen",tr:"Hatlar"},
+ qs_intro:{fr:"Voici les commerces les plus proches du logement, pour faire vos courses facilement.",en:"Here are the shops closest to the accommodation, so you can easily get what you need.",de:"Hier finden Sie die nächstgelegenen Geschäfte, damit Sie bequem einkaufen können.",es:"Estas son las tiendas más cercanas al alojamiento, para hacer sus compras fácilmente.",it:"Ecco i negozi più vicini all’alloggio, per fare la spesa senza difficoltà.",pt:"Aqui estão as lojas mais próximas do alojamento, para fazer as suas compras facilmente.",nl:"Dit zijn de winkels het dichtst bij de accommodatie, zodat u gemakkelijk boodschappen kunt doen.",tr:"Alışverişinizi kolayca yapabilmeniz için konaklama yerine en yakın mağazalar."},
+ qf_intro:{fr:"Voici notre sélection d’adresses à proximité du logement, pour tous les goûts. Bonne dégustation !",en:"Here is our selection of places near the accommodation, for every taste. Enjoy your meal!",de:"Hier ist unsere Auswahl an Adressen in der Nähe der Unterkunft, für jeden Geschmack. Guten Appetit!",es:"Esta es nuestra selección de lugares cerca del alojamiento, para todos los gustos. ¡Buen provecho!",it:"Ecco la nostra selezione di locali vicino all’alloggio, per tutti i gusti. Buon appetito!",pt:"Esta é a nossa seleção de locais perto do alojamento, para todos os gostos. Bom apetite!",nl:"Dit is onze selectie van adressen in de buurt van de accommodatie, voor elke smaak. Eet smakelijk!",tr:"Konaklama yerinin yakınındaki, her damak zevkine uygun seçtiğimiz mekânlar. Afiyet olsun!"},
+ sh_conv:{fr:"Supérette",en:"Convenience store",de:"Lebensmittelladen",es:"Tienda de alimentación",it:"Minimarket",pt:"Minimercado",nl:"Buurtsuper",tr:"Market"},
+ sh_butcher:{fr:"Boucherie",en:"Butcher’s",de:"Metzgerei",es:"Carnicería",it:"Macelleria",pt:"Talho",nl:"Slagerij",tr:"Kasap"},
+ sh_green:{fr:"Primeur",en:"Greengrocer",de:"Obst und Gemüse",es:"Frutería",it:"Fruttivendolo",pt:"Frutaria",nl:"Groenteboer",tr:"Manav"},
+ sh_pastry:{fr:"Pâtisserie",en:"Pastry shop",de:"Konditorei",es:"Pastelería",it:"Pasticceria",pt:"Pastelaria",nl:"Banketbakker",tr:"Pastane"},
+ sh_deli:{fr:"Épicerie fine",en:"Delicatessen",de:"Feinkostladen",es:"Tienda gourmet",it:"Gastronomia",pt:"Mercearia fina",nl:"Delicatessenwinkel",tr:"Şarküteri"},
+ fd_rest:{fr:"Restaurant",en:"Restaurant",de:"Restaurant",es:"Restaurante",it:"Ristorante",pt:"Restaurante",nl:"Restaurant",tr:"Restoran"},
+ fd_fast:{fr:"Restauration rapide",en:"Fast food",de:"Schnellimbiss",es:"Comida rápida",it:"Fast food",pt:"Comida rápida",nl:"Snackbar",tr:"Fast food"},
+ fd_cafe:{fr:"Café",en:"Café",de:"Café",es:"Cafetería",it:"Caffè",pt:"Café",nl:"Café",tr:"Kafe"},
+ fd_bar:{fr:"Bar",en:"Bar",de:"Bar",es:"Bar",it:"Bar",pt:"Bar",nl:"Bar",tr:"Bar"},
+ fd_pub:{fr:"Pub",en:"Pub",de:"Kneipe",es:"Pub",it:"Pub",pt:"Pub",nl:"Pub",tr:"Pub"},
+ fd_bierg:{fr:"Biergarten",en:"Beer garden",de:"Biergarten",es:"Cervecería al aire libre",it:"Birreria all’aperto",pt:"Cervejaria ao ar livre",nl:"Biertuin",tr:"Bira bahçesi"},
+ cu_french:{fr:"Cuisine française",en:"French cuisine",de:"Französische Küche",es:"Cocina francesa",it:"Cucina francese",pt:"Cozinha francesa",nl:"Franse keuken",tr:"Fransız mutfağı"},
+ cu_regional:{fr:"Cuisine alsacienne",en:"Alsatian cuisine",de:"Elsässische Küche",es:"Cocina alsaciana",it:"Cucina alsaziana",pt:"Cozinha alsaciana",nl:"Elzasser keuken",tr:"Alsas mutfağı"},
+ cu_italian:{fr:"Italien · pizzas",en:"Italian · pizza",de:"Italienisch · Pizza",es:"Italiano · pizzas",it:"Italiano · pizza",pt:"Italiano · pizzas",nl:"Italiaans · pizza",tr:"İtalyan · pizza"},
+ cu_asian:{fr:"Cuisine asiatique",en:"Asian cuisine",de:"Asiatische Küche",es:"Cocina asiática",it:"Cucina asiatica",pt:"Cozinha asiática",nl:"Aziatische keuken",tr:"Asya mutfağı"},
+ cu_japanese:{fr:"Japonais · sushis",en:"Japanese · sushi",de:"Japanisch · Sushi",es:"Japonés · sushi",it:"Giapponese · sushi",pt:"Japonês · sushi",nl:"Japans · sushi",tr:"Japon · suşi"},
+ cu_indian:{fr:"Cuisine indienne",en:"Indian cuisine",de:"Indische Küche",es:"Cocina india",it:"Cucina indiana",pt:"Cozinha indiana",nl:"Indiase keuken",tr:"Hint mutfağı"},
+ cu_burger:{fr:"Burgers",en:"Burgers",de:"Burger",es:"Hamburguesas",it:"Hamburger",pt:"Hambúrgueres",nl:"Burgers",tr:"Burger"},
+ cu_kebab:{fr:"Kebab",en:"Kebab",de:"Döner",es:"Kebab",it:"Kebab",pt:"Kebab",nl:"Kebab",tr:"Kebap"},
+ cu_turkish:{fr:"Cuisine turque",en:"Turkish cuisine",de:"Türkische Küche",es:"Cocina turca",it:"Cucina turca",pt:"Cozinha turca",nl:"Turkse keuken",tr:"Türk mutfağı"},
+ cu_grill:{fr:"Grillades",en:"Grill",de:"Grill",es:"Parrilla",it:"Grigliate",pt:"Grelhados",nl:"Grill",tr:"Izgara"},
+ cu_seafood:{fr:"Poissons et fruits de mer",en:"Fish and seafood",de:"Fisch und Meeresfrüchte",es:"Pescado y marisco",it:"Pesce e frutti di mare",pt:"Peixe e marisco",nl:"Vis en zeevruchten",tr:"Balık ve deniz ürünleri"},
+ cu_crepe:{fr:"Crêperie",en:"Crêpes",de:"Crêperie",es:"Crepería",it:"Creperia",pt:"Creperia",nl:"Crêperie",tr:"Krep"},
+ cu_mexican:{fr:"Cuisine mexicaine",en:"Mexican cuisine",de:"Mexikanische Küche",es:"Cocina mexicana",it:"Cucina messicana",pt:"Cozinha mexicana",nl:"Mexicaanse keuken",tr:"Meksika mutfağı"},
+ cu_lebanese:{fr:"Cuisine libanaise",en:"Lebanese cuisine",de:"Libanesische Küche",es:"Cocina libanesa",it:"Cucina libanese",pt:"Cozinha libanesa",nl:"Libanese keuken",tr:"Lübnan mutfağı"},
+ cu_wine:{fr:"Bar à vins",en:"Wine bar",de:"Weinbar",es:"Bar de vinos",it:"Enoteca",pt:"Bar de vinhos",nl:"Wijnbar",tr:"Şarap barı"}};
+const QT_CUI=[[/regional|alsa|elsa/,"cu_regional"],[/french|brasserie|bistro/,"cu_french"],[/italian|pizza|pasta/,"cu_italian"],[/japanese|sushi|ramen/,"cu_japanese"],[/chinese|asian|thai|vietnam|korean|wok/,"cu_asian"],[/indian|pakistan/,"cu_indian"],[/burger/,"cu_burger"],[/kebab|doner|döner/,"cu_kebab"],[/turkish/,"cu_turkish"],[/steak|grill|barbecue|bbq/,"cu_grill"],[/seafood|fish/,"cu_seafood"],[/crepe|crêpe/,"cu_crepe"],[/mexican|tex/,"cu_mexican"],[/lebanese|oriental/,"cu_lebanese"]];
+const QT_CAT={supermarket:["shop","sh_super"],convenience:["shop","sh_conv"],bakery:["shop","sh_bakery"],pastry:["shop","sh_pastry"],butcher:["shop","sh_butcher"],greengrocer:["shop","sh_green"],deli:["shop","sh_deli"],tobacco:["shop","sh_tabac"],newsagent:["shop","sh_tabac"],pharmacy:["shop","sh_pharma"],restaurant:["rest","fd_rest"],fast_food:["rest","fd_fast"],cafe:["bar","fd_cafe"],bar:["bar","fd_bar"],pub:["bar","fd_pub"],biergarten:["bar","fd_bierg"],wine_bar:["bar","cu_wine"]};
+const qtSlug=a=>"qt-"+normA(a).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
+const qtDist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return Math.round(2*R*Math.asin(Math.sqrt(h)))};
+const qtWalk=d=>Math.max(1,Math.round(d*1.25/75)),qtCar=d=>Math.max(1,Math.round(d*1.4/450+1));
+const qtKm=d=>d<1000?(Math.round(d/10)*10)+" m":(d/1000).toFixed(1).replace(".",",")+" km";
+let livQt={};
+async function qtGeo(adr){const tries=[`https://data.geopf.fr/geocodage/search?q=${encodeURIComponent(adr)}&limit=1`,`https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(adr)}&limit=1`];
+  for(const u of tries){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const f=(j.features||[])[0];if(f&&f.geometry)return {lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],label:f.properties&&f.properties.label||adr}}catch(e){}}
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=fr&q=${encodeURIComponent(adr)}`);const j=await r.json();if(j[0])return {lat:+j[0].lat,lon:+j[0].lon,label:adr}}catch(e){}
+  return null}
+async function qtSearch(adr,step){step&&step("Recherche de l'adresse…");const g=await qtGeo(adr);if(!g)throw new Error("adresse");
+  const {lat,lon}=g,R=2500;const q=`[out:json][timeout:30];(nwr(around:${R},${lat},${lon})[shop~"^(supermarket|convenience|bakery|pastry|butcher|greengrocer|deli|tobacco|newsagent)$"][name];nwr(around:${R},${lat},${lon})[amenity~"^(pharmacy|restaurant|fast_food|cafe|bar|pub|biergarten)$"][name];nwr(around:900,${lat},${lon})[highway=bus_stop][name];nwr(around:900,${lat},${lon})[railway~"^(tram_stop|halt|station)$"][name];);out center tags;`;
+  step&&step("Recherche des commerces, restaurants et arrêts autour…");let j=null;
+  for(const u of ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"]){try{const r=await fetch(u,{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}});if(r.ok){j=await r.json();break}}catch(e){}}
+  if(!j)throw new Error("overpass");
+  const items=[],stops={};
+  for(const e of j.elements||[]){const t=e.tags||{},la=e.lat??(e.center||{}).lat,lo=e.lon??(e.center||{}).lon;if(la==null)continue;const d=qtDist(lat,lon,la,lo);
+    if(t.highway==="bus_stop"||t.railway){const k=normA(t.name);const s=stops[k];const lines=String(t.route_ref||"").split(/[;,]/).map(x=>x.trim()).filter(Boolean);const tram=!!t.railway;
+      if(!s||d<s.d)stops[k]={cat:"stop",nom:t.name,d,lat:la,lon:lo,lines:[...new Set([...(s?s.lines:[]),...lines])],tram:tram||(s&&s.tram)};else s.lines=[...new Set([...s.lines,...lines])];continue}
+    let ty=t.shop||t.amenity;if(t.amenity==="bar"&&/wine/.test(t.drink||t["bar"]||t.cuisine||""))ty="wine_bar";const C=QT_CAT[ty];if(!C)continue;
+    let lab=C[1];if(C[0]==="rest"&&t.cuisine){const cu=QT_CUI.find(([re])=>re.test(String(t.cuisine).toLowerCase()));if(cu)lab=cu[1]}
+    const adr2=[[t["addr:housenumber"],t["addr:street"]].filter(Boolean).join(" "),t["addr:city"]].filter(Boolean).join(", ");
+    items.push({cat:C[0],ty,lab,nom:t.name,d,lat:la,lon:lo,adr:adr2})}
+  const seen=new Set(),uniq=items.sort((a,b)=>a.d-b.d).filter(x=>{const k=x.cat+normA(x.nom);if(seen.has(k))return false;seen.add(k);return true});
+  /* pré-sélection : les plus proches de chaque sorte */
+  const cnt={};const lim={supermarket:2,convenience:1,bakery:2,pastry:1,butcher:1,greengrocer:1,deli:1,tobacco:1,newsagent:1,pharmacy:1};
+  let nr=0,nb=0;for(const x of uniq){if(x.cat==="shop"){cnt[x.ty]=(cnt[x.ty]||0)+1;x.keep=cnt[x.ty]<=(lim[x.ty]||1)&&x.d<=2000}else if(x.cat==="rest"){x.keep=x.ty==="restaurant"&&nr<6&&x.d<=2500;if(x.keep)nr++}else if(x.cat==="bar"){x.keep=nb<4&&x.d<=2000;if(x.keep)nb++}}
+  const st=Object.values(stops).sort((a,b)=>a.d-b.d).slice(0,8);st.forEach((x,i)=>x.keep=i<3);
+  return {adr,label:g.label,lat,lon,at:nowIso(),items:[...uniq.slice(0,120),...st]}}
+async function qtGet(adr){const k=qtSlug(adr);if(livQt[k]===undefined){try{const s=await db.doc("config/"+k).get();livQt[k]=s.exists?s.data():null}catch(e){livQt[k]=null}}return livQt[k]}
+function qtBoxHtml(l,q){const adr=livAddr(l),Q=livQt[qtSlug(adr)],busy=livBusy&&/Recherche/.test(livBusy);
+  if(q!=="auto")return "";
+  if(!adr)return `<div class="band" style="margin-top:8px">Ajoutez l'adresse dans la fiche info (rubrique Adresse) pour chercher le quartier.</div>`;
+  const grp=[["shop","Commerces"],["rest","Restaurants"],["bar","Bars et cafés"],["stop","Arrêts de bus et de tram"]];
+  const lab=k=>(QT_TR[k]||(livTpl&&livTpl.t[k])||{fr:k}).fr;
+  return `<div class="hint" style="margin-top:8px">Adresse utilisée : <b>${esc(adr)}</b></div>
+   <div class="inline" style="margin-top:8px">${busy?"":`<button class="btn${Q?"":" pri"}" type="button" id="qtGo">🔎 ${Q?"Relancer la recherche":"Chercher autour de l'adresse"}</button>`}</div>
+   ${Q?`<div class="hint" style="margin-top:6px">Cochez ce que vous voulez voir dans le livret (les plus proches sont déjà cochés). Le quartier est partagé par tous les logements de cette adresse. Vous pouvez ajouter un petit mot sur un restaurant ou un bar : il sera traduit.</div>
+    ${grp.map(([c,t])=>{const L=Q.items.map((x,i)=>({...x,i})).filter(x=>x.cat===c);if(!L.length)return `<div class="field"><span class="lbl">${t}</span><span class="hint">Rien trouvé à proximité.</span></div>`;
+      return `<div class="field"><span class="lbl">${t} · ${L.filter(x=>x.keep).length} choisi${L.filter(x=>x.keep).length>1?"s":""}</span><div style="display:grid;gap:4px">${L.slice(0,c==="shop"?30:20).map(x=>`<div style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;${x.keep?"background:var(--soft,#f4efe4)":""}"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-qtk="${x.i}" ${x.keep?"checked":""} style="margin-top:3px"><span style="flex:1"><b>${esc(x.nom)}</b> <span class="hint">· ${c==="stop"?(x.tram?"Tram":"Bus")+(x.lines&&x.lines.length?" "+esc(x.lines.join(", ")):""):esc(lab(x.lab))} · ${qtKm(x.d)}</span>${x.adr?`<br><span class="hint">${esc(x.adr)}</span>`:""}</span></label>${x.keep&&(c==="rest"||c==="bar")?`<input type="text" data-qtn="${x.i}" value="${esc(x.note||"")}" placeholder="Petit mot (facultatif), ex. : terrasse agréable, tartes flambées" aria-label="Petit mot sur ${esc(x.nom)}" style="margin-top:6px">`:""}</div>`).join("")}</div></div>`}).join("")}`:""}`}
+function qtBind(l,s){const adr=livAddr(l),k=qtSlug(adr);
+  const save=Q=>{livQt[k]=Q;return db.doc("config/"+k).set(Q).catch(e=>toast(failMsg(e)))};
+  if($("#qtGo"))$("#qtGo").onclick=async()=>{try{livBusy="Recherche…";renderLogSheet();const old=livQt[k];const Q=await qtSearch(adr,m=>{livBusy=m;renderLogSheet()});
+      if(old&&old.items){const ok=new Map(old.items.map(x=>[x.cat+normA(x.nom),x]));for(const x of Q.items){const o=ok.get(x.cat+normA(x.nom));if(o){x.keep=o.keep;if(o.note)x.note=o.note}}}
+      await save(Q);livBusy="";renderLogSheet();toast(Q.items.length+" adresses trouvées autour du logement")}
+    catch(e){livBusy="";renderLogSheet();toast(e&&e.message==="adresse"?"Adresse introuvable : vérifiez la rubrique Adresse de la fiche (numéro, rue, code postal, ville)":"La recherche n'a pas abouti : vérifiez la connexion et réessayez dans un moment")}};
+  s.querySelectorAll("[data-qtk]").forEach(c=>c.onchange=()=>{const Q=livQt[k];if(!Q)return;Q.items[+c.dataset.qtk].keep=c.checked;save(Q);renderLogSheet()});
+  s.querySelectorAll("[data-qtn]").forEach(c=>c.onchange=()=>{const Q=livQt[k];if(!Q)return;Q.items[+c.dataset.qtn].note=c.value.trim();save(Q)})}
+/* fabrique les rubriques « Vous déplacer », « Commerces » et « Bonnes tables & bars » à partir du quartier choisi */
+function qtSections(tpl,Q,adr,D,noteTr){const pin=(tpl.match(/<a class="maplink"[^>]*>(<svg[\s\S]*?<\/svg>)/)||[])[1]||"",bus=(tpl.match(/<span class="pt">(<svg[\s\S]*?<\/svg>)/)||[])[1]||"";
+  const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const map=(nom,a)=>`<a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([nom,a].filter(Boolean).join(", "))}" target="_blank" rel="noopener">${pin}<span data-t="map">${e(D.map.fr)}</span></a>`;
+  const tm=d=>qtWalk(d)<=20?`<b>${qtWalk(d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span>${qtWalk(d)>8?`<br><b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`:""}`:`<b>${qtCar(d)} min</b> <span data-t="car">${e(D.car.fr)}</span>`;
+  const city=(adr.match(/\d{5}\s+([^,\n]+)/)||[])[1]||"";
+  const place=x=>{const a=x.adr||city;const nk=x.note?noteTr(x.note):null;return `<div class="place"><div><h3>${e(x.nom)}</h3><p class="tag" data-t="${x.lab}">${e((D[x.lab]||{fr:x.lab}).fr)}</p>${nk?`<p data-t="${nk}">${e(D[nk].fr)}</p>`:""}${x.adr?`<p class="meta">${e(x.adr)}</p>`:""}${map(x.nom,a)}</div>
+<p class="meta tr">${tm(x.d)}</p></div>`};
+  const K=c=>Q.items.filter(x=>x.cat===c&&x.keep).sort((a,b)=>a.d-b.d);
+  const stops=K("stop"),shops=K("shop"),rest=K("rest"),bars=K("bar");
+  D.qa_addr=Object.fromEntries(Object.entries(QT_TR.qa_addr).map(([l,v])=>[l,v.replace("{ADR}",adr)]));
+  const around=`<section id="around" class="sec">
+<p class="eye"><span data-t="g_eye">${e(D.g_eye.fr)}</span></p><h2 class="h"><span data-t="g_title">${e(D.g_title.fr)}</span></h2><div class="rule"></div>
+<p class="lead" data-t="qa_addr">${e(D.qa_addr.fr)}</p>
+<p>${map("",adr)}</p>${stops.length?`<h3 class="sub"><span data-t="qa_stops">${e(D.qa_stops.fr)}</span></h3><div class="dests">${stops.map(x=>`<div class="dest"><div class="dh"><h3>${e(x.nom)}</h3><span class="meta">${qtKm(x.d)}</span></div>
+<div class="modes"><span><b>${qtWalk(x.d)} min</b> <span data-t="walk">${e(D.walk.fr)}</span></span>${x.lines&&x.lines.length?`<span class="pt">${bus}<span data-t="qa_line">${e(D.qa_line.fr)}</span> ${e(x.lines.join(", "))}</span>`:`<span class="pt">${bus}${x.tram?"Tram":"Bus"}</span>`}</div></div>`).join("")}</div>`:""}
+</section>`;
+  const shopsH=shops.length?`<section id="shops" class="sec">
+<img class="banner" src="{{IMG:courses.jpg}}" alt="" loading="lazy">
+<p class="eye"><span data-t="s_eye">${e(D.s_eye.fr)}</span></p><h2 class="h"><span data-t="s_title">${e(D.s_title.fr)}</span></h2><div class="rule"></div>
+<p class="lead" data-t="qs_intro">${e(D.qs_intro.fr)}</p><div class="places">${shops.map(place).join("")}</div>
+</section>`:"";
+  const foodH=rest.length||bars.length?`<section id="food" class="sec">
+<div class="strip"><img src="{{IMG:food.jpg}}" alt="" loading="lazy"><img src="{{IMG:mojito.jpg}}" alt="" loading="lazy"><img src="{{IMG:cocktail.jpg}}" alt="" loading="lazy"></div>
+<p class="eye"><span data-t="f_eye">${e(D.f_eye.fr)}</span></p><h2 class="h"><span data-t="f_title">${e(D.f_title.fr)}</span></h2><div class="rule"></div>
+<p class="lead" data-t="qf_intro">${e(D.qf_intro.fr)}</p>
+${rest.length?`<h3 class="sub"><span data-t="f_rest">${e(D.f_rest.fr)}</span></h3><div class="places">${rest.map(place).join("")}</div>`:""}${bars.length?`<h3 class="sub"><span data-t="f_bars">${e(D.f_bars.fr)}</span></h3><div class="places">${bars.map(place).join("")}</div>`:""}
+</section>`:"";
+  return {around,shops:shopsH,food:foodH}}
+
+
 const LIV_L=["fr","en","de","es","it","pt","nl","tr"];
 const LIV_F=[["w_p1","Histoire du logement",3,"Ex. : les propriétaires ont rénové cette ancienne ferme…"],["w_p2","Bienvenue (2e paragraphe)",2],["w_p3","Bienvenue (3e paragraphe)",2],
   ["arr_v","Arrivée",1],["dep_v","Départ",1],["dep_n","Au départ (les clés)",1],["acc","Accès au logement",2,"Ex. : escalier de gauche, appartement de gauche. Jamais de code ici : le livret est public."],
@@ -1901,7 +2014,7 @@ let livTpl=null,livBusy="",livUp={},livQrP=null;
 async function livLoad(){if(!livTpl){const [h,t]=await Promise.all([fetch("livret/modele.html").then(r=>{if(!r.ok)throw 0;return r.text()}),fetch("livret/textes.json").then(r=>{if(!r.ok)throw 0;return r.json()})]);livTpl={h,t}}return livTpl}
 const livFiche=(l,k)=>(((l.fiche||{})[k]||{}).valeur||"").trim();
 const livAddr=l=>livFiche(l,"adresse")||l.adresse||"";
-const livQ=l=>{const L=l.livret||{};if(L.q!=null)return L.q;const a=normA(livAddr(l));return /48 rue de saint.louis/.test(a)&&/huningue/.test(a)?"hun48":""};
+const livQ=l=>{const L=l.livret||{};if(L.q!=null)return L.q;const a=normA(livAddr(l));return /48 rue de saint.louis/.test(a)&&/huningue/.test(a)?"hun48":"auto"};
 const livSlug=l=>normA(l.nom).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-guide";
 const livSansCode=t=>String(t||"").split("\n").filter(x=>!/code|cadenas|bo[iî]te\s+[àa]\s+cl|keybox|digicode/i.test(x)).join("\n").trim();
 function livWifi(l){const L=l.livret||{};const k=entKeys(livFiche(l,"wifi")),e=entKeys((l.entree||{}).texte||"");
@@ -1926,8 +2039,10 @@ function renderLivret(l,head,s,sy){
     ${LIV_F.map(([k,t,r,ph2])=>`<div class="field"><label for="livf_${k}">${t}</label>${r>1?`<textarea id="livf_${k}" data-livf="${k}" rows="${r}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">${esc(V[k])}</textarea>`:`<input type="text" id="livf_${k}" data-livf="${k}" value="${esc(V[k])}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">`}${k==="acc"&&/\d{3,}/.test(V[k])?`<span class="hint" style="color:var(--crit)">Vérifiez qu'il n'y a pas de code : le livret est public.</span>`:""}</div>`).join("")}
     <div class="field"><label for="livCap">Capacité maximale (personnes)</label><input type="number" id="livCap" min="1" inputmode="numeric" value="${esc(livCap(l))}" style="max-width:120px"></div>
     <span class="hint">Une case vide = la rubrique n'apparaît pas dans le livret.</span></div>
-  <div class="box"><h3>Quartier</h3><div class="field"><label for="livQ">Bus, commerces, restaurants autour du logement</label><select id="livQ"><option value="hun48" ${q==="hun48"?"selected":""}>Huningue · 48 rue de Saint-Louis</option><option value="" ${q?"":"selected"}>Pas de quartier (ces rubriques sont masquées)</option></select></div>
+  <div class="box"><h3>Quartier</h3><div class="field"><label for="livQ">Bus, commerces, restaurants autour du logement</label><select id="livQ"><option value="auto" ${q==="auto"?"selected":""}>Autour de l'adresse de la fiche (recherche automatique)</option><option value="hun48" ${q==="hun48"?"selected":""}>Huningue · 48 rue de Saint-Louis (modèle)</option><option value="" ${q?"":"selected"}>Pas de quartier (ces rubriques sont masquées)</option></select></div>
+    ${qtBoxHtml(l,q)}
     <span class="hint">Les escapades (Europa-Park, Colmar, Strasbourg…) apparaissent pour tous les logements ; les distances ne sont indiquées que pour Huningue.</span></div></div>`;
+  if(q==="auto"&&livAddr(l)&&livQt[qtSlug(livAddr(l))]===undefined)qtGet(livAddr(l)).then(()=>{if(logOpen===l.nom&&lsTab==="livret")renderLogSheet()});
   s.scrollTop=sy;
   const sv=(patch,msg)=>db.doc("logements/"+l.id).update({livret:patch}).then(()=>msg&&toast(msg),e=>toast(failMsg(e)));
   s.querySelectorAll("[data-livf]").forEach(i=>i.onchange=()=>{const k=i.dataset.livf;l.livret=l.livret||{};l.livret.f={...(l.livret.f||{}),[k]:i.value.trim()};sv({f:{[k]:i.value.trim()}},"Enregistré")});
@@ -1941,6 +2056,7 @@ function renderLivret(l,head,s,sy){
       try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Livret "+l.nom});return}}catch(e){if(e&&e.name==="AbortError")return}
       const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="index.html";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast("Livret créé : déposez index.html dans le projet Netlify "+livSlug(l))}
     catch(e){console.error(e);if(w)w.close();livBusy="";renderLogSheet();toast("Le livret n'a pas pu se créer : vérifiez la connexion et réessayez")}};
+  qtBind(l,s);
   if($("#livGo"))$("#livGo").onclick=()=>go(false);if($("#livSee"))$("#livSee").onclick=()=>go(true)}
 function livQr(text){if(!livQrP)livQrP=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";sc.onload=res;sc.onerror=()=>{livQrP=null;rej(new Error("qr"))};document.head.appendChild(sc)});
   return livQrP.then(()=>{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),c=document.createElement("canvas"),sz=8,m=4;c.width=c.height=(n+2*m)*sz;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#1E1D1A";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*sz,(r+m)*sz,sz,sz);return c.toDataURL("image/png")})}
@@ -1970,7 +2086,14 @@ async function livBuild(l,step){const {h:tpl,t:T0}=await livLoad();const T=JSON.
   if(!cap)rm(/<div class="row"><div class="ih">(?:(?!<div class="row">)[\s\S])*?data-t="rp">\{\{T:rp\}\}<\/p><\/div>/);
   if(!V.rb)rm(/<div class="row"><div class="ih">(?:(?!<div class="row">)[\s\S])*?data-t="rb">\{\{T:rb\}\}<\/p><\/div>/);
   if(!W.n&&!W.p)rm(/<div class="wifi">[\s\S]*?<\/div><\/div>/);
-  if(q!=="hun48"){for(const id of ["around","shops","food"]){rm(new RegExp('<section id="'+id+'" class="sec">[\\s\\S]*?</section>'));rm(new RegExp('<button type="button" class="chip" data-go="'+id+'">[\\s\\S]*?</button>'))}
+  let QS=null;if(q==="auto"&&livAddr(l)){const Q=await qtGet(livAddr(l));if(Q&&Q.items&&Q.items.some(x=>x.keep)){
+      Object.assign(D,QT_TR);const notes=Q.items.filter(x=>x.keep&&x.note&&(x.cat==="rest"||x.cat==="bar"));const NK={};let ni=0;
+      for(const x of notes){const fr=x.note,key=trKey(fr),cur=TR[key]||{};step&&step("Traduction des petits mots ("+(++ni)+"/"+notes.length+")…");const miss=LIV_L.slice(1).filter(tl=>!cur[tl]);const got=await Promise.all(miss.map(tl=>trOne(fr,tl).catch(()=>null)));const o={...cur};miss.forEach((tl,i)=>{if(got[i])o[tl]=got[i]});TR[key]=o;if(miss.some((tl,i)=>got[i]))db.doc("logements/"+l.id).update({livret:{tr:{[key]:o}}}).catch(()=>{});
+        const dk="qn_"+(ni);D[dk]=Object.fromEntries(LIV_L.map(z=>[z,z==="fr"?fr:(o[z]||fr)]));NK[fr]=dk}
+      QS=qtSections(h,Q,livAddr(l),D,fr=>NK[fr])}}
+  if(QS){for(const id of ["around","shops","food"]){const re=new RegExp('<section id="'+id+'" class="sec">[\\s\\S]*?</section>');if(QS[id])h=h.replace(re,()=>QS[id]);else{rm(re);rm(new RegExp('<button type="button" class="chip" data-go="'+id+'">[\\s\\S]*?</button>'))}}
+    h=h.replace(/<p class="tag">[^<]*?km · /g,'<p class="tag">').replace(/<h3 class="city">([^<]*?) <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'<h3 class="city">$1</h3>').replace(/(<h3 class="city">)<span data-t="strasbourg">([^<]*)<\/span> <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'$1<span data-t="strasbourg">$2</span></h3>').replace(/(<p class="meta">[^<]*?) · \d+ min<\/p>/g,"$1</p>")}
+  else if(q!=="hun48"){for(const id of ["around","shops","food"]){rm(new RegExp('<section id="'+id+'" class="sec">[\\s\\S]*?</section>'));rm(new RegExp('<button type="button" class="chip" data-go="'+id+'">[\\s\\S]*?</button>'))}
     h=h.replace(/<p class="tag">[^<]*?km · /g,'<p class="tag">').replace(/<h3 class="city">([^<]*?) <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'<h3 class="city">$1</h3>').replace(/(<h3 class="city">)<span data-t="strasbourg">([^<]*)<\/span> <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'$1<span data-t="strasbourg">$2</span></h3>').replace(/(<p class="meta">[^<]*?) · \d+ min<\/p>/g,"$1</p>")}
   /* textes */
   const ville=(livAddr(l).match(/\d{5}\s+([^,\n]+)/)||[])[1]||l.lieu||"";
