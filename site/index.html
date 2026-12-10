@@ -2034,10 +2034,20 @@ const livAddr=l=>livFiche(l,"adresse")||l.adresse||"";
 const livQ=l=>{const L=l.livret||{};if(L.q!=null)return L.q;const a=normA(livAddr(l));return /48 rue de saint.louis/.test(a)&&/huningue/.test(a)?"hun48":"auto"};
 const livSlug=l=>normA(l.nom).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-guide";
 const livSansCode=t=>String(t||"").split("\n").filter(x=>!/code|cadenas|bo[iî]te\s+[àa]\s+cl|keybox|digicode/i.test(x)).join("\n").trim();
+/* « Accès au logement » : repris des procédures d'entrée (légendes des photos, puis texte), sans codes, Wi-Fi, liens ni clés/ascenseur */
+function livAccDef(l){const E=l.entree||{},bad=x=>/code|cadenas|digicode|\d{4,}|wi-?fi|mot de passe|password|https?:|youtu|\bnom\s*:|^ascenseur\s*:|cl[ée]s remises|^arriv[ée]e\s*:|^portail|^interphone|réseau/i.test(x);
+  const clean=x=>String(x).replace(/\s*[,;(–-]?\s*(?:le |avec le |avec )?code\s*(?:de la boîte|d'accès)?\s*(?::|est|=)?\s*[\w#*-]*\d[\w#*-]*\)?/gi,"").replace(/\s*:?\s*\d{4,}[\w#*-]*/g,"").replace(/\s*:\s*$/,"").trim();
+  const fin=x=>{x=clean(x);if(bad(x))return "";x=x.trim().replace(/^[-–•*\d.)\s]+(?=\D)/,"");if(!x)return "";x=x[0].toUpperCase()+x.slice(1);return /[.!?…:]$/.test(x)?x:x+"."};
+  const cap=(E.photos||[]).map(x=>(x&&x.txt||"").trim()).filter(Boolean).flatMap(t=>t.split(/\n+/)).map(fin).filter(Boolean);
+  if(cap.length)return cap.join(" ");
+  const adr=normA(livAddr(l)).slice(0,12);let inWifi=false;
+  const tx=String(E.texte||"").split(/\n/).map(x=>x.trim()).filter(x=>{if(!x){inWifi=false;return false}if(/^(wi-?fi|video|vidéo)/i.test(x)){inWifi=true;return false}if(inWifi)return false;if(adr&&normA(x).startsWith(adr))return false;return true}).map(fin).filter(Boolean);
+  if(tx.length)return tx.join(" ");
+  return livFiche(l,"acces").split("\n").map(fin).filter(Boolean).join(" ")}
 function livWifi(l){const L=l.livret||{};const k=entKeys(livFiche(l,"wifi")),e=entKeys((l.entree||{}).texte||"");
   let n=k.wifiNom||e.wifiNom,p=k.wifiMdp||e.wifiMdp;if(!n&&!p){const w=livFiche(l,"wifi").split(/\n|\s*[\/|]\s*/).map(x=>x.trim()).filter(Boolean);if(w.length===2){n=w[0];p=w[1]}}
   return {n:L.wn!=null?L.wn:n||"",p:L.wp!=null?L.wp:p||""}}
-function livDefs(l,T){const q=livQ(l)==="hun48";return {w_p1:"",w_p2:T.w_p2.fr.replace(/\{\{NOM\}\}/g,l.nom),w_p3:T.w_p3.fr,arr_v:T.arr_v.fr,dep_v:T.dep_v.fr,dep_n:T.dep_n.fr,acc:livSansCode(livFiche(l,"acces")),
+function livDefs(l,T){const q=livQ(l)==="hun48";return {w_p1:"",w_p2:T.w_p2.fr.replace(/\{\{NOM\}\}/g,l.nom),w_p3:T.w_p3.fr,arr_v:T.arr_v.fr,dep_v:T.dep_v.fr,dep_n:T.dep_n.fr,acc:livAccDef(l),
   tv:livFiche(l,"tv"),nf:T.nf.fr,kit:T.kit.fr,heat:T.heat.fr,panel:"",linen:T.linen.fr,park:livFiche(l,"parking")||(q?T.park.fr:""),rb:q?T.rb.fr:livFiche(l,"poubelles")}}
 const livVals=(l,T)=>{const D=livDefs(l,T),F=(l.livret||{}).f||{};const o={};for(const [k] of LIV_F)o[k]=F[k]!=null?F[k]:D[k];return o};
 const livCap=l=>{const L=l.livret||{};if(L.cap!=null&&L.cap!=="")return L.cap;const m=String(l.capacite||l.voyageurs||"").match(/\d+/);return m?m[0]:""};
@@ -2053,7 +2063,7 @@ function renderLivret(l,head,s,sy){
       <div class="inline">${livUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn">${ph[k]?"Changer":"📷 Ajouter"}<input type="file" accept="image/*" hidden data-livph="${k}"></label>${ph[k]?`<button class="btn ghost" type="button" data-livphdel="${k}">Retirer</button>`:""}`}</div></div>`).join("")}</div>
   <div class="box"><h3>Wi-Fi</h3><div class="inline"><div class="field" style="flex:1"><label for="livWn">Réseau</label><input type="text" id="livWn" data-nomic value="${esc(W.n)}"></div><div class="field" style="flex:1"><label for="livWp">Mot de passe</label><input type="text" id="livWp" data-nomic value="${esc(W.p)}"></div></div><span class="hint">Un QR code est créé automatiquement pour se connecter. Laissez vide pour ne pas afficher de Wi-Fi.</span></div>
   <div class="box"><h3>Infos du logement</h3>
-    ${LIV_F.map(([k,t,r,ph2])=>`<div class="field"><label for="livf_${k}">${t}</label>${r>1?`<textarea id="livf_${k}" data-livf="${k}" rows="${r}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">${esc(V[k])}</textarea>`:`<input type="text" id="livf_${k}" data-livf="${k}" value="${esc(V[k])}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">`}${k==="acc"&&/\d{3,}/.test(V[k])?`<span class="hint" style="color:var(--crit)">Vérifiez qu'il n'y a pas de code : le livret est public.</span>`:""}</div>`).join("")}
+    ${LIV_F.map(([k,t,r,ph2])=>`<div class="field"><label for="livf_${k}">${t}</label>${r>1?`<textarea id="livf_${k}" data-livf="${k}" rows="${r}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">${esc(V[k])}</textarea>`:`<input type="text" id="livf_${k}" data-livf="${k}" value="${esc(V[k])}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">`}${k==="acc"?`<button type="button" class="lnk" data-livacc="1" style="justify-self:start;font-size:13px">↻ Reprendre depuis les procédures d'entrée</button>`:""}${k==="acc"&&/\d{3,}/.test(V[k])?`<span class="hint" style="color:var(--crit)">Vérifiez qu'il n'y a pas de code : le livret est public.</span>`:""}</div>`).join("")}
     <div class="field"><label for="livCap">Capacité maximale (personnes)</label><input type="number" id="livCap" min="1" inputmode="numeric" value="${esc(livCap(l))}" style="max-width:120px"></div>
     <span class="hint">Une case vide = la rubrique n'apparaît pas dans le livret.</span></div>
   <div class="box"><h3>Quartier</h3><div class="field"><label for="livQ">Bus, commerces, restaurants autour du logement</label><select id="livQ"><option value="auto" ${q==="auto"?"selected":""}>Autour de l'adresse de la fiche (recherche automatique)</option><option value="hun48" ${q==="hun48"?"selected":""}>Huningue · 48 rue de Saint-Louis (modèle)</option><option value="" ${q?"":"selected"}>Pas de quartier (ces rubriques sont masquées)</option></select></div>
@@ -2063,6 +2073,7 @@ function renderLivret(l,head,s,sy){
   s.scrollTop=sy;
   const sv=(patch,msg)=>db.doc("logements/"+l.id).update({livret:patch}).then(()=>msg&&toast(msg),e=>toast(failMsg(e)));
   s.querySelectorAll("[data-livf]").forEach(i=>i.onchange=()=>{const k=i.dataset.livf;l.livret=l.livret||{};l.livret.f={...(l.livret.f||{}),[k]:i.value.trim()};sv({f:{[k]:i.value.trim()}},"Enregistré")});
+  s.querySelectorAll("[data-livacc]").forEach(b=>b.onclick=()=>{const t=livAccDef(l);if(!t)return toast("Rien à reprendre : remplissez d'abord l'onglet Entrée (photos avec légendes ou texte)");l.livret=l.livret||{};l.livret.f={...(l.livret.f||{}),acc:t};sv({f:{acc:t}},"Accès repris des procédures d'entrée");renderLogSheet()});
   $("#livWn").onchange=e=>sv({wn:e.target.value.trim()},"Wi-Fi enregistré");$("#livWp").onchange=e=>sv({wp:e.target.value.trim()},"Wi-Fi enregistré");
   $("#livCap").onchange=e=>sv({cap:e.target.value.trim()},"Capacité enregistrée");$("#livQ").onchange=e=>sv({q:e.target.value},"Quartier enregistré");
   s.querySelectorAll("[data-livph]").forEach(i=>i.onchange=async()=>{const f=i.files[0],k=i.dataset.livph;i.value="";if(!f||!assets)return;livUp[k]=1;renderLogSheet();try{const id=await uploadOne(f);await sv({ph:{[k]:id}},"Photo enregistrée")}catch(e){toast(upErr(e))}delete livUp[k];if(lsTab==="livret")renderLogSheet()});
