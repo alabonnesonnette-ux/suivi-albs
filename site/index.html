@@ -1829,11 +1829,12 @@ function renderLogSheet(){
   const head=`<div class="wrap"><div class="sheethead"><h2>${esc(l?.nom||nom)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
   <div class="hint">${l?esc((l.lieu||"Sans secteur")+(l.ancien?" · ancien logement":"")):"Nom trouvé dans d'anciens dossiers"}${team?" · "+mine.length+" dossier"+(mine.length>1?"s":"")+" au total":""}</div>
   ${team&&l?`<div class="lstabs">${[["suivi","Suivi","📋","lt-suivi"],["fiche","Fiche info","🏠","lt-fiche"],["entree","Entrée","🔑","lt-entree"],["msg","Message auto","💬","lt-msg"],["menages","Ménage","🧽","lt-men"]].map(([k,t,i,c])=>`<button type="button" class="${c}" data-lstab="${k}" aria-pressed="${tab===k}"><span class="lti" aria-hidden="true">${i}</span><span class="ltt">${t}</span></button>`).join("")}</div>`:""}`;
-  if(tab==="fiche"){s.innerHTML=head+(team?`<div class="inline"><button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
+  if(tab==="fiche"){s.innerHTML=head+(team?`<div class="inline" style="flex-wrap:wrap"><button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button><button class="btn" type="button" data-lstab="livret">📖 Livret d'accueil</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
     if($("#lsPdf"))$("#lsPdf").onclick=()=>downloadFiches([l],"Fiche "+l.nom.replace(/œ/g,"oe").replace(/Œ/g,"Oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 '._-]/g,"").trim()+" "+today()+".pdf");
     if($("#rubVal")&&keep.rubVal!=null){$("#rubVal").value=keep.rubVal;if($("#rubLab")&&keep.rubLab!=null)$("#rubLab").value=keep.rubLab;if(keep.rubVis!=null)$("#rubVis").checked=keep.rubVis}
     if($("#asTxt"))$("#asTxt").value=keep.asTxt;bindFiche(l,team);if(team){attBind(l);pnBind(l)}return}
   if(tab==="entree"){renderEntree(l,head,s,sy);return}
+  if(tab==="livret"){renderLivret(l,head,s,sy);return}
   if(tab==="msg"){renderMsgs(l,head,s,sy);return}
   if(tab==="menages"){const ms=menages.filter(x=>norm(x.logement)===norm(l.nom));const g=new Map();for(const x of [...ms].sort((a,b)=>b.date.localeCompare(a.date))){const k=x.date.slice(0,7);if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
     const RQ=Object.entries(l.remarquesMenage||{}).map(([id,r])=>({id,...r})).filter(r=>!r.supprime).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -1889,6 +1890,104 @@ function renderLogSheet(){
   $("#lsNew").onclick=()=>{fLog=l?.nom||nom;const r=logOpen;openForm(null);fLog=null;retLog=r};
 }
 function back(){if(retLog){openLogSheet(retLog)}else closeSheet()}
+
+/* ---------- livret d'accueil (site web du logement, 8 langues) ---------- */
+const LIV_L=["fr","en","de","es","it","pt","nl","tr"];
+const LIV_F=[["w_p1","Histoire du logement",3,"Ex. : les propriétaires ont rénové cette ancienne ferme…"],["w_p2","Bienvenue (2e paragraphe)",2],["w_p3","Bienvenue (3e paragraphe)",2],
+  ["arr_v","Arrivée",1],["dep_v","Départ",1],["dep_n","Au départ (les clés)",1],["acc","Accès au logement",2,"Ex. : escalier de gauche, appartement de gauche. Jamais de code ici : le livret est public."],
+  ["tv","Télévision",2],["nf","Netflix",1],["kit","Cuisine",2],["heat","Chauffage",2],["panel","Tableau électrique",1],["linen","Linge",2],["park","Stationnement",2],["rb","Poubelles",2]];
+const LIV_PH=[["hero","Grande photo du haut"],["welcome","Photo « Bienvenue »"],["rules","Photo « Règles de la maison »"]];
+let livTpl=null,livBusy="",livUp={},livQrP=null;
+async function livLoad(){if(!livTpl){const [h,t]=await Promise.all([fetch("livret/modele.html").then(r=>{if(!r.ok)throw 0;return r.text()}),fetch("livret/textes.json").then(r=>{if(!r.ok)throw 0;return r.json()})]);livTpl={h,t}}return livTpl}
+const livFiche=(l,k)=>(((l.fiche||{})[k]||{}).valeur||"").trim();
+const livAddr=l=>livFiche(l,"adresse")||l.adresse||"";
+const livQ=l=>{const L=l.livret||{};if(L.q!=null)return L.q;const a=normA(livAddr(l));return /48 rue de saint.louis/.test(a)&&/huningue/.test(a)?"hun48":""};
+const livSlug=l=>normA(l.nom).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-guide";
+const livSansCode=t=>String(t||"").split("\n").filter(x=>!/code|cadenas|bo[iî]te\s+[àa]\s+cl|keybox|digicode/i.test(x)).join("\n").trim();
+function livWifi(l){const L=l.livret||{};const k=entKeys(livFiche(l,"wifi")),e=entKeys((l.entree||{}).texte||"");
+  let n=k.wifiNom||e.wifiNom,p=k.wifiMdp||e.wifiMdp;if(!n&&!p){const w=livFiche(l,"wifi").split(/\n|\s*[\/|]\s*/).map(x=>x.trim()).filter(Boolean);if(w.length===2){n=w[0];p=w[1]}}
+  return {n:L.wn!=null?L.wn:n||"",p:L.wp!=null?L.wp:p||""}}
+function livDefs(l,T){const q=livQ(l)==="hun48";return {w_p1:"",w_p2:T.w_p2.fr.replace(/\{\{NOM\}\}/g,l.nom),w_p3:T.w_p3.fr,arr_v:T.arr_v.fr,dep_v:T.dep_v.fr,dep_n:T.dep_n.fr,acc:livSansCode(livFiche(l,"acces")),
+  tv:livFiche(l,"tv"),nf:T.nf.fr,kit:T.kit.fr,heat:T.heat.fr,panel:"",linen:T.linen.fr,park:livFiche(l,"parking")||(q?T.park.fr:""),rb:q?T.rb.fr:livFiche(l,"poubelles")}}
+const livVals=(l,T)=>{const D=livDefs(l,T),F=(l.livret||{}).f||{};const o={};for(const [k] of LIV_F)o[k]=F[k]!=null?F[k]:D[k];return o};
+const livCap=l=>{const L=l.livret||{};if(L.cap!=null&&L.cap!=="")return L.cap;const m=String(l.capacite||l.voyageurs||"").match(/\d+/);return m?m[0]:""};
+function renderLivret(l,head,s,sy){
+  if(!livTpl){s.innerHTML=head+`<div class="box">Chargement du livret…</div></div>`;livLoad().then(()=>{if(logOpen===l.nom&&lsTab==="livret")renderLogSheet()},()=>{s.innerHTML=head+`<div class="box">Le modèle du livret n'a pas pu se charger : vérifiez la connexion.</div></div>`});return}
+  const T=livTpl.t,V=livVals(l,T),L=l.livret||{},W=livWifi(l),q=livQ(l),ph=L.ph||{};
+  s.innerHTML=head+`<div class="inline" style="margin-bottom:8px"><button class="btn ghost" type="button" data-lstab="fiche">← Fiche info</button></div>
+  <div class="box"><h3>📖 Livret d'accueil</h3><div class="hint">Le site que les voyageurs ouvrent sur leur téléphone, en 8 langues. Remplissez en français : l'appli traduit toute seule au moment de créer le livret. Tout est déjà pré-rempli depuis la fiche, modifiez ce qui ne va pas.</div>
+    <div class="inline" style="margin-top:10px;flex-wrap:wrap">${livBusy?`<div class="band" style="flex:1">${esc(livBusy)}</div>`:`<button class="btn pri" type="button" id="livGo">⬇ Créer le livret</button><button class="btn" type="button" id="livSee">👁 Aperçu</button>`}</div>
+    <div class="hint" style="margin-top:8px">Le fichier s'appelle <b>index.html</b> : déposez-le dans le projet Netlify <b>${esc(livSlug(l))}</b> (glisser-déposer dans « Deploys »). Le lien ne change pas à chaque mise à jour.</div></div>
+  <div class="box"><h3>Photos du livret</h3><div class="hint">Vos plus jolies photos du logement, choisies pour le livret.</div>
+    ${LIV_PH.map(([k,t])=>`<div class="field"><span class="lbl">${t}</span>${ph[k]?`<img src="${esc(blob(ph[k]))}" alt="" style="width:100%;max-width:340px;aspect-ratio:3/2;object-fit:cover;border-radius:10px;border:1px solid var(--line)">`:""}
+      <div class="inline">${livUp[k]?`<span class="hint">Envoi en cours…</span>`:`<label class="btn photo-btn">${ph[k]?"Changer":"📷 Ajouter"}<input type="file" accept="image/*" hidden data-livph="${k}"></label>${ph[k]?`<button class="btn ghost" type="button" data-livphdel="${k}">Retirer</button>`:""}`}</div></div>`).join("")}</div>
+  <div class="box"><h3>Wi-Fi</h3><div class="inline"><div class="field" style="flex:1"><label for="livWn">Réseau</label><input type="text" id="livWn" data-nomic value="${esc(W.n)}"></div><div class="field" style="flex:1"><label for="livWp">Mot de passe</label><input type="text" id="livWp" data-nomic value="${esc(W.p)}"></div></div><span class="hint">Un QR code est créé automatiquement pour se connecter. Laissez vide pour ne pas afficher de Wi-Fi.</span></div>
+  <div class="box"><h3>Infos du logement</h3>
+    ${LIV_F.map(([k,t,r,ph2])=>`<div class="field"><label for="livf_${k}">${t}</label>${r>1?`<textarea id="livf_${k}" data-livf="${k}" rows="${r}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">${esc(V[k])}</textarea>`:`<input type="text" id="livf_${k}" data-livf="${k}" value="${esc(V[k])}" placeholder="${esc(ph2||"Laissez vide pour ne pas l'afficher")}">`}${k==="acc"&&/\d{3,}/.test(V[k])?`<span class="hint" style="color:var(--crit)">Vérifiez qu'il n'y a pas de code : le livret est public.</span>`:""}</div>`).join("")}
+    <div class="field"><label for="livCap">Capacité maximale (personnes)</label><input type="number" id="livCap" min="1" inputmode="numeric" value="${esc(livCap(l))}" style="max-width:120px"></div>
+    <span class="hint">Une case vide = la rubrique n'apparaît pas dans le livret.</span></div>
+  <div class="box"><h3>Quartier</h3><div class="field"><label for="livQ">Bus, commerces, restaurants autour du logement</label><select id="livQ"><option value="hun48" ${q==="hun48"?"selected":""}>Huningue · 48 rue de Saint-Louis</option><option value="" ${q?"":"selected"}>Pas de quartier (ces rubriques sont masquées)</option></select></div>
+    <span class="hint">Les escapades (Europa-Park, Colmar, Strasbourg…) apparaissent pour tous les logements ; les distances ne sont indiquées que pour Huningue.</span></div></div>`;
+  s.scrollTop=sy;
+  const sv=(patch,msg)=>db.doc("logements/"+l.id).update({livret:patch}).then(()=>msg&&toast(msg),e=>toast(failMsg(e)));
+  s.querySelectorAll("[data-livf]").forEach(i=>i.onchange=()=>{const k=i.dataset.livf;l.livret=l.livret||{};l.livret.f={...(l.livret.f||{}),[k]:i.value.trim()};sv({f:{[k]:i.value.trim()}},"Enregistré")});
+  $("#livWn").onchange=e=>sv({wn:e.target.value.trim()},"Wi-Fi enregistré");$("#livWp").onchange=e=>sv({wp:e.target.value.trim()},"Wi-Fi enregistré");
+  $("#livCap").onchange=e=>sv({cap:e.target.value.trim()},"Capacité enregistrée");$("#livQ").onchange=e=>sv({q:e.target.value},"Quartier enregistré");
+  s.querySelectorAll("[data-livph]").forEach(i=>i.onchange=async()=>{const f=i.files[0],k=i.dataset.livph;i.value="";if(!f||!assets)return;livUp[k]=1;renderLogSheet();try{const id=await uploadOne(f);await sv({ph:{[k]:id}},"Photo enregistrée")}catch(e){toast(upErr(e))}delete livUp[k];if(lsTab==="livret")renderLogSheet()});
+  s.querySelectorAll("[data-livphdel]").forEach(b=>b.onclick=()=>sv({ph:{[b.dataset.livphdel]:""}},"Photo retirée"));
+  const go=async preview=>{const w=preview?window.open("","_blank"):null;try{const html=await livBuild(l,m=>{livBusy=m;renderLogSheet()});livBusy="";renderLogSheet();
+      const b=new Blob([html],{type:"text/html"});if(preview){const u=URL.createObjectURL(b);if(w)w.location=u;else location.href=u;return}
+      const file=new File([b],"index.html",{type:"text/html"});
+      try{if(matchMedia("(pointer:coarse)").matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"Livret "+l.nom});return}}catch(e){if(e&&e.name==="AbortError")return}
+      const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="index.html";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast("Livret créé : déposez index.html dans le projet Netlify "+livSlug(l))}
+    catch(e){console.error(e);if(w)w.close();livBusy="";renderLogSheet();toast("Le livret n'a pas pu se créer : vérifiez la connexion et réessayez")}};
+  if($("#livGo"))$("#livGo").onclick=()=>go(false);if($("#livSee"))$("#livSee").onclick=()=>go(true)}
+function livQr(text){if(!livQrP)livQrP=new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";sc.onload=res;sc.onerror=()=>{livQrP=null;rej(new Error("qr"))};document.head.appendChild(sc)});
+  return livQrP.then(()=>{const q=qrcode(0,"M");q.addData(text);q.make();const n=q.getModuleCount(),c=document.createElement("canvas"),sz=8,m=4;c.width=c.height=(n+2*m)*sz;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#1E1D1A";for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))g.fillRect((k+m)*sz,(r+m)*sz,sz,sz);return c.toDataURL("image/png")})}
+const livData=async url=>{const r=await fetch(url);if(!r.ok)throw new Error("img "+url);const b=await r.blob();return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)})};
+async function livPhoto(id){const r=await fetch(blob(id));if(!r.ok)throw new Error("img");const bmp=await createImageBitmap(await r.blob());const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.82)}
+async function livBuild(l,step){const {h:tpl,t:T0}=await livLoad();const T=JSON.parse(JSON.stringify(T0)),L=l.livret||{},V=livVals(l,T0),Df=livDefs(l,T0),W=livWifi(l),q=livQ(l),cap=livCap(l);
+  const D=T;delete D.w_p2;delete D.rp;const TR={...(L.tr||{})},add={};
+  const todo=LIV_F.map(x=>x[0]).filter(k=>V[k]&&!(k==="w_p2"&&V[k]===Df.w_p2)&&!(T0[k]&&T0[k].fr===V[k]));
+  let n=0,bad=0;const tot=todo.length;
+  for(const k of todo){const fr=V[k],key=trKey(fr),cur=TR[key]||{};step&&step("Traduction des textes du logement ("+(++n)+"/"+tot+")…");
+    const miss=LIV_L.slice(1).filter(tl=>!cur[tl]);const got=await Promise.all(miss.map(tl=>trOne(fr,tl).catch(()=>{bad++;return null})));
+    const o={...cur};miss.forEach((tl,i)=>{if(got[i])o[tl]=got[i]});if(miss.some((tl,i)=>got[i])){TR[key]=o;add[key]=o}}
+  if(Object.keys(add).length)db.doc("logements/"+l.id).update({livret:{tr:add}}).catch(()=>{});
+  for(const [k] of LIV_F){if(!V[k])continue;if(k==="w_p2"&&V[k]===Df.w_p2){D.w_p2=Object.fromEntries(LIV_L.map(x=>[x,T0.w_p2[x].replace(/\{\{NOM\}\}/g,l.nom)]));continue}
+    if(T0[k]&&T0[k].fr===V[k]){D[k]=T0[k];continue}const tr=TR[trKey(V[k])]||{};D[k]=Object.fromEntries(LIV_L.map(x=>[x,x==="fr"?V[k]:(tr[x]||V[k])]))}
+  if(cap)D.rp=Object.fromEntries(LIV_L.map(x=>[x,T0.rp[x].replace(/\{\{CAP\}\}/g,cap)]));
+  if(!D.acc_t)D.acc_t=T0.acc_t;
+  step&&step("Mise en page et photos…");
+  const e=x=>String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  let h=tpl;const rm=re=>{h=h.replace(re,"")};
+  /* rubriques vides retirées */
+  const gridK=["tv","nf","kit","heat","panel","linen","park"];
+  for(const k of gridK)if(!V[k])rm(new RegExp('<div class="item"><div class="ih">(?:(?!<div class="item">)[\\s\\S])*?data-t="'+k+'">\\{\\{T:'+k+'\\}\\}</p></div>'));
+  if(!V.acc)rm(/<div class="card" style="margin-top:12px">(?:(?!<div class="card")[\s\S])*?\{\{T:acc\}\}<\/p><\/div>/);
+  if(!V.w_p1)rm(/<p class="lead" data-t="w_p1">\{\{T:w_p1\}\}<\/p>/);if(!V.w_p2)rm(/<p class="lead" data-t="w_p2">\{\{T:w_p2\}\}<\/p>/);if(!V.w_p3)rm(/<p class="lead" data-t="w_p3">\{\{T:w_p3\}\}<\/p>/);
+  if(!V.dep_n)rm(/<p class="meta" data-t="dep_n">\{\{T:dep_n\}\}<\/p>/);
+  if(!cap)rm(/<div class="row"><div class="ih">(?:(?!<div class="row">)[\s\S])*?data-t="rp">\{\{T:rp\}\}<\/p><\/div>/);
+  if(!V.rb)rm(/<div class="row"><div class="ih">(?:(?!<div class="row">)[\s\S])*?data-t="rb">\{\{T:rb\}\}<\/p><\/div>/);
+  if(!W.n&&!W.p)rm(/<div class="wifi">[\s\S]*?<\/div><\/div>/);
+  if(q!=="hun48"){for(const id of ["around","shops","food"]){rm(new RegExp('<section id="'+id+'" class="sec">[\\s\\S]*?</section>'));rm(new RegExp('<button type="button" class="chip" data-go="'+id+'">[\\s\\S]*?</button>'))}
+    h=h.replace(/<p class="tag">[^<]*?km · /g,'<p class="tag">').replace(/<h3 class="city">([^<]*?) <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'<h3 class="city">$1</h3>').replace(/(<h3 class="city">)<span data-t="strasbourg">([^<]*)<\/span> <span class="meta">·[\s\S]*?<\/span><\/span><\/h3>/g,'$1<span data-t="strasbourg">$2</span></h3>').replace(/(<p class="meta">[^<]*?) · \d+ min<\/p>/g,"$1</p>")}
+  /* textes */
+  const ville=(livAddr(l).match(/\d{5}\s+([^,\n]+)/)||[])[1]||l.lieu||"";
+  h=h.replace(/\{\{T:(\w+)\}\}/g,(m,k)=>e(D[k]?D[k].fr:"")).replace(/\{\{NOM\}\}/g,e(l.nom)).replace(/\{\{LIEU\}\}/g,e((ville?ville.trim()+" · ":"")+"Alsace")).replace(/\{\{WIFI_NOM\}\}/g,e(W.n)).replace(/\{\{WIFI_MDP\}\}/g,e(W.p));
+  h=h.replace("__DATA__",()=>JSON.stringify(D).replace(/</g,"\\u003c"));
+  /* photos */
+  const ph=L.ph||{};const P={};for(const [k] of LIV_PH)if(ph[k]){try{P[k]=await livPhoto(ph[k])}catch(err){}}
+  const hero=P.hero||P.welcome||P.rules;
+  if(hero)h=h.replace("{{HERO}}",hero);else rm(/<div class="hero"><img src="\{\{HERO\}\}"[^>]*><\/div>/);
+  if(P.welcome)h=h.replace("{{WELCOME}}",P.welcome);else rm(/<img class="photo" src="\{\{WELCOME\}\}"[^>]*>/);
+  if(P.rules)h=h.replace("{{RULES}}",P.rules);else rm(/<img class="photo" src="\{\{RULES\}\}"[^>]*>/);
+  if(h.includes("{{QR}}")){try{h=h.replace("{{QR}}",await livQr("WIFI:T:WPA;S:"+W.n.replace(/([\;,:"])/g,"\\$1")+";P:"+W.p.replace(/([\;,:"])/g,"\\$1")+";;"))}catch(err){rm(/<div class="wq">[\s\S]*?<\/div>/)}}
+  const imgs=[...new Set([...h.matchAll(/\{\{IMG:([\w.-]+)\}\}/g)].map(m=>m[1]))];const U={};
+  await Promise.all(imgs.map(async f=>{U[f]=await livData("livret/img/"+f)}));
+  h=h.replace(/\{\{IMG:([\w.-]+)\}\}/g,(m,f)=>U[f]);
+  if(bad)toast("Certaines traductions n'ont pas pu se faire : le français est utilisé à la place. Recréez le livret plus tard pour compléter.");
+  return h}
 
 /* ---------- fiche logement ---------- */
 function ficheRows(l){const F=l.fiche||{};const tk=FICHE_TPL.map(t=>t[0]);const extra=Object.keys(F).filter(k=>k!=="stock"&&!tk.includes(k)&&!F[k].supprime).sort((a,b)=>(F[a].ordre||0)-(F[b].ordre||0));
