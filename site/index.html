@@ -3339,7 +3339,7 @@ function attCands(l){const T=" "+attN([((l.fiche||{}).adresse||{}).valeur,l.nom,
   out.sort((a,b)=>b.sc-a.sc||String(a.c.effet||"9").localeCompare(String(b.c.effet||"9")));
   const top=out[0],auto=top&&!out.some(o=>o!==top&&o.sc===top.sc&&attN(o.c.proprio)!==attN(top.c.proprio))?top:null;return {list:out,auto}}
 /* valeurs de l'attestation d'un logement : saisie enregistrée > contrat du Drive > fiche prospect > fiche logement */
-function attVals(l){const s=l.attest||{},pr=prospects.find(p=>p.logementId===l.id),pv=pr?pV(pr):{},fa=(()=>{const L=String(((l.fiche||{}).adresse||{}).valeur||"").split("\n").map(x=>x.trim()).filter(Boolean);return L[0]?(L[1]&&/^\d{5}\b/.test(L[1])?L[0]+", "+L[1]:L[0]):""})();
+function attVals(l){const s=l.attest||{},pr=prospects.find(p=>p.logementId===l.id)||prospects.find(p=>pLogs(pV(p)).some(x=>x.logementId===l.id)),pv=pr?pV(pr):{},fa=(()=>{const L=String(((l.fiche||{}).adresse||{}).valeur||"").split("\n").map(x=>x.trim()).filter(Boolean);return L[0]?(L[1]&&/^\d{5}\b/.test(L[1])?L[0]+", "+L[1]:L[0]):""})();
   const K=attCands(l);const pick=s.ctrId!==undefined?(s.ctrId?K.list.find(o=>o.c.id===s.ctrId)||{c:CTRS().find(c=>c.id===s.ctrId),adr:""}:null):K.auto;const c=pick&&pick.c||null;
   const socP=pv.statut_jur==="Par une société"&&pv.soc_nom;
   const P={proprio:socP?pv.soc_nom:andJoin(allOwners(pv).map(o=>o.nom).filter(Boolean)),qualite:socP?[pv.ctr_soc_forme,pv.ctr_soc_rcs].filter(Boolean).join(", "):"",proprio_adr:String((socP?pv.ctr_soc_siege:"")||pv.prop_adr||"").replace(/\n/g,", "),signe:"",effet:pv.ctr_debut||"",clause:pv.ctr_debut?"renonce":""};
@@ -3911,14 +3911,48 @@ function pFicheHtml(){const S=P_STEPS[prosStep],v=prosCur.v;
     ${sec.nonote?"":nOpen?`<div class="field" style="margin-top:8px"><label for="pf_${nk}">Note libre · ${esc(sec.t)}</label><textarea id="pf_${nk}" data-pk="${nk}" rows="2" placeholder="Ce que vous voulez noter">${esc(v[nk]||"")}</textarea></div>`:`<button type="button" class="lnk" data-psnote="${nk}" style="margin-top:6px">+ Ajouter une note</button>`}</div>`}).join("")}
   <div class="inline">${prosStep>0?`<button class="btn" type="button" data-pstep="${prosStep-1}">← ${P_STEPS[prosStep-1].n}</button>`:""}${prosStep<P_STEPS.length-1?`<button class="btn pri" type="button" data-pstep="${prosStep+1}">${P_STEPS[prosStep+1].n} →</button>`:`<button class="btn pri" type="button" data-ptab="lancement">Terminer</button>`}</div>
   ${pLogBox()}`}
+/* autres logements du même propriétaire : chacun devient un logement à part dans Logements */
+function pSubBox(L1){const v=prosCur.v,O=pLogs(v);if(!O.length)return "";const lieux=lieuxConnus(),pre=(L1&&L1.lieu)||(v.log_ville?lieux.find(y=>lieuKey(y)===lieuKey(v.log_ville))||"":"");
+  const rows=O.map((o,i)=>{const L=o.logementId&&logements.find(x=>x.id===o.logementId);const desc=[o.type,o.m2?o.m2+" m²":"",o.etage?(/^\d+$/.test(String(o.etage).trim())?o.etage+(String(o.etage).trim()==="1"?"er":"e")+" étage":o.etage):"",o.cap?o.cap+" voyageurs":""].filter(Boolean).join(" · ");
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:6px"><b style="font-size:14px">Logement ${i+2}${desc?` <span class="hint" style="font-weight:400">· ${esc(desc)}</span>`:""}</b>
+      ${L?`<div class="inline" style="flex-wrap:wrap"><span class="hint" style="flex:1">✓ Dans Logements sous le nom « ${esc(L.nom)} »</span><button class="btn" type="button" data-plog="${esc(L.nom)}">Ouvrir la fiche</button><button class="btn" type="button" data-psubpush="${i}">Mettre à jour</button></div>`
+        :`<div class="inline"><input type="text" id="pSubN${i}" data-nomic value="${esc(o.nom||"")}" placeholder="Nom dans Logements" aria-label="Nom du logement ${i+2}" style="flex:1"><button class="btn pri" type="button" data-psubc="${i}" style="flex:0 0 auto">Créer</button></div>`}</div>`}).join("");
+  const left=O.filter(o=>!(o.logementId&&logements.some(x=>x.id===o.logementId))).length;
+  return `<div class="box"><h3>🏢 Les autres logements de l'immeuble</h3><div class="hint">Chaque logement ajouté dans l'étape Logement devient un logement à part dans Logements, avec sa propre fiche info. Elle est pré-remplie avec ce qui est commun à l'immeuble (adresse, bâtiment, parking, poubelles, ménage, règles, packs) et ce que vous avez noté pour ce logement (type, surface, étage, voyageurs). Le code de la boîte à clés, le Wi-Fi, l'accès, le linge et les équipements sont à compléter dans chaque fiche, puisqu'ils changent d'un logement à l'autre.</div>
+    ${left?`<div class="field"><label for="pSubLieu">Secteur dans Logements</label><select id="pSubLieu"><option value="">Choisir…</option>${lieux.map(x=>`<option ${x===pre?"selected":""}>${esc(x)}</option>`).join("")}</select></div>`:""}
+    <div style="display:grid;gap:8px">${rows}</div>
+    ${left>1?`<button class="btn" type="button" id="pSubAll" style="margin-top:8px">Créer les ${left} logements d'un coup</button>`:""}</div>`}
+function pSubFiche(v,o){const addr=[v.log_adr,[v.log_cp,v.log_ville].filter(Boolean).join(" ")].filter(Boolean).join(", ");const sn=t=>v[snKey(t)]||"";
+  return {adresse:[pj(addr,o.cpl),true],
+    batiment:[pj(pl("Étages du bâtiment",v.bat_etages),pl("Étage du logement",o.etage),pl("Année de construction",v.log_annee)),true],
+    parking:[pj(v.park,v.park_det,sn("Parking")),true],
+    poubelles:[pj(pl("Emplacement",v.pb_lieu),pl("Collecte",v.pb_jours),pl("Tri",v.pb_tri),v.pb_tri_note,sn("Poubelles et tri")),true],
+    packs:[pj(packsPrix(v).map(([n,p])=>n+" : "+p+" €").join("\n"),v.packs_note),true],
+    consignes:[pj(pl("Ménage assuré par",v.men_qui),pl("Contact",v.men_nom),pl("Tarif ménage voyageur",v.men_tarif?v.men_tarif+" €":""),v.men_proto),true],
+    p_cap:["Capacité",pj([o.type,o.m2?o.m2+" m²":""].filter(Boolean).join(" · "),pl("Voyageurs max",o.cap),pl("Même propriétaire que",v.log_nom)),true],
+    p_regles:["Règles de séjour",pj(pl("Animaux",v.r_animaux),pl("Fumeurs",v.r_fumeur),v.r_autres),true]}}
+async function pSubCreate(i,lieu,quiet){const v=prosCur.v,O=pLogs(v).map(x=>({...x})),o=O[i];if(!o)return false;
+  const inp=$("#pSubN"+i),nom=((inp&&inp.value)||o.nom||"").trim();if(!nom){toast("Indiquez le nom du logement "+(i+2));return false}
+  if(!lieu){toast("Choisissez le secteur");return false}
+  let L=logByName(nom);if(L&&(L.id===prosCur.logementId||O.some((x,j)=>j!==i&&x.logementId===L.id))){toast("« "+nom+" » est déjà utilisé par un autre logement de ce prospect : choisissez un autre nom");return false}
+  if(!L){const ref=db.collection("logements").doc();await ref.set({nom,lieu,fiche:{}});L={id:ref.id,nom,lieu,fiche:{}}}
+  o.logementId=L.id;o.nom=o.nom||nom;v.logs=O;prosTouch();await prosFlush();
+  await pSubPush(L,o,true,quiet);return true}
+async function pSubPush(L,o,isNew,quiet){const F=pSubFiche(prosCur.v,o),old=L.fiche||{},patch={},now=nowIso();let n=0,i=0;
+  for(const [k,arr] of Object.entries(F)){const custom=k.startsWith("p_"),label=custom?arr[0]:null,val=(custom?arr[1]:arr[0])||"",vis=custom?arr[2]:arr[1];if(!val)continue;
+    const ol=old[k]||{};if((ol.valeur||"")===val&&!ol.supprime)continue;
+    const u={valeur:val,modifLe:now,par:who()};if(custom){u.label=label;u.ordre=Date.now()+(i++);u.supprime=false}
+    if(ol.menage==null)u.menage=vis;if(ol.valeur&&!ol.supprime)u.hist={["h"+Date.now().toString(36)+i]:{valeur:ol.valeur,le:now}};patch[k]=u;n++}
+  if(!n){if(!quiet)toast("La fiche de « "+L.nom+" » est déjà à jour");return}
+  try{await db.doc("logements/"+L.id).update({fiche:patch});if(!quiet)toast(isNew?"« "+L.nom+" » créé · fiche remplie ("+n+" rubriques)":n+" rubrique"+(n>1?"s":"")+" mise"+(n>1?"s":"")+" à jour")}catch(e){toast(failMsg(e))}}
 function pLogBox(){const L=prosCur.logementId&&logements.find(x=>x.id===prosCur.logementId);const v=prosCur.v,nom=(v.log_nom||"").trim(),dup=!L&&nom&&logByName(nom);
   const lieux=lieuxConnus(),pre=v.log_ville?lieux.find(y=>lieuKey(y)===lieuKey(v.log_ville))||"":"";
   if(L)return `<div class="box"><h3>Fiche dans Logements</h3><div class="hint">Ce prospect est dans Logements sous le nom « ${esc(L.nom)} ». Si vous changez des infos ici, mettez la fiche à jour : seules les rubriques modifiées changent, l'ancienne valeur reste dans l'historique.</div>
-    <div class="inline"><button class="btn" type="button" data-plog="${esc(L.nom)}">Ouvrir la fiche</button><button class="btn pri" type="button" id="pPush">Mettre à jour la fiche</button></div></div>`;
-  return `<div class="box"><h3>Créer le logement</h3><div class="hint">Ajoute le logement dans Logements et remplit sa fiche (adresse, code boîte à clés, wifi, accès, parking, poubelles, linge, consignes, équipements, propriétaire, technique). Les codes et le propriétaire restent réservés à l'équipe si vous les masquez ensuite.</div>
+    <div class="inline"><button class="btn" type="button" data-plog="${esc(L.nom)}">Ouvrir la fiche</button><button class="btn pri" type="button" id="pPush">Mettre à jour la fiche</button></div></div>`+pSubBox(L);
+  return `<div class="box"><h3>${pLogs(v).length?"Créer le logement 1":"Créer le logement"}</h3><div class="hint">Ajoute le logement dans Logements et remplit sa fiche (adresse, code boîte à clés, wifi, accès, parking, poubelles, linge, consignes, équipements, propriétaire, technique). Les codes et le propriétaire restent réservés à l'équipe si vous les masquez ensuite.</div>
     <div class="grid2"><div class="field"><label for="pLNom">Nom dans Logements</label><input type="text" id="pLNom" value="${esc(nom)}" placeholder="Nom du logement"></div><div class="field"><label for="pLLieu">Secteur dans Logements</label><select id="pLLieu"><option value="">Choisir…</option>${lieux.map(x=>`<option ${x===pre?"selected":""}>${esc(x)}</option>`).join("")}<option value="__new" ${pre||!v.log_ville?"":"selected"}>Nouveau secteur…</option></select><input type="text" id="pLLieuNew" placeholder="Nom du nouveau secteur" value="${esc(pre?"":(v.log_ville||""))}" ${pre||!v.log_ville?"hidden":""} style="margin-top:6px"></div></div>
     ${dup?`<div class="band">Un logement « ${esc(dup.nom)} » existe déjà : sa fiche sera complétée au lieu d'en créer un deuxième.</div>`:""}
-    <div><button class="btn pri" type="button" id="pCreate">${dup?"Compléter sa fiche":"Créer le logement"}</button></div></div>`}
+    <div><button class="btn pri" type="button" id="pCreate">${dup?"Compléter sa fiche":"Créer le logement"}</button></div></div>`+pSubBox(null)}
 function pLancHtml(){const p=prosCur,g=pProg(p),c=p.suivi._custom||[];
   const row=(id,l,st,custom)=>`<div class="check${st.done?" done":""}"><input type="checkbox" id="pt_${id}" data-ptask="${id}" ${st.done?"checked":""}><div style="flex:1;min-width:0">${lanEdit===id?`<div class="inline" data-nomic><input type="text" id="lanLab" value="${esc(l)}" aria-label="Nouveau nom de la tâche"><button class="btn pri" type="button" data-lansave="${id}" style="flex:0 0 auto">OK</button></div><div class="inline" style="margin-top:6px"><button type="button" class="lnk" data-lanrm="${id}" style="color:var(--bad)">Supprimer cette tâche</button><button type="button" class="lnk" data-lanedit="${id}">Annuler</button></div>`:`<label class="t" for="pt_${id}">${esc(l)}</label>`}<span class="who">${st.done&&st.at?"Fait le "+fmt(st.at.slice(0,10))+(st.par?" · "+esc(st.par):""):""}${custom?` <button type="button" class="lnk" data-prmt="${id}">Retirer</button>`:` <button type="button" class="lnk" data-lanedit="${id}">✎ Renommer</button>`} <button type="button" class="lnk" data-pnoteopen="${id}">${pNoteOpen===id?"Fermer la note":st.note?"Modifier la note":"+ Note"}</button></span>${pNoteOpen===id?`<textarea id="pn_${id}" data-pnote="${id}" rows="2" placeholder="Ex. : c'est le propriétaire qui s'en occupe" style="margin-top:6px">${esc(st.note||"")}</textarea>${micBtn("pn_"+id)}`:st.note?`<div class="pnote">${esc(st.note)}</div>`:""}</div>
     <select data-pwho="${id}" aria-label="Responsable : ${esc(l)}" style="flex:none;width:auto;font-size:13px;padding:4px 6px"><option value="">—</option>${P_TEAM.map(n=>`<option ${st.who===n?"selected":""}>${n}</option>`).join("")}</select></div>`;
@@ -3951,6 +3985,13 @@ function renderProspect(){const s=$("#sheet"),sy=s.scrollTop,p=prosCur;if(p&&p.v
   if($("#pCreate"))$("#pCreate").onclick=pCreateLog;
   if($("#pLLieu"))$("#pLLieu").onchange=e=>{$("#pLLieuNew").hidden=e.target.value!=="__new";if(e.target.value==="__new")$("#pLLieuNew").focus()};
   if($("#pPush"))$("#pPush").onclick=()=>pPushFiche(logements.find(x=>x.id===p.logementId),false);
+  const subLieu=()=>{const L1=p.logementId&&logements.find(x=>x.id===p.logementId);return canonLieu(($("#pSubLieu")&&$("#pSubLieu").value)||(L1&&L1.lieu)||"")};
+  document.querySelectorAll("[data-psubc]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{if(await pSubCreate(+b.dataset.psubc,subLieu()))renderProspect();else b.disabled=false}catch(e){b.disabled=false;toast(failMsg(e))}});
+  document.querySelectorAll("[data-psubpush]").forEach(b=>b.onclick=()=>{const o=pLogs(p.v)[+b.dataset.psubpush];const L=o&&logements.find(x=>x.id===o.logementId);if(L)pSubPush(L,o,false)});
+  if($("#pSubAll"))$("#pSubAll").onclick=async()=>{const lieu=subLieu();if(!lieu)return toast("Choisissez le secteur");const b=$("#pSubAll");b.disabled=true;let k=0;
+    const idx=pLogs(p.v).map((o,i)=>[o,i]).filter(([o])=>!(o.logementId&&logements.some(x=>x.id===o.logementId))).map(([,i])=>i);
+    for(const i of idx){try{if(await pSubCreate(i,lieu,true))k++;else break}catch(e){toast(failMsg(e));break}}
+    renderProspect();if(k)toast(k+" logement"+(k>1?"s":"")+" créé"+(k>1?"s":"")+" dans Logements")};
 }
 
 /* ---- vers la fiche Logements ---- */
