@@ -1491,7 +1491,8 @@ function renderDetail(){
     <div>${notes.map(([,n])=>`<div class="note"><span class="who">${d.source&&n.at.endsWith("T10:00:00Z")?"Remarques du tableau":fmtAt(n.at)}</span><p>${esc(n.texte)}</p></div>`).join("")||`<div class="hint">Aucune note.</div>`}</div></div>
   <div class="box facbox" id="facBox"><h3>Facturation</h3>
     <div class="field"><span class="lbl">À facturer ?${d.statut!=="clos"?` <span class="oblig">obligatoire pour clore</span>`:""}</span><div class="pick">${[["oui","Oui"],["non","Non"]].map(([v,l])=>`<button type="button" data-facd="${v}" aria-pressed="${d.aFacturer===(v==="oui")}">${l}</button>`).join("")}</div></div>
-    ${d.aFacturer===true?`<div class="field"><label for="facMont">Montant à facturer (€)</label><div class="addrow"><input type="text" inputmode="decimal" id="facMont" value="${d.montant!=null?esc(String(d.montant).replace(".",",")):""}" placeholder="Ex. : 80"><button class="btn" type="button" id="facMontOk">Enregistrer</button></div></div>`:""}
+    ${d.aFacturer===true?`<div class="field"><label for="facMont">Montant à facturer (€)</label><div class="addrow"><input type="text" inputmode="decimal" id="facMont" value="${d.montant!=null?esc(String(d.montant).replace(".",",")):""}" placeholder="Ex. : 80"><button class="btn" type="button" id="facMontOk">Enregistrer</button></div></div>
+    <div class="field"><span class="lbl">Vente ou débours ?${d.statut!=="clos"&&!d.facType?` <span class="oblig">obligatoire pour clore</span>`:""}</span><div class="pick">${[["Vente","Vente"],["Débours","Débours"]].map(([v,l])=>`<button type="button" data-factyped="${v}" aria-pressed="${d.facType===v}">${l}</button>`).join("")}</div></div>`:""}
     <span class="hint">Repris de « À facturer » et « Montant » du formulaire du dossier : les deux restent liés.</span></div>
   <div class="box"><h3>Dossier</h3><div id="closeZone" class="inline">${d.statut==="clos"||d.statut==="info"?`<button class="btn" type="button" id="reopen">${d.statut==="info"?"Repasser en ouvert":"Rouvrir le dossier"}</button>`:""}${d.statut!=="clos"?`<button class="btn" type="button" id="closeAsk">Clore le dossier</button>`:""}${d.type!=="litige"&&d.statut!=="info"?`<button class="btn" type="button" id="toInfo" style="color:var(--warn)">Classer en info</button>`:""}<button class="btn ghost" type="button" id="delAsk" style="color:var(--crit)">Supprimer définitivement</button></div><span class="hint">Clore range le dossier dans l'historique du logement. Supprimer l'efface pour tout le monde, sans retour possible.</span></div>
   </div>`;
@@ -1527,11 +1528,13 @@ function renderDetail(){
   if($("#toInfo"))$("#toInfo").onclick=()=>patch(d,{statut:"info",closLe:null},"Classé en info");
   const facPatch=(obj,msg)=>{patch(d,obj,msg);if(d.type==="litige")for(const k of dossiers.filter(x=>x.litigeId===d.id&&x.type!=="litige"))db.doc("dossiers/"+k.id).update({...obj,updatedAt:nowIso()}).catch(()=>{})};
   s.querySelectorAll("[data-facd]").forEach(b=>b.onclick=()=>{const v=b.dataset.facd==="oui";facPatch({aFacturer:d.aFacturer===v?null:v},d.aFacturer===v?"À facturer : pas encore décidé":"À facturer : "+(v?"oui":"non"))});
+  s.querySelectorAll("[data-factyped]").forEach(b=>b.onclick=()=>{const t=b.dataset.factyped;facPatch({facType:d.facType===t?null:t},d.facType===t?"Type retiré":"Noté : "+t.toLowerCase())});
   if($("#facMontOk")){const save=()=>{const v=num($("#facMont").value);if(v==null||v<=0)return toast("Indiquez un montant valide, ex. : 80");facPatch({montant:v},"Montant enregistré : "+eur(v))};$("#facMontOk").onclick=save;$("#facMont").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();save()}}}
   const facOk=()=>{const box=$("#facBox");
     if(d.aFacturer==null){toast("Avant de clore : indiquez si le dossier est à facturer (oui ou non)");box?.classList.add("manque");box?.scrollIntoView({behavior:"smooth",block:"center"});return false}
     if(d.aFacturer===true){const v=$("#facMont")?num($("#facMont").value):d.montant;if(v==null||v<=0){toast("Avant de clore : indiquez le montant à facturer");box?.classList.add("manque");box?.scrollIntoView({behavior:"smooth",block:"center"});$("#facMont")?.focus();return false}
-      if(v!==d.montant)facPatch({montant:v})}
+      if(v!==d.montant)facPatch({montant:v});
+      if(!d.facType){toast("Avant de clore : indiquez si c'est une vente ou un débours");box?.classList.add("manque");box?.scrollIntoView({behavior:"smooth",block:"center"});return false}}
     return true};
   if($("#closeAsk"))$("#closeAsk").onclick=()=>{if(!facOk())return;
     /* Litige : avant de clore, vérifier qu'aucun suivi logement (réparation, remplacement, achat) n'est à créer */
@@ -1635,7 +1638,7 @@ async function patch(d,data,msg){
 /* ---------- dossier form ---------- */
 function openForm(d,preset,prefill){
   if(logOpen){retLog=logOpen;logOpen=null}openId=null;
-  formState=d?{photos:[...(d.photos||[])],fichiers:[...(d.fichiers||[])],id:d.id,type:d.type,origine:d.origine||(d.type==="litige"?"Litige":""),statut:d.statut||"ouvert",categorie:d.categorie,titre:d.titre,logement:d.logement||"",dateIncident:d.dateIncident||"",dateLimite:d.dateLimite||"",urgent:!!d.urgent,desc:"",intervenant:d.intervenant||"",montant:d.montant!=null?String(d.montant):"",aFacturer:d.aFacturer==null?"":(d.aFacturer?"oui":"non"),quiIntervient:d.quiIntervient||"",voyageur:d.voyageur||"",reference:d.reference||"",plateforme:d.plateforme||"",depart:d.depart||"",dateDeclaration:d.dateDeclaration||"",montantDemande:(d.montantDemande??(d.type==="litige"?d.montant:null))!=null?String(d.montantDemande??d.montant):""}
+  formState=d?{photos:[...(d.photos||[])],fichiers:[...(d.fichiers||[])],id:d.id,type:d.type,origine:d.origine||(d.type==="litige"?"Litige":""),statut:d.statut||"ouvert",categorie:d.categorie,titre:d.titre,logement:d.logement||"",dateIncident:d.dateIncident||"",dateLimite:d.dateLimite||"",urgent:!!d.urgent,desc:"",intervenant:d.intervenant||"",montant:d.montant!=null?String(d.montant):"",aFacturer:d.aFacturer==null?"":(d.aFacturer?"oui":"non"),facType:d.facType||"",quiIntervient:d.quiIntervient||"",voyageur:d.voyageur||"",reference:d.reference||"",plateforme:d.plateforme||"",depart:d.depart||"",dateDeclaration:d.dateDeclaration||"",montantDemande:(d.montantDemande??(d.type==="litige"?d.montant:null))!=null?String(d.montantDemande??d.montant):""}
     :{photos:[],fichiers:[],type:preset==="litige"?"litige":"suivi",origine:preset==="litige"?"Litige":"Remarque femme de ménage",statut:"ouvert",categorie:"",titre:"",logement:fLog||"",dateIncident:today(),dateLimite:"",urgent:false,desc:"",intervenant:"",montant:"",aFacturer:"",quiIntervient:"",voyageur:"",reference:"",plateforme:"",depart:"",dateDeclaration:"",montantDemande:"",...(prefill||{})};
   $("#sheet").hidden=false;renderForm();
 }
@@ -1674,12 +1677,14 @@ function renderForm(){
     <button type="button" class="btn" id="fEtAdd" style="align-self:flex-start;margin-top:6px">+ Ajouter une étape</button></div>`:""}
   <div class="grid2"><div class="field"><label for="fMont">Montant (€)</label><input type="text" id="fMont" inputmode="decimal" value="${esc(f.montant)}" placeholder="Ex. : 80"></div></div>
   <div class="field"><label for="fFac">À facturer</label><select id="fFac"><option value="" ${f.aFacturer===""?"selected":""}>Pas encore décidé</option><option value="oui" ${f.aFacturer==="oui"?"selected":""}>Oui</option><option value="non" ${f.aFacturer==="non"?"selected":""}>Non</option></select></div>
+  ${f.aFacturer==="oui"?`<div class="field"><label for="fFacType">Vente ou débours ?</label><select id="fFacType"><option value="" ${!f.facType?"selected":""}>Pas encore décidé</option><option value="Vente" ${f.facType==="Vente"?"selected":""}>Vente</option><option value="Débours" ${f.facType==="Débours"?"selected":""}>Débours</option></select></div>`:""}
   ${f.id?"":`<div class="field"><label for="fDesc">Détails (facultatif)</label><textarea id="fDesc" placeholder="Ce qui a été constaté, photos prises…">${esc(f.desc)}</textarea></div>`}
   <label class="check" style="border:0"><input type="checkbox" id="fUrg" ${f.urgent?"checked":""}><span>Marquer comme urgent</span></label>
   <button class="btn pri" type="button" id="fSave">${f.id?"Enregistrer":"Créer le dossier"}</button></div>`;
-  const read=()=>{const g=(id,k)=>{const el=$(id);if(el)f[k]=el.value};g("#fTitre","titre");g("#fLog","logement");g("#fDate","dateIncident");g("#fDl","dateLimite");g("#fInt","intervenant");g("#fMont","montant");g("#fFac","aFacturer");g("#fDesc","desc");g("#fVoy","voyageur");g("#fRef","reference");g("#fPlat","plateforme");g("#fDep","depart");g("#fDem","montantDemande");g("#fDecl","dateDeclaration");f.urgent=$("#fUrg").checked};
+  const read=()=>{const g=(id,k)=>{const el=$(id);if(el)f[k]=el.value};g("#fTitre","titre");g("#fLog","logement");g("#fDate","dateIncident");g("#fDl","dateLimite");g("#fInt","intervenant");g("#fMont","montant");g("#fFac","aFacturer");g("#fFacType","facType");g("#fDesc","desc");g("#fVoy","voyageur");g("#fRef","reference");g("#fPlat","plateforme");g("#fDep","depart");g("#fDem","montantDemande");g("#fDecl","dateDeclaration");f.urgent=$("#fUrg").checked};
   s.querySelectorAll("[data-or]").forEach(b=>b.onclick=()=>{read();f.origine=b.dataset.or;f.type=f.origine==="Litige"?"litige":"suivi";if(f.type==="litige")f.statut="ouvert";renderForm()});
   s.querySelectorAll("[data-ca]").forEach(b=>b.onclick=()=>{read();f.categorie=b.dataset.ca;renderForm()});
+  if($("#fFac"))$("#fFac").onchange=()=>{read();renderForm();const t=$("#fFacType");if(t)t.focus({preventScroll:true})};
   s.querySelectorAll("[data-fiv]").forEach(b=>b.onclick=()=>{const n=b.dataset.fiv,el=$("#fInt"),on=b.getAttribute("aria-pressed")==="true";
     if(!n){el.value="";el.focus()}else el.value=on?"":n;s.querySelectorAll("[data-fiv]").forEach(x=>x.setAttribute("aria-pressed",x===b&&!on&&!!n))});
   s.querySelectorAll("[data-qf]").forEach(b=>b.onclick=()=>{read();const k=f.quiIntervient===b.dataset.qf?"":b.dataset.qf;f.quiIntervient=k;if(k==="nous"){f.urgent=true;f.statut="ouvert"}else if(k==="proprietaire"){f.urgent=false;f.statut="info"}renderForm()});
@@ -1704,7 +1709,7 @@ function renderForm(){
     if(!f.logement.trim())return toast("Indiquez le logement");
     const known=logements.find(l=>norm(l.nom)===norm(f.logement));
     const body={type:f.type,origine:f.origine,categorie:f.categorie,titre:f.titre.trim(),logement:known?known.nom:f.logement.trim(),dateIncident:f.dateIncident||null,dateLimite:f.type==="litige"?(f.dateLimite||null):null,urgent:f.urgent,photos:f.photos,fichiers:f.fichiers,updatedAt:nowIso()};
-    Object.assign(body,{intervenant:f.intervenant.trim()||null,montant:num(f.montant),aFacturer:f.aFacturer===""?null:f.aFacturer==="oui"});
+    Object.assign(body,{intervenant:f.intervenant.trim()||null,montant:num(f.montant),aFacturer:f.aFacturer===""?null:f.aFacturer==="oui"});if(f.aFacturer==="oui"&&f.facType)body.facType=f.facType;
     if(f.type==="litige")Object.assign(body,{voyageur:f.voyageur.trim(),reference:f.reference.trim(),plateforme:f.plateforme,depart:f.depart||null,montantDemande:num(f.montantDemande),dateDeclaration:f.dateDeclaration||null,...(f.dateDeclaration?{etapes:{declare:{done:true,at:nowIso()}}}:{})});
     if(!f.id&&f.litigeId)body.litigeId=f.litigeId;
     if(f.type!=="litige"){body.quiIntervient=f.quiIntervient||null;if(f.quiIntervient==="nous"){body.urgent=true;if(f.id){body.statut="ouvert";body.closLe=null}}else if(f.quiIntervient==="proprietaire"){body.urgent=false;if(f.id){body.statut="info";body.closLe=null}}}
