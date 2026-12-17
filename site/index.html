@@ -263,6 +263,23 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .sejband.vite{border-color:var(--crit)}
 .sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
 .sbrow{display:flex;gap:10px;align-items:flex-start}
+.srct{display:inline-block;margin:5px 0 0;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;background:var(--sunk);color:var(--ink)}
+.srct.air{background:#FF385C;color:#fff}.srct.bkg{background:#003B95;color:#fff}.srct.lgf{background:#FFC72C;color:#2a2410}.srct.abr{background:#1E64C8;color:#fff}.srct.exp{background:#FDDB32;color:#1a1a1a}
+.sbrow>div{min-width:0}.sbrow>div>.srct{display:table}
+#sejcal{padding:6px 0 4px}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.calh b{flex:1;font-size:16px;text-transform:capitalize}
+.calb{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
+.cdow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding-bottom:4px;border-bottom:1px solid var(--line)}
+.cwk{display:grid;grid-template-columns:repeat(14,1fr);grid-template-rows:auto 26px;gap:3px 0;padding:4px 0 6px}
+.cd{grid-row:1/3;margin:0 2px;min-height:58px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;text-align:center;padding-top:4px;color:var(--ink)}
+.cd.out{opacity:.35}.cd.past{background:var(--sunk)}.cd.past span{text-decoration:line-through;color:var(--muted)}
+.cd.tod span{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:50%;background:var(--ink);color:var(--surface);font-weight:700}
+.cbar{grid-row:2;align-self:center;z-index:1;height:24px;display:flex;align-items:center;gap:5px;padding:0 6px;border-radius:999px;background:var(--surface);border:1.5px solid var(--muted);font-size:11.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);min-width:0}
+.cbar.cl{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0}.cbar.cr{border-top-right-radius:0;border-bottom-right-radius:0;border-right:0}
+.cbi{flex:none;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.cbar.air{border-color:#FF385C}.cbar.air .cbi{background:#FF385C}.cbar.bkg{border-color:#003B95}.cbar.bkg .cbi{background:#003B95}.cbar.lgf{border-color:#E0A800}.cbar.lgf .cbi{background:#FFC72C}.cbar.abr{border-color:#1E64C8}.cbar.abr .cbi{background:#1E64C8}
+.cbar.done{opacity:.5}
+.cleg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.cleg .srct{margin:0}
 .sbi{font-size:24px;line-height:1.1;flex:none}
 .sejband b{font-size:16px;color:var(--ink)}.sejband span{display:block;font-size:13.5px;color:var(--ink);opacity:.85}.sejband span b{font-size:inherit;display:inline}
 .arrl{font-size:12.5px;font-weight:600;color:var(--mnt);background:var(--mnt-bg);border-radius:8px;padding:3px 8px;align-self:flex-start}
@@ -972,6 +989,8 @@ function resLogId(r){const M=lgCfg.map||{};if(M[r.pid]){return M[r.pid]==="-"?nu
   const id=L?L.id:null;lgMatchCache.set(ck,id);return id}
 function sejoursDe(l){if(!l)return [];return resas.filter(r=>!RES_KO.test(r.statut||"")&&resLogId(r)===l.id).sort((a,b)=>a.arrivee.localeCompare(b.arrivee))}
 const srcLab=r=>{const x=(r.source+" "+(r.sourceTxt||"")).toLowerCase();return /airbnb/.test(x)?"Airbnb":/booking/.test(x)?"Booking.com":/abritel|vrbo|homeaway/.test(x)?"Abritel":/expedia/.test(x)?"Expedia":/manual|direct|website|lodgify/.test(x)?"Direct":(r.source||"")};
+const SRC_CL={"Airbnb":"air","Booking.com":"bkg","Direct":"lgf","Abritel":"abr","Expedia":"exp"};
+const srcTag=r=>{const l=srcLab(r);if(!l)return "";return `<span class="srct ${SRC_CL[l]||""}">${esc(l==="Direct"?"Direct · Lodgify":l)}</span>`};
 const ddiff=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
 const quand=d=>{const n=ddiff(d);return n===0?"aujourd'hui":n===1?"demain":n===-1?"hier":n>1&&n<7?"dans "+n+" jours":fmt(d)};
 function sejInfo(l){const S=sejoursDe(l),t=today();return{cur:S.find(r=>r.arrivee<=t&&r.depart>t),next:S.find(r=>r.arrivee>t)||S.find(r=>r.arrivee===t&&!(r.arrivee<=t&&r.depart>t)),nextArr:S.find(r=>r.arrivee>=t),S}}
@@ -994,14 +1013,29 @@ function lgBind(){const z=$("#lgZone");if(!z)return;z.onclick=e=>{if(e.target.cl
   z.onchange=async e=>{const sel=e.target.closest("[data-lgmap]");if(!sel)return;const map={...(lgCfg.map||{})};if(sel.value)map[sel.dataset.lgmap]=sel.value;else delete map[sel.dataset.lgmap];
     try{await db.doc("config/lodgify").set({...lgCfg,map});lgCfg={...lgCfg,map};toast("Correspondance enregistrée");z.innerHTML=lgZoneHtml()}catch(err){toast(failMsg(err))}}}
 /* Même bandeau en haut de l'onglet Suivi d'un logement, avec la liste des prochains séjours dépliable */
-function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";const {S}=sejInfo(l),t=today(),fut=S.filter(r=>r.arrivee>t);const nx=fut.slice(1,6),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
-  const line=r=>`<div class="sejl"><span class="sejd">${fmt(r.arrivee)} → ${fmt(r.depart)}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}${srcLab(r)?` <span class="hint">· ${esc(srcLab(r))}</span>`:""}</span></div>`;
-  return b+(nx.length||past.length?`<details class="sejmore"><summary>📅 ${nx.length?"Séjours suivants ("+nx.length+")":""}${nx.length&&past.length?" · ":""}${past.length?"derniers départs":""}</summary>${nx.map(line).join("")}${past.length?`<div class="sejt">Derniers départs</div>${past.map(line).join("")}`:""}</details>`:"")}
+function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";calL=l.id;
+  return b+`<details class="sejmore" ${calOpen?"open":""} ontoggle="calOpen=this.open"><summary>📅 Calendrier des séjours</summary><div id="sejcal">${calHtml(l)}</div></details>`}
+/* Calendrier mensuel des séjours (comme dans Lodgify) : une barre par séjour, de la moitié du jour d'arrivée à la moitié du jour de départ */
+let calOff=0,calL=null,calOpen=false;
+function calNav(n){calOff=n===0?0:calOff+n;const l=logements.find(x=>x.id===calL),z=document.getElementById("sejcal");if(l&&z)z.innerHTML=calHtml(l)}
+function calHtml(l){const S=sejoursDe(l),t=today(),b=new Date();const m0=new Date(b.getFullYear(),b.getMonth()+calOff,1);
+  const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+  const st=new Date(m0);st.setDate(1-((m0.getDay()+6)%7));const mo=m0.getMonth();let w="";
+  for(let k=0;k<6;k++){const d0=new Date(st);d0.setDate(st.getDate()+7*k);if(k>0&&d0.getMonth()!==mo)break;
+    const days=[...Array(7)].map((_,i)=>{const x=new Date(d0);x.setDate(d0.getDate()+i);return x});const ws=iso(days[0]),we=iso(days[6]);
+    const cells=days.map((x,i)=>{const di=iso(x),out=x.getMonth()!==mo;return `<div class="cd${out?" out":""}${di<t?" past":""}${di===t?" tod":""}" style="grid-column:${2*i+1}/span 2"><span>${x.getDate()}</span></div>`}).join("");
+    const bars=S.filter(r=>r.arrivee<=we&&r.depart>=ws&&r.depart>r.arrivee).map(r=>{const idx=d=>Math.round((Date.parse(d)-Date.parse(ws))/864e5);
+      const a=r.arrivee<ws?1:2*idx(r.arrivee)+2,e=r.depart>we?15:2*idx(r.depart)+2;if(e<=a)return "";const c=SRC_CL[srcLab(r)]||"";
+      return `<div class="cbar ${c}${r.depart<=t?" done":""}${r.arrivee<ws?" cl":""}${r.depart>we?" cr":""}" style="grid-column:${a}/${e}" title="${esc((r.voyageur||"Voyageur")+" · "+fmt(r.arrivee)+" → "+fmt(r.depart)+(srcLab(r)?" · "+srcLab(r):""))}"><span class="cbi"></span>${esc(r.voyageur||"Voyageur")}${r.nb?" · "+r.nb+" pers.":""}</div>`}).join("");
+    w+=`<div class="cwk">${cells}${bars}</div>`}
+  return `<div class="calh"><button type="button" class="calb" onclick="calNav(-1)" aria-label="Mois précédent">‹</button><b>${MOIS[mo].toLowerCase()} ${m0.getFullYear()}</b>${calOff?`<button type="button" class="lnk" onclick="calNav(0)">Aujourd'hui</button>`:""}<button type="button" class="calb" onclick="calNav(1)" aria-label="Mois suivant">›</button></div>
+  <div class="cdow">${["L","M","M","J","V","S","D"].map(x=>`<span>${x}</span>`).join("")}</div>${w}
+  <div class="cleg"><span class="srct air">Airbnb</span><span class="srct bkg">Booking.com</span><span class="srct lgf">Direct · Lodgify</span></div>`}
 /* Bandeau séjour tout en haut d'un dossier : voyageur présent + prochaine arrivée */
 function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><span class="sbi">🏠</span><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
-  return `<div class="sejband ${cur?"occ":""} ${nx&&ddiff(nx.arrivee)<=1?"vite":""}">${cur?`<div class="sbrow"><span class="sbi">🛌</span><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b><span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b>${srcLab(cur)?" · "+esc(srcLab(cur)):""}</span></div></div>`:`<div class="sbrow"><span class="sbi">🏠</span><div><b>Logement libre en ce moment</b></div></div>`}
-    ${nx?`<div class="sbrow"><span class="sbi">🛬</span><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b><span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
+  return `<div class="sejband ${cur?"occ":""} ${nx&&ddiff(nx.arrivee)<=1?"vite":""}">${cur?`<div class="sbrow"><span class="sbi">🛌</span><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b><span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span>${srcTag(cur)}</div></div>`:`<div class="sbrow"><span class="sbi">🏠</span><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div class="sbrow"><span class="sbi">🛬</span><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b><span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span>${srcTag(nx)}</div></div>`:""}</div>`}
 function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
   const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
   return `<div class="box"><h3>📅 Séjours (Lodgify)</h3>${cur?line(cur,"🛌 En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
