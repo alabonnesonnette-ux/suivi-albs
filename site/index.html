@@ -634,6 +634,7 @@ details.pers .list{margin-top:10px}
 .dgb{font-size:12px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--sunk);color:var(--ink)}
 .dgb.c{background:var(--crit-bg);color:var(--crit)} .dgb.w{background:var(--warn-bg);color:var(--warn)} .dgb.o{background:var(--mnt-bg);color:var(--mnt)}
 .dgrp .list{padding-bottom:10px}
+.dgrp>.sejband{margin:10px 0 4px}
 .dgrp .card .lgname{visibility:hidden;height:0}
 .dgrp .card .cardtop:not(:has(.catb)){display:none}
 .cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -959,7 +960,7 @@ function openTache(id,pour){const t=id?taches.find(x=>x.id===id):null;let qui=t?
   if(!t)setTimeout(()=>$("#tTit")&&$("#tTit").focus(),50)}
 let logements=[], dossiers=[], openId=null, formState=null, logOpen=null, retLog=null;
 /* ---------- Lodgify : séjours (entrées / sorties) synchronisés par la fonction Supabase « lodgify » ---------- */
-let resas=[], lgCfg={}, lgSyncing=false, lgAuto=false;
+let inGrp=false, resas=[], lgCfg={}, lgSyncing=false, lgAuto=false;
 const RES_KO=/declin|cancel|annul|open|enquiry|request/i;
 const LG_STOP=new Set(["le","la","les","l","de","du","des","d","au","aux","et","a","appartement","appart","studio","logement","t1","t2","t3","t4","mulhouse","riedisheim","huningue","saint","louis","st","bale","france"]);
 const lgToks=x=>lkey(x).split(" ").filter(t=>t.length>1&&!LG_STOP.has(t));
@@ -1161,7 +1162,7 @@ function card(d){
     <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
-    ${isOpen(d)&&d.statut!=="info"?(()=>{const L=logByName(d.logement);if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;return a||cur?`<div class="arrl ${a&&ddiff(a.arrivee)<=1?"vite":""}">${a?`🛬 Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:""}${cur&&!a?`🛌 Occupé jusqu'au ${fmt(cur.depart)}`:""}</div>`:""})():""}
+    ${isOpen(d)&&d.statut!=="info"&&!inGrp?(()=>{const L=logByName(d.logement);if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;return a||cur?`<div class="arrl ${a&&ddiff(a.arrivee)<=1?"vite":""}">${a?`🛬 Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:""}${cur&&!a?`🛌 Occupé jusqu'au ${fmt(cur.depart)}`:""}</div>`:""})():""}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
     ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${qk?cqDoneBtn(d):""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
@@ -1433,7 +1434,7 @@ function render(){
       const box=e=>{const a=G.get(e.k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
         return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosOpen.has(e.k)||fQ||fLog?"open":""} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
           ${e.l&&!e.typ&&me.role==="equipe"?`<div class="dgtyp"><span class="hint">Taille du logement :</span>${LOG_TYPES.map(t=>`<button type="button" class="chip" data-settyp="${esc(e.l.id)}|${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
-          <div class="list">${a.map(card).join("")}</div></details>`};
+          ${e.l?sejBand({logement:e.k},e.l):""}<div class="list">${(()=>{inGrp=true;try{return a.map(card).join("")}finally{inGrp=false}})()}</div></details>`};
       const nL=ent.length;
       return `<div class="dgtools"><span class="hint">${nL} logement${nL>1?"s":""} · ${list.length} dossier${list.length>1?"s":""}</span><button class="lnk" type="button" id="dgAll">${ent.some(e=>dosOpen.has(e.k))?"Tout replier":"Tout déplier"}</button></div>
         ${villes.map(([v,arr])=>{const nb=arr.reduce((t,e)=>t+G.get(e.k).length,0),nu=arr.reduce((t,e)=>t+G.get(e.k).filter(d=>urgency(d).l===3).length,0);
