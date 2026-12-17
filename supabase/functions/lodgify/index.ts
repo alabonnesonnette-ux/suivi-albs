@@ -1,0 +1,94 @@
+// Fonction Supabase « lodgify » — récupère les logements et les réservations Lodgify (Suivi ALBS)
+// Secret à créer dans Supabase (Edge Functions → Secrets) : LODGIFY_API_KEY
+// (CRON_SECRET, déjà créé pour les rappels, sert aussi si on veut la lancer automatiquement)
+// La clé Lodgify ne doit JAMAIS être mise dans ce dépôt ni dans l'appli.
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}").default; } catch { return ""; } })();
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false } });
+const KEY = Deno.env.get("LODGIFY_API_KEY") || "";
+const API = "https://api.lodgify.com";
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-secret", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+async function lg(path: string) {
+  const r = await fetch(API + path, { headers: { "X-ApiKey": KEY, Accept: "application/json" } });
+  if (!r.ok) throw new Error("Lodgify " + r.status + " sur " + path.split("?")[0]);
+  return r.json();
+}
+const itemsOf = (x: any): any[] => Array.isArray(x) ? x : (x?.items || x?.Items || []);
+
+async function allPages(base: string, stop?: (items: any[]) => boolean, maxPages = 20) {
+  const out: any[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const sep = base.includes("?") ? "&" : "?";
+    const items = itemsOf(await lg(`${base}${sep}page=${page}&size=50`));
+    out.push(...items);
+    if (items.length < 50 || (stop && stop(items))) break;
+  }
+  return out;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const isCron = req.headers.get("x-cron-secret") && req.headers.get("x-cron-secret") === Deno.env.get("CRON_SECRET");
+  if (!isCron) {
+    const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    const { data } = await sb.auth.getUser(tok);
+    if (!data?.user) return json({ erreur: "non autorisé" }, 401);
+  }
+  if (!KEY) return json({ erreur: "La clé Lodgify (LODGIFY_API_KEY) n'est pas encore enregistrée dans Supabase." }, 400);
+
+  try {
+    // 1. logements Lodgify
+    const props = (await allPages("/v2/properties")).map((p: any) => ({ id: String(p.id), nom: String(p.name || p.internal_name || p.id) }));
+    const pNom = new Map(props.map((p) => [p.id, p.nom]));
+
+    // 2. réservations : en cours + à venir + parties depuis moins de 90 jours
+    const limite = day(new Date(Date.now() - 90 * 864e5));
+    const cur = await allPages("/v2/reservations/bookings?stayFilter=Current");
+    const up = await allPages("/v2/reservations/bookings?stayFilter=Upcoming");
+    const hist = await allPages("/v2/reservations/bookings?stayFilter=Historic", (items) => items.every((b: any) => String(b.departure || "") < limite), 10);
+    const seen = new Set<string>();
+    const rows: any[] = [];
+    for (const b of [...cur, ...up, ...hist]) {
+      const id = "lg" + b.id;
+      if (seen.has(id) || !b.arrival || !b.departure || String(b.departure) < limite) continue;
+      seen.add(id);
+      const nb = (b.rooms || []).reduce((s: number, r: any) => s + (Number(r.people) || 0), 0);
+      rows.push({
+        coll: "resas", id,
+        data: {
+          pid: String(b.property_id ?? ""), pnom: pNom.get(String(b.property_id)) || "",
+          arrivee: String(b.arrival).slice(0, 10), depart: String(b.departure).slice(0, 10),
+          voyageur: b.guest?.name || "", nb: nb || null,
+          statut: b.status || "", source: b.source || "", sourceTxt: b.source_text || "",
+          maj: new Date().toISOString(),
+        },
+      });
+    }
+    for (let i = 0; i < rows.length; i += 200) {
+      const { error } = await sb.from("docs").upsert(rows.slice(i, i + 200), { onConflict: "coll,id" });
+      if (error) throw error;
+    }
+    // 3. on efface les vieux séjours (partis depuis plus de 90 jours)
+    const { data: old } = await sb.from("docs").select("id,data").eq("coll", "resas");
+    const vieux = (old || []).filter((r: any) => String(r.data?.depart || "") < limite).map((r: any) => r.id);
+    if (vieux.length) await sb.from("docs").delete().eq("coll", "resas").in("id", vieux);
+
+    // 4. réglages : liste des logements Lodgify + date de la synchro (la correspondance choisie dans l'appli est gardée)
+    const { data: cfg } = await sb.from("docs").select("data").eq("coll", "config").eq("id", "lodgify").maybeSingle();
+    const data = { ...(cfg?.data || {}), proprietes: props, derniereSync: new Date().toISOString(), nbSejours: rows.length, erreur: null };
+    await sb.from("docs").upsert({ coll: "config", id: "lodgify", data }, { onConflict: "coll,id" });
+    return json({ ok: true, logements: props.length, sejours: rows.length });
+  } catch (e) {
+    const msg = String((e as any)?.message || e);
+    try {
+      const { data: cfg } = await sb.from("docs").select("data").eq("coll", "config").eq("id", "lodgify").maybeSingle();
+      await sb.from("docs").upsert({ coll: "config", id: "lodgify", data: { ...(cfg?.data || {}), erreur: msg, erreurLe: new Date().toISOString() } }, { onConflict: "coll,id" });
+    } catch { /* rien */ }
+    return json({ erreur: msg }, 502);
+  }
+});
