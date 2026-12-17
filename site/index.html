@@ -391,7 +391,9 @@ textarea{min-height:76px;resize:vertical}
 .due.late{color:var(--crit)} .due.soon{color:var(--warn)} .due.fine{color:var(--muted)}
 .inline{display:flex;gap:8px;flex-wrap:wrap}
 .inline > *{flex:1 1 140px}
-.note{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.note{border-top:1px solid var(--line);padding-top:8px;font-size:14px;position:relative}
+.ndel{float:right;margin-left:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;font-size:12px;padding:2px 8px;cursor:pointer;line-height:1.4}
+.ndel:hover{color:var(--crit);border-color:var(--crit)}.ndel.sure{color:#fff;background:var(--crit);border-color:var(--crit);font-weight:700}
 .note:first-of-type{border-top:0;padding-top:0}
 .note .who{font-size:12px;color:var(--muted)}
 .note p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -1417,7 +1419,7 @@ const LOG_TYPES_ORD=t=>{const i=LOG_TYPES.indexOf(t);return i<0?99:i};
 function logType(l){if(l.typeLog)return l.typeLog;const p=prospectOf(l),v=p?pV(p):{};if(v.log_type&&LOG_TYPES.includes(v.log_type))return v.log_type;
   const n=String(l.nom||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(/studio/.test(n))return "Studio";if(/maison/.test(n))return "Maison";
   const m=n.match(/\b[tf] ?(\d)\b/);if(m)return +m[1]>=4?"T4 et +":"T"+m[1];return ""}
-function groupLog(L){const lieux=[];for(const x of [...LIEUX,...L.map(l=>l.lieu)])if(x&&!lieux.some(y=>lieuKey(y)===lieuKey(x)))lieux.push(x);const g=lieux.map(li=>[li,L.filter(l=>l.lieu&&lieuKey(l.lieu)===lieuKey(li))]).filter(([,a])=>a.length);const sans=L.filter(l=>!l.lieu);if(sans.length)g.push(["Sans localisation",sans]);return g}
+function groupLog(L){const lieux=[];for(const x of [...LIEUX,...L.map(l=>l.lieu)])if(x&&!lieux.some(y=>lieuKey(y)===lieuKey(x)))lieux.push(x);const LORD=k=>{k=lieuKey(k).trim();return k==="mulhouse"?0:k==="riedisheim"?1:2};const g=lieux.map(li=>[li,L.filter(l=>l.lieu&&lieuKey(l.lieu)===lieuKey(li))]).filter(([,a])=>a.length).sort((a,b)=>LORD(a[0])-LORD(b[0]));const sans=L.filter(l=>!l.lieu);if(sans.length)g.push(["Sans localisation",sans]);return g}
 async function saveCfg(patchObj,msg){try{await db.doc("config/menage").set({protocole:cfgM.protocole||[],equipe:cfgM.equipe||[],...patchObj,at:nowIso()});toast(msg)}catch(e){toast(failMsg(e))}}
 async function exportCsv(rows){
   const q=c=>'"'+String(c??"").replace(/"/g,'""')+'"';
@@ -1601,7 +1603,7 @@ function renderDetail(){
   if(!d){s.innerHTML=`<div class="wrap"><div class="sheethead"><h2>Dossier introuvable</h2><button class="btn ghost" type="button" data-close>Fermer</button></div></div>`;return}
   const u=urgency(d), dl=deadlineOf(d), steps=stepsOf(d), hidN=baseSteps(d).filter(([k])=>(d.etapesMasquees||{})[k]).length;
   const tasks=Object.entries(d.taches||{}).filter(([,t])=>!t.supprime).sort((a,b)=>(a[1].fait-b[1].fait)||((a[1].echeance||"9")>(b[1].echeance||"9")?1:-1));
-  const notes=Object.entries(d.notes||{}).sort((a,b)=>(a[1].at>b[1].at?-1:1));
+  const notes=Object.entries(d.notes||{}).filter(([,n])=>n&&!n.supprime).sort((a,b)=>(a[1].at>b[1].at?-1:1));
   let dlHtml="";
   if(d.type==="litige"){
     if(declared(d))dlHtml=`<div class="deadline l1">Litige déclaré le ${d.dateDeclaration?fmt(d.dateDeclaration):fmtAt(d.etapes.declare.at)}</div>`;
@@ -1645,7 +1647,7 @@ function renderDetail(){
       return `<label class="check ${t.fait?"done":""}"><input type="checkbox" data-task="${esc(id)}" ${t.fait?"checked":""}><span style="min-width:0;flex:1"><span class="t">${esc(t.texte)}</span><span class="who">${t.fait?"Fait le "+fmtAt(t.faitLe):due}</span></span><button class="btn ghost" type="button" data-deltask="${esc(id)}" aria-label="Retirer" style="padding:2px 8px">✕</button></label>`}).join("")}</div></div>`:""}
   <div class="box"><h3>Notes &amp; échanges</h3>
     <textarea id="nTxt" placeholder="Ex. : propriétaire appelé, il préfère un lit 160 identique."></textarea><div><button class="btn pri" type="button" id="nAdd">Ajouter la note</button></div>
-    <div>${notes.map(([,n])=>`<div class="note"><span class="who">${d.source&&n.at.endsWith("T10:00:00Z")?"Remarques du tableau":fmtAt(n.at)}</span><p>${esc(n.texte)}</p></div>`).join("")||`<div class="hint">Aucune note.</div>`}</div></div>
+    <div>${notes.map(([k,n])=>`<div class="note"><span class="who">${d.source&&n.at.endsWith("T10:00:00Z")?"Remarques du tableau":fmtAt(n.at)}</span>${mode==="equipe"?`<button type="button" class="ndel" data-ndel="${esc(k)}" aria-label="Supprimer cette note" title="Supprimer cette note">✕</button>`:""}<p>${esc(n.texte)}</p></div>`).join("")||`<div class="hint">Aucune note.</div>`}</div></div>
   <div class="box facbox" id="facBox"><h3>Facturation</h3>
     <div class="field"><span class="lbl">À facturer ?${d.statut!=="clos"?` <span class="oblig">obligatoire pour clore</span>`:""}</span><div class="pick">${[["oui","Oui"],["non","Non"]].map(([v,l])=>`<button type="button" data-facd="${v}" aria-pressed="${d.aFacturer===(v==="oui")}">${l}</button>`).join("")}</div></div>
     ${d.aFacturer===true?`<div class="field"><label for="facMont">Montant à facturer (€)</label><div class="addrow"><input type="text" inputmode="decimal" id="facMont" value="${d.montant!=null?esc(String(d.montant).replace(".",",")):""}" placeholder="Ex. : 80"><button class="btn" type="button" id="facMontOk">Enregistrer</button></div></div>
@@ -1667,6 +1669,8 @@ function renderDetail(){
   s.querySelectorAll("[data-task]").forEach(c=>c.onchange=()=>patch(d,{taches:{[c.dataset.task]:c.checked?{fait:true,faitLe:nowIso()}:{fait:false}}},c.checked?"C'est fait":"Remis à faire"));
   s.querySelectorAll("[data-deltask]").forEach(b=>b.onclick=e=>{e.preventDefault();patch(d,{taches:{[b.dataset.deltask]:{supprime:true}}},"Retiré")});
   if($("#tAdd"))$("#tAdd").onclick=()=>{const t=$("#tTxt").value.trim();if(!t)return toast("Écrivez la chose à faire d'abord");const due=$("#tDue").value||null;$("#tTxt").value="";$("#tDue").value="";patch(d,{taches:{["t"+Date.now().toString(36)]:{texte:t,echeance:due,fait:false,at:nowIso()}}},"Ajouté")};
+  $("#sheet").querySelectorAll("[data-ndel]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.ndel;if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Supprimer ?";b.classList.add("sure");setTimeout(()=>{if(b.isConnected){b.dataset.ok="";b.textContent="✕";b.classList.remove("sure")}},4000);return}
+    patch(d,{notes:{[k]:{supprime:true,supprimeLe:nowIso()}}},"Note supprimée (↶ Annuler en bas à gauche si besoin)")});
   $("#nAdd").onclick=()=>{const t=$("#nTxt").value.trim();if(!t)return toast("La note est vide");$("#nTxt").value="";patch(d,{notes:{["n"+Date.now().toString(36)]:{texte:t,at:nowIso()}}},"Note ajoutée")};
   $("#editBtn").onclick=()=>openForm(d);if($("#dupBtn"))$("#dupBtn").onclick=()=>dupOpen(d);
   if(d.type==="litige")bindLitige(d);
