@@ -312,6 +312,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .rdgrid{display:flex;flex-direction:column;margin:10px 0 4px}
 .rdrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .rdk{flex:0 0 112px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.rdbtns{display:flex;gap:6px;flex-wrap:wrap}.cqi.wa{text-decoration:none;border-style:solid;color:#fff;background:#25D366;border-color:#25D366;font-weight:700}
 .rdv{flex:1;min-width:0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 .cleg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.cleg .srct{margin:0}
 .sbi{font-size:13px;line-height:1.3;flex:none}
@@ -1085,9 +1086,13 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const b=e.target.closest&&e.target.closest("[data-cal]");if(b){e.preventDefault();calDlg(b.dataset.cal)}});
 function calNav(n){calOff=n===0?0:calOff+n;const l=logements.find(x=>x.id===calL),z=document.getElementById("sejcal");if(l&&z)z.innerHTML=calHtml(l)}
 const htmlTxt=h=>{const x=String(h||"");if(!/<[a-z][\s\S]*>/i.test(x))return x.trim();try{const d=new DOMParser().parseFromString(x.replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h\d)>/gi,"\n"),"text/html");return (d.body.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}catch(e){return x.replace(/<[^>]+>/g,"").trim()}};
+/* Numéro au format international : +34…, 0034… → +34…, 06… (France) → +336… */
+const telIntl=t=>{let x=String(t||"").trim();if(!x)return "";const plus=x.startsWith("+");let d=x.replace(/\D/g,"");if(!d)return x;
+  if(plus)return "+"+d;if(d.startsWith("00"))return "+"+d.slice(2);if(d.length===10&&d.startsWith("0"))return "+33"+d.slice(1);return "+"+d};
 function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document.getElementById("resDlg");if(o)o.remove();o=document.createElement("div");o.id="resDlg";o.className="dlgwrap";document.body.appendChild(o);
   const nuits=Math.round((Date.parse(r.depart)-Date.parse(r.arrivee))/864e5),eq=mode==="equipe";
-  const ctHtml=()=>(r.tel?cp(r.tel,"Téléphone"):`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?(telInfo||"Non communiqué par la plateforme"):"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel,telInfo="";
+  const telRow=()=>{const t=telIntl(r.tel),d=t.replace(/\D/g,"");return `<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv" style="white-space:nowrap;overflow-wrap:normal">${esc(t)}</span><span class="rdbtns"><button type="button" class="cqi" data-cp="${esc(t)}">Copier</button><a class="cqi wa" href="https://wa.me/${d}" target="_blank" rel="noopener">WhatsApp</a></span></div>`};
+  const ctHtml=()=>(r.tel?telRow():`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?(telInfo||"Non communiqué par la plateforme"):"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel,telInfo="";
   const cp=(v,lab)=>`<div class="rdrow"><span class="rdk">${lab}</span><span class="rdv">${esc(v)}</span><button type="button" class="cqi" data-cp="${esc(v)}">Copier</button></div>`;
   o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdT"><h3 id="rdT">${esc(r.voyageur||"Voyageur")}</h3>${srcTag(r)}
     <div class="rdgrid">
