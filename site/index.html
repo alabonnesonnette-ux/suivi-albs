@@ -281,6 +281,15 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .cbar.done{opacity:.5}
 .cbar{cursor:pointer}.cbar:hover{filter:brightness(.97);box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .dlg>.srct{align-self:flex-start;margin:0}
+.dlg{max-height:calc(100dvh - 32px);overflow-y:auto}
+.rdmsg{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.rdmh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rdlist{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:12px;padding:8px}
+.rdm{align-self:flex-start;max-width:85%;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:14px}
+.rdm.nous{align-self:flex-end;background:color-mix(in srgb,var(--brand) 14%,var(--surface))}
+.rdm span{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+#rdTxt{width:100%;box-sizing:border-box;font:inherit;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface);color:var(--ink);resize:vertical}
+.rdsend{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .rdgrid{display:flex;flex-direction:column;margin:10px 0 4px}
 .rdrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .rdk{flex:0 0 112px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -1005,6 +1014,9 @@ const srcTag=r=>{const l=srcLab(r);if(!l)return "";return `<span class="srct ${S
 const ddiff=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
 const quand=d=>{const n=ddiff(d);return n===0?"aujourd'hui":n===1?"demain":n===-1?"hier":n>1&&n<7?"dans "+n+" jours":fmt(d)};
 function sejInfo(l){const S=sejoursDe(l),t=today();return{cur:S.find(r=>r.arrivee<=t&&r.depart>t),next:S.find(r=>r.arrivee>t)||S.find(r=>r.arrivee===t&&!(r.arrivee<=t&&r.depart>t)),nextArr:S.find(r=>r.arrivee>=t),S}}
+async function lgCall(body){const {data}=await sb.auth.getSession();const tok=data?.session?.access_token;
+  const r=await fetch(SUPA_URL+"/functions/v1/lodgify",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+tok},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===404?"La fonction « lodgify » n'est pas à jour dans Supabase":(j.erreur||("erreur "+r.status)));return j}
 async function lgSync(manual){if(lgSyncing)return;lgSyncing=true;if(manual)toast("Synchronisation Lodgify…");
   try{const {data}=await sb.auth.getSession();const tok=data?.session?.access_token;const r=await fetch(SUPA_URL+"/functions/v1/lodgify",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+tok},body:"{}"});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||("http "+r.status));if(manual)toast("Lodgify : "+j.sejours+" séjours, "+j.logements+" logements")}
@@ -1039,8 +1051,20 @@ function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document
       ${eq&&r.tel?cp(r.tel,"Téléphone"):eq?`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${r.tel===undefined?"Pas encore récupéré (mettre à jour la fonction Lodgify)":"Non communiqué"}</span></div>`:""}
       ${eq&&r.email?cp(r.email,"E-mail"):""}
     </div>
+    ${eq?`<div class="rdmsg"><div class="rdmh"><b>💬 Messages</b><button type="button" class="cqi" data-rdload>Afficher la conversation</button></div><div id="rdList" class="rdlist" hidden></div>
+      <textarea id="rdTxt" rows="3" placeholder="Écrire au voyageur…"></textarea><div class="rdsend"><span class="hint" id="rdHint"></span><button type="button" class="btn pri" data-rdsend>Envoyer au voyageur</button></div></div>`:""}
     <div class="dlgbtns"><button type="button" class="btn pri" data-rdx>Fermer</button></div></div>`;
-  o.onclick=async e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();const b=e.target.closest("[data-cp]");if(!b)return;const v=b.dataset.cp;
+  let conf=false;
+  const load=async()=>{const z=o.querySelector("#rdList");z.hidden=false;z.innerHTML=`<div class="hint">Chargement…</div>`;
+    try{const j=await lgCall({action:"messages",id:r.id});const M=j.messages||[];
+      z.innerHTML=M.length?M.map(m=>{const nous=/owner|host|propri|manager/i.test(m.de);return `<div class="rdm ${nous?"nous":""}"><div>${esc(m.texte).replace(/\n/g,"<br>")}</div><span>${nous?"Nous":esc(r.voyageur||"Voyageur")}${m.date?" · "+fmtAt(m.date):""}</span></div>`}).join(""):`<div class="hint">${esc(j.info||"Aucun message pour l'instant.")}</div>`;z.scrollTop=z.scrollHeight}
+    catch(err){z.innerHTML=`<div class="hint">⚠ ${esc(err.message||err)}</div>`}};
+  o.onclick=async e=>{if(e.target===o||e.target.closest("[data-rdx]"))return o.remove();
+    if(e.target.closest("[data-rdload]"))return load();
+    const sd=e.target.closest("[data-rdsend]");if(sd){const t=o.querySelector("#rdTxt").value.trim(),h=o.querySelector("#rdHint");if(!t){h.textContent="Écrivez d'abord le message.";return}
+      if(!conf){conf=true;sd.textContent="Confirmer l'envoi";h.textContent="Le message partira chez le voyageur.";return}
+      sd.disabled=true;sd.textContent="Envoi…";try{await lgCall({action:"envoyer",id:r.id,texte:t});o.querySelector("#rdTxt").value="";h.textContent="";toast("Message envoyé à "+(r.voyageur||"au voyageur"));load()}catch(err){h.textContent="⚠ "+(err.message||err)}finally{conf=false;sd.disabled=false;sd.textContent="Envoyer au voyageur"}return}
+    const b=e.target.closest("[data-cp]");if(!b)return;const v=b.dataset.cp;
     try{await navigator.clipboard.writeText(v);toast("Copié : "+v)}catch(err){const t=document.createElement("textarea");t.value=v;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("Copié : "+v)}catch(x){toast("Copie impossible")}t.remove()}}}
 function calHtml(l){const S=sejoursDe(l),t=today(),b=new Date();const m0=new Date(b.getFullYear(),b.getMonth()+calOff,1);
   const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
