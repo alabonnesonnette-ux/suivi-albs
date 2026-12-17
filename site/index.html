@@ -312,7 +312,10 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .rdgrid{display:flex;flex-direction:column;margin:10px 0 4px}
 .rdrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .rdk{flex:0 0 112px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.rdbtns{display:flex;gap:6px;flex-wrap:wrap}.cqi.wa{text-decoration:none;border-style:solid;color:#fff;background:#25D366;border-color:#25D366;font-weight:700}
+.rdbtns{display:flex;gap:6px;flex-wrap:wrap}.ctrow{display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.ctrow span{font-weight:600;overflow-wrap:anywhere}.ctrow.ctnew{grid-template-columns:1fr 1fr}
+.ctrow input{width:100%;min-width:0;box-sizing:border-box}
+.btn.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;font-weight:700}
+.cqi.wa{text-decoration:none;border-style:solid;color:#fff;background:#25D366;border-color:#25D366;font-weight:700}
 .rdv{flex:1;min-width:0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 .cleg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.cleg .srct{margin:0}
 .sbi{font-size:13px;line-height:1.3;flex:none}
@@ -1835,6 +1838,30 @@ const RP_FREQ=[["jour","Chaque jour"],["2j","Tous les 2 jours"],["semaine","Chaq
 let rpForm=null;const openFromUrl={done:false};
 const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+/* Contacts WhatsApp de l'équipe et des intervenants (réglés dans Mon compte, gardés dans Supabase, jamais dans le code) */
+let contacts={};
+function telContact(nom){const k=norm(nom||"");if(!k)return "";for(const [n,t] of Object.entries(contacts.noms||{}))if(norm(n)===k&&String(t||"").trim())return String(t).trim();return ""}
+/* Qui relancer pour ce dossier, et son numéro */
+function relance(d){const a=attenteOf(d);if(!a)return null;const L=logByName(d.logement),p=L?prospectOf(L):null,v=p?pV(p):{},E=L?(L.menageEnt||{}):{};
+  if(a.k==="proprietaire"){const nom=String(v.prop_nom||"le propriétaire").trim();return {nom,tel:telContact(nom)||v.prop_tel||"",vous:true,a}}
+  if(a.k==="menage"){const nom=L?fdmWho(L):"";return {nom:nom||"l'équipe ménage",tel:(nom&&telContact(nom))||E.fdm_tel||"",a}}
+  if(a.k==="plateforme")return null;
+  const nom=attLabel(a);const L2=L&&fdmWho(L)&&norm(fdmWho(L))===norm(nom)?E.fdm_tel:"";return {nom,tel:telContact(nom)||telContact(fdmCanon?fdmCanon(nom):nom)||L2||"",a}}
+function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d);if(!R)return "";
+  const pr=String(R.nom).split(/\s+/)[0];const st=R.a.step&&R.a.step!=="Intervention"?R.a.step:"";
+  const msg=R.vous?`Bonjour ${R.nom}, petit rappel concernant ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Pouvez-vous nous dire où cela en est ? Merci beaucoup, À La Bonne Sonnette.`
+    :`Bonjour ${pr}, petit rappel pour ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Peux-tu me dire où ça en est ? Merci !`;
+  const t=telIntl(R.tel),dg=t.replace(/\D/g,"");
+  return dg.length>=8?`<a class="btn wa" href="https://wa.me/${dg}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Rappel WhatsApp à ${esc(pr)}</a>`
+    :`<span class="hint">Pour relancer ${esc(R.nom)} sur WhatsApp, ajoutez son numéro dans Mon compte → Contacts WhatsApp.</span>`}
+function contactsBox(){const N=new Map();for(const n of [...P_TEAM,"PH",...fdmTeam(),...Object.keys(contacts.noms||{})]){const k=norm(n);if(k&&!N.has(k))N.set(k,n)}
+  return `<div class="box"><h3>Contacts WhatsApp</h3><div class="hint">Numéros utilisés par le bouton « Rappel WhatsApp » des dossiers. Avec l'indicatif du pays (+33…). Le numéro des propriétaires et des femmes de ménage est aussi repris de leur fiche s'il n'est pas noté ici.</div>
+  <div id="ctZone">${[...N.values()].map(n=>`<div class="ctrow"><span>${esc(n)}</span><input type="tel" data-ct="${esc(n)}" value="${esc(telContact(n))}" placeholder="+33 6…" autocomplete="off"></div>`).join("")}
+  <div class="ctrow ctnew"><input type="text" id="ctNewN" placeholder="Autre nom (artisan…)"><input type="tel" id="ctNewT" placeholder="+33 6…"></div><div><button class="btn" type="button" id="ctAdd">Ajouter</button></div></div></div>`}
+function ctBind(){const z=$("#ctZone");if(!z)return;const save=async(n,t)=>{const noms={...(contacts.noms||{})};for(const k of Object.keys(noms))if(norm(k)===norm(n))delete noms[k];if(t)noms[n]=telIntl(t);
+    try{await db.doc("config/contacts").set({...contacts,noms});contacts={...contacts,noms};toast(t?"Numéro de "+n+" enregistré":"Numéro de "+n+" retiré")}catch(err){toast(failMsg(err))}};
+  z.onchange=e=>{const i=e.target.closest("[data-ct]");if(i)save(i.dataset.ct,i.value.trim())};
+  $("#ctAdd").onclick=async()=>{const n=$("#ctNewN").value.trim(),t=$("#ctNewT").value.trim();if(!n||!t)return toast("Indiquez le nom et le numéro");await save(n,t);const b=z.closest(".box");if(b)b.outerHTML=contactsBox();ctBind()}}
 function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
   if(rpForm===d.id){const v=R.actif?R:{pour:"",debut:today(),heure:"09:00",freq:"jour"};
     return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel par notification</h3>
@@ -1846,8 +1873,8 @@ function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
     <div class="inline" style="margin-top:8px"><button class="btn pri" type="button" data-rpact="save">Enregistrer le rappel</button><button class="btn ghost" type="button" data-rpact="cancel">Annuler</button></div></div>`}
   if(R.actif)return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel actif</h3><div><b>${esc(R.pour)}</b> · ${(RP_FREQ.find(f=>f[0]===R.freq)||["","Chaque jour"])[1].toLowerCase()} à ${esc(R.heure||"09:00")}${R.debut>today()?" · à partir du "+fmt(R.debut):""}</div>
     <div class="hint">${R.dernier?"Dernier envoi le "+fmt(R.dernier)+(R.dernierOk===0?" · ⚠ aucun téléphone de "+esc(R.pour)+" n'est inscrit aux rappels":""):"Pas encore envoyé"}${d.statut==="clos"?" · le dossier est clos : plus d'envoi":""}</div>
-    <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button></div></div>`;
-  return `<div class="inline" style="margin:4px 0 2px"><button class="btn" type="button" data-rpact="edit">🔔 Créer un rappel</button></div>`}
+    <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button>${waRappel(d)}</div></div>`;
+  return `<div class="inline" style="margin:4px 0 2px;align-items:center"><button class="btn" type="button" data-rpact="edit">🔔 Créer un rappel</button>${waRappel(d)}</div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-rpact]");if(!b)return;const d=dossiers.find(x=>x.id===openId);if(!d)return;const a=b.dataset.rpact;
   if(a==="edit"){rpForm=d.id;renderDetail();return}
   if(a==="cancel"){rpForm=null;renderDetail();return}
@@ -4826,6 +4853,7 @@ async function startApp(user){
         if(r&&!prosDirty&&!prosSaving&&String(r.majLe||"")>String(prosCur.majLe||"")&&!(ae&&ae.closest&&ae.closest("#sheet")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){prosCur=JSON.parse(JSON.stringify(r));prosCur.v=prosCur.v||{};prosCur.suivi=prosCur.suivi||{};renderProspect()}}},()=>{});
     db.doc("config/tacListes").onSnapshot(sn=>{tacListes=sn.exists?sn.data():{};if(view==="tac"&&!(document.activeElement&&document.activeElement.id==="tNewList"))render()},()=>{});
     db.collection("resas").onSnapshot(s=>{resas=s.docs.map(d=>({id:d.id,...d.data()}));if(!busy())render();if(logOpen&&!busy())renderLogSheet()},()=>{});
+    db.doc("config/contacts").onSnapshot(sn=>{contacts=sn.exists?sn.data():{};if(openId&&!formState&&!$("#sheet").hidden&&typeof renderDetail==="function"&&!document.activeElement?.closest?.("#sheet input,#sheet textarea"))try{renderDetail()}catch(e){}},()=>{});
     db.doc("config/lodgify").onSnapshot(sn=>{lgCfg=sn.exists?sn.data():{};lgAutoSync();if($("#lgZone")&&!$("#lgZone").contains(document.activeElement))$("#lgZone").innerHTML=lgZoneHtml()},()=>{lgAutoSync()});
     db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));tachesOk=true;setTimeout(fdmMigrate,1500);if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
     db.collection("factures").onSnapshot(s=>{factures=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
@@ -4858,6 +4886,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     ${(cfgM.equipe||[]).map(n=>`<button type="button" data-mode="menage" data-fdm="${esc(n)}" aria-pressed="${mode==="menage"&&moi===n}"><b>${esc(n)}</b><span>Vue ménage</span></button>`).join("")}</div></div>
   ${E?pushBox():""}
   ${E?lgBox():""}
+  ${E?contactsBox():""}
   <div class="box"><h3>Sauvegarde de secours</h3><div class="hint">Télécharge une copie complète de toutes les données (logements, dossiers, litiges, audits, ménages, réglages). Gardez ce fichier dans un endroit sûr : en cas d'erreur, il permet de tout remettre avec « Importer des données ». Conseillé une fois par mois.</div>
     <div class="hint" id="bkLast">${sauvegarde.lastAt?"Dernière sauvegarde : le "+fmtAt(sauvegarde.lastAt):"Aucune sauvegarde pour l'instant."}</div>
     <div><button class="btn pri" type="button" id="bkBtn">Exporter toutes les données</button></div></div>
@@ -4872,7 +4901,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     $("#pwSave").onclick=async()=>{const v=$("#pwNew").value;if(v.length<8)return toast("8 caractères minimum");const {error}=await sb.auth.updateUser({password:v});toast(error?"Échec : "+error.message:"Mot de passe changé")}};
   s.querySelectorAll("[data-psave]").forEach(b=>b.onclick=async()=>{const id=b.dataset.psave,pr=$("#pp-"+CSS.escape(id)).value.trim(),ro=$("#pr-"+CSS.escape(id)).value;
     const {error}=await sb.from("profiles").update(id===me.id?{prenom:pr}:{prenom:pr,role:ro}).eq("id",id);toast(error?"Échec : "+error.message:"Accès enregistré");if(!error&&id===me.id)me.prenom=pr});
-  if($("#bkBtn"))lgBind();$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
+  if($("#bkBtn"))lgBind();ctBind();$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
     try{const docs={};let n=0,from=0;for(;;){const {data,error}=await sb.from("docs").select("coll,id,data").order("coll").order("id").range(from,from+999);if(error)throw error;for(const r of data){(docs[r.coll]=docs[r.coll]||{})[r.id]=r.data;n++}if(data.length<1000)break;from+=1000}
       const now=new Date().toISOString(),day=now.slice(0,10);
       await sbDownloads.save({filename:"suivi-albs-sauvegarde-"+day+".json",data:new Blob([JSON.stringify({app:"suivi-albs",exportedAt:now,count:n,docs})],{type:"application/json"})});
