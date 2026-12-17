@@ -1314,7 +1314,7 @@ function card(d){
     <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div></div>
     <div class="row1"><div class="cleft"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp).replace('class="arrl','class="arrl tarr'):""} ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div>
       ${meta?`<div class="meta">${meta}</div>`:""}
-    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><div class="pillrow"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>${oublie(d)?`<span class="stale sm">Aucune action depuis ${sansAction(d)} j</span>`:""}</div>${oublie(d)&&mode==="equipe"?waRappel(d).replace('class="btn wa"','class="wagrp"').replace('<img class="waic"','<img').replace(">Rappel WhatsApp<",">Relancer<"):""}
+    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><div class="pillrow"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>${oublie(d)?`<span class="stale sm">Aucune action depuis ${sansAction(d)} j</span>`:""}</div>${mode==="equipe"?waRappel(d).replace('class="btn wa"','class="wagrp"').replace('<img class="waic"','<img').replace(">Rappel WhatsApp<",">Relancer<"):""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
@@ -1862,7 +1862,7 @@ function relance(d){const a=attenteOf(d);if(!a)return null;const L=logByName(d.l
   if(a.k==="plateforme")return null;
   const nom=attLabel(a);const L2=L&&fdmWho(L)&&norm(fdmWho(L))===norm(nom)?E.fdm_tel:"";return {nom,tel:telContact(nom)||telContact(fdmCanon?fdmCanon(nom):nom)||L2||"",a}}
 function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d),st=attenteOf(d)?.step,n=sansAction(d);
-  const msg=`Rappel dossier : ${d.logement||"logement"} – « ${d.titre||"dossier en cours"} ».${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":""}${oublie(d)?" Aucune action depuis "+n+" jour"+(n>1?"s":"")+".":""} Merci de me dire où ça en est !`;
+  const msg=`Relance : ${d.logement||"logement"} – « ${d.titre||"dossier en cours"} ».${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${oublie(d)?" Aucune action depuis "+n+" jour"+(n>1?"s":"")+".":""} Merci de me dire où ça en est !`;
   return `<a class="btn wa" data-wa="${esc(d.id)}" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp</a>`}
 /* Relance d'un dossier oublié sur le groupe WhatsApp de l'équipe : message copié + ouverture du groupe (ou choix de la discussion) */
 function grpMsg(d){const R=relance(d),n=sansAction(d),st=attenteOf(d)?.step;
