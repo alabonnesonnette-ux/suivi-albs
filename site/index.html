@@ -261,8 +261,9 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .sejband{display:flex;flex-direction:column;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;border:1.5px solid var(--brand);background:color-mix(in srgb,var(--brand) 8%,var(--surface));border-radius:10px;padding:5px 10px;margin:4px 0 8px}
 .sejband.occ{border-color:var(--pc,var(--mnt));border-width:2px;background:color-mix(in srgb,var(--pc,var(--mnt)) 13%,var(--surface))}
 .sejband.occ>.sbrow:first-child>div>b{font-size:13px}
-.sbnext{opacity:.5;padding-top:4px;border-top:1px dashed color-mix(in srgb,var(--pc,var(--mnt)) 45%,transparent)}.sbnext b{font-size:11.5px!important;font-weight:600}.sbnext .sbi{font-size:12px}
-.sbnext.vite{opacity:.8}.sbnext.vite b{color:var(--crit)!important}
+.sbnext{opacity:.55;padding-top:4px;border-top:1px dashed color-mix(in srgb,var(--npc,var(--mnt)) 45%,transparent)}
+.sbnext.sol{opacity:.75;border-top:0;padding:4px 8px;margin:0 -4px -1px;border-radius:7px;background:color-mix(in srgb,var(--npc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--npc) 35%,transparent)}.sbnext b{font-size:11.5px!important;font-weight:600}.sbnext .sbi{font-size:12px}
+.sbnext.vite{opacity:.9}.sbnext.vite b{font-weight:800}
 .sejband.vite{border-color:var(--crit)}
 .sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
 .sbrow{display:flex;gap:7px;align-items:flex-start}
@@ -1108,8 +1109,9 @@ function arrBadge(L,withCur){if(!L)return "";const {cur,nextArr}=sejInfo(L);cons
 function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
   const vite=nx&&ddiff(nx.arrivee)<=1,pc=cur?(SRC_COL[SRC_CL[srcLab(cur)]]||"var(--mnt)"):"";
-  return `<div class="sejband ${cur?"occ":""} ${vite&&!cur?"vite":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
-    ${nx?`<div class="sbrow ${cur?"sbnext":""} ${vite&&cur?"vite":""}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
+  const npc=nx?(SRC_COL[SRC_CL[srcLab(nx)]]||"var(--mnt)"):"";
+  return `<div class="sejband ${cur?"occ":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div class="sbrow sbnext ${cur?"":"sol"} ${vite?"vite":""}" style="--npc:${npc}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
 function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
   const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
   return `<div class="box"><h3>Séjours (Lodgify)</h3>${cur?line(cur,"En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
@@ -1271,8 +1273,8 @@ function card(d){
       ${meta?`<div class="meta">${meta}</div>`:""}
     </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
     ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp):""}
-    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>`:""}
+    ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
     ${(()=>{const A=L?litSteps(d).map(x=>({t:x[1],ok:!!x[2]})):s.map(([k,t])=>({t,ok:!!d.etapes?.[k]?.done}));const ci=A.findIndex(x=>!x.ok),op=isOpen(d);
