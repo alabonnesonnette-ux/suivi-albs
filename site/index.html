@@ -371,8 +371,15 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .card .cright{flex:0 1 auto;max-width:46%;display:flex;flex-direction:column;align-items:flex-end;gap:6px;text-align:right}
 .card .cright>*{align-self:flex-end}.card .cright .attrow{justify-content:flex-end}
 .stlist{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
-.st{display:flex;gap:7px;align-items:baseline}.stm{flex:none;width:14px;text-align:center;font-size:12px}
-.st.done{color:var(--muted);opacity:.7}.st.cur{color:var(--ink)}.st.cur .stm{color:var(--brand)}.st.todo{color:var(--ink)}.st.todo .stm{color:var(--muted)}
+.st{display:flex;gap:8px;align-items:center;min-height:24px}
+.stc{flex:none;width:17px;height:17px;padding:0;border:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:4px;background:var(--surface);color:#fff;font-size:11px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.stc:hover{border-color:var(--brand)}.stc.ro{cursor:default}
+.stc.on{background:color-mix(in srgb,var(--muted) 70%,var(--surface));border-color:transparent}
+.st.done{color:var(--muted);opacity:.6}
+.st.cur{color:var(--ink)}
+.st.todo{color:color-mix(in srgb,var(--ink) 68%,var(--surface))}.st.todo .stc{border-color:color-mix(in srgb,var(--ink) 28%,transparent)}
+.ste{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px;line-height:1}.ste:hover{color:var(--ink)}
+.stin{flex:1;min-width:0;font:inherit;font-size:13.5px;border:1px solid var(--brand);border-radius:6px;padding:3px 7px;background:var(--surface);color:var(--ink)}
 .st .cqi{margin-left:6px}
 .card .meta{font-size:13px;color:var(--muted)}
 .lgname{font-family:var(--f-display);font-weight:700;font-size:19px;line-height:1.2;color:var(--ink);letter-spacing:.005em}
@@ -1292,7 +1299,7 @@ function urgency(d){
 /* Étapes d'un dossier : étapes standard (moins celles retirées) + étapes ajoutées à la main */
 /* Suivi : plus d'étapes imposées. Les anciennes étapes de base ne restent que sur les dossiers où elles ont déjà servi */
 const baseSteps=d=>(STEPS[d.type]||[]).filter(([k])=>d.type!=="suivi"||d.etapes?.[k]);
-function stepsOf(d){const hid=d.etapesMasquees||{};const base=baseSteps(d).filter(([k])=>!hid[k]);
+function stepsOf(d){const hid=d.etapesMasquees||{},tx=d.etapesTxt||{};const base=baseSteps(d).filter(([k])=>!hid[k]).map(x=>tx[x[0]]?[x[0],tx[x[0]],...x.slice(2)]:x);
   const libres=Object.entries(d.etapesLibres||{}).filter(([,x])=>x&&!x.supprime&&x.label).sort((a,b)=>String(a[1].at).localeCompare(String(b[1].at))).map(([k,x])=>[k,x.label,true]);
   return [...base,...libres]}
 function nextStep(d){if(d.type==="litige"){const n=litSteps(d).find(x=>!x[2]);return n?n[1]:null}const n=stepsOf(d).find(([k])=>!d.etapes?.[k]?.done);return n?n[1]:null}
@@ -1318,15 +1325,22 @@ function card(d){
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
-    ${(()=>{const A=L?litSteps(d).map(x=>({t:x[1],ok:!!x[2]})):s.map(([k,t])=>({t,ok:!!d.etapes?.[k]?.done}));const ci=A.findIndex(x=>!x.ok),op=isOpen(d);
-      const btns=op?`${qk?cqDoneBtn(d):""}`:"";
-      const list=A.length?`<div class="stlist">${A.map((x,i)=>`<div class="st ${x.ok?"done":i===ci&&op?"cur":"todo"}"><span class="stm">${x.ok?"✓":i===ci&&op?"▶":"○"}</span><span class="stt">${esc(x.t)}${i===ci&&op?btns:""}</span></div>`).join("")}</div>`:"";
+    ${(()=>{const A=L?litSteps(d).map(x=>({k:x[0],t:x[1],ok:!!x[2]})):s.map(([k,t])=>({k,t,ok:!!d.etapes?.[k]?.done}));const ci=A.findIndex(x=>!x.ok),op=isOpen(d),ed=op&&qk;
+      const btns=op?`${qk?cqDoneBtn(d):""}`:"";const id=esc(d.id);
+      const list=A.length?`<div class="stlist">${A.map((x,i)=>{const cl=x.ok?"done":i===ci&&op?"cur":"todo",tk=ed&&cqTickable(d,x.k),edit=stEdit===d.id+"|"+x.k;
+        return `<div class="st ${cl}">${tk?`<button type="button" class="stc ${x.ok?"on":""}" data-stt="${id}|${esc(x.k)}" aria-label="${x.ok?"Décocher":"Cocher"} : ${esc(x.t)}">${x.ok?"✓":""}</button>`:`<span class="stc ro ${x.ok?"on":""}" aria-hidden="true">${x.ok?"✓":""}</span>`}${edit?`<input class="stin" id="stIn" data-stk="${id}|${esc(x.k)}" value="${esc(x.t)}" aria-label="Modifier l'étape">`:`<span class="stt">${esc(x.t)}</span>${ed&&!L&&i===ci?`<button type="button" class="ste" data-ste="${id}|${esc(x.k)}" title="Modifier le texte de l'étape" aria-label="Modifier le texte de l'étape">✎</button>`:""}`}</div>`}).join("")}</div>`:"";
       const foot=op?`<div class="next">${!A.length?(L?"":"<em>Aucune étape pour l'instant.</em>"):ci<0?"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"+btns:""}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:"";
       return list+foot})()}
   ${q}</div>`;
 }
 /* Barre rapide sous la carte : attribuer à quelqu'un ou ajouter une étape sans ouvrir le dossier */
-let cqOpen=null, cqQui="";
+let cqOpen=null, cqQui="", stEdit=null;
+/* Cases à cocher des étapes sur les cartes + modification du texte de l'étape en cours */
+function stSave(inp){const [id,k]=inp.dataset.stk.split("|");const d=dossiers.find(x=>x.id===id);stEdit=null;const v=inp.value.trim();if(!d||!v){cqRerender();return}
+  const lib=d.etapesLibres?.[k];patch(d,lib?{etapesLibres:{[k]:{...lib,label:v}}}:{etapesTxt:{[k]:v}},"Étape modifiée").then(cqRerender)}
+document.addEventListener("keydown",e=>{const i=e.target;if(i&&i.id==="stIn"){if(e.key==="Enter"){e.preventDefault();i.blur()}else if(e.key==="Escape"){stEdit=null;i.dataset.stk="";cqRerender()}}});
+document.addEventListener("focusout",e=>{const i=e.target;if(i&&i.id==="stIn"&&i.dataset.stk)stSave(i)});
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="stIn")e.stopPropagation()},true);
 const quiVal=n=>{const x=norm(n);return x==="franck"?"franck":x==="julien"?"julien":x==="ph"?"ph":x==="manon"?"manon":x==="marion"?"marion":/^propri/.test(x)?"proprietaire":"autre:"+n};
 const cqOk=d=>mode==="equipe"&&isOpen(d)&&d.statut!=="info"&&dossiers.includes(d);
 /* Valider l'étape en cours, ou clore un dossier sans étape restante, depuis la carte */
@@ -1366,8 +1380,10 @@ async function cqAssign(d,n){cqOpen=null;const cs=curStep(d),up={intervenant:n||
   await patch(d,up,n?"On attend sur : "+n:"Personne retirée");cqRerender()}
 async function cqStep(d){const el=$("#cqIn"),v=(el&&el.value||"").trim();if(!v)return toast("Écrivez l'étape");const k="x"+Date.now().toString(36),q=cqQui;cqOpen=null;cqQui="";
   await patch(d,{etapesLibres:{[k]:{label:v,at:nowIso()}},...(q?{etapesQui:{[k]:quiVal(q)}}:{})},q?"Étape ajoutée pour "+q:"Étape ajoutée");cqRerender()}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq],[data-cqdone],[data-cqclose],[data-cqfac]");if(!b||!b.closest(".card[data-open]"))return;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cq],[data-cqv],[data-cqok],[data-cqq],[data-cqdone],[data-cqclose],[data-cqfac],[data-stt],[data-ste]");if(!b||!b.closest(".card[data-open]"))return;
   const id=b.closest(".card[data-open]").dataset.open,d=dossiers.find(x=>x.id===id);if(!d)return;
+  if(b.dataset.stt){const k=b.dataset.stt.split("|")[1],on=!!d.etapes?.[k]?.done;patch(d,{etapes:{[k]:{done:!on,at:nowIso()}}},on?"Étape décochée":"Étape faite ✓").then(cqRerender);return}
+  if(b.dataset.ste){stEdit=b.dataset.ste;cqRerender();setTimeout(()=>{const i=$("#stIn");if(i){i.focus({preventScroll:true});i.select()}},30);return}
   if(b.dataset.cqdone){const k=b.dataset.cqdone.split("|")[1];cqOpen=null;patch(d,{etapes:{[k]:{done:true,at:nowIso()}}},"Étape faite ✓").then(cqRerender);return}
   if(b.dataset.cqclose){cqClose(d);return}
   if(b.dataset.cqfac){const v=b.dataset.cqfac.split("|")[1];cqOpen=null;if(v==="oui"){patch(d,{aFacturer:true});openDetail(d.id);toast("Indiquez le montant à facturer, puis clôturez");return}
@@ -4802,7 +4818,7 @@ function openLogForm(id){
 /* ---------- events ---------- */
 function closeSheet(){if(crD&&crOpen)crSave(true);crOpen=null;crD=null;if(prosCur){prosFlush();prosOpen=null;prosCur=null}const s=$("#sheet");s.hidden=true;s.innerHTML="";s.dataset.audid="";auditOpen=null;openId=null;formState=null;logOpen=null;retLog=null;menOpen=null;startForm=false;degForm=false;editKey=null;addRub=false;render()}
 document.addEventListener("click",e=>{
-  if(e.target.closest(".cqi,.cqp,#undoBar"))return;
+  if(e.target.closest(".cqi,.cqp,#undoBar,.stc,.ste,.stin"))return;
   const t=e.target.closest("[data-open],[data-close],[data-view],[data-ft],[data-log],[data-edlog],[data-men],[data-mode],[data-lstab],[data-thumb],[data-delph],[data-aud],[data-pf],[data-sec],[data-att]");if(!t)return;
   if(t.dataset.aud){openAudit(t.dataset.aud);return}
   if(t.dataset.thumb){$("#lbImg").src=blob(t.dataset.thumb);$("#lb").hidden=false;return}
