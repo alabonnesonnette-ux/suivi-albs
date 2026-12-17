@@ -11,6 +11,7 @@ En ligne : https://suivi-albs.netlify.app
   - `sw.js`, `manifest.webmanifest`, icônes : pour l'installer comme une appli sur téléphone.
   - `_headers` : réglages d'affichage pour Netlify.
 - `supabase/functions/rappels/` : la fonction qui envoie les rappels (elle tourne chez Supabase, pas sur Netlify).
+- `supabase/functions/lodgify/` : la fonction qui récupère les logements et les réservations Lodgify (entrées / sorties). Elle tourne chez Supabase ; la clé Lodgify est un secret Supabase `LODGIFY_API_KEY`, jamais dans ce dépôt.
 - `netlify.toml` : dit à Netlify de publier le dossier `site`.
 
 ## Pour faire une modification
@@ -26,4 +27,27 @@ Toutes les anciennes versions restent dans l'historique : on peut toujours reven
 Les données (logements, dossiers, ménages…) sont dans Supabase, pas dans ce dépôt.
 Modifier le code ne touche pas aux données.
 
-Les codes secrets (clés Supabase privées, secret des rappels) ne doivent jamais être mis dans ce dépôt.
+Les codes secrets (clés Supabase privées, secret des rappels, clé Lodgify) ne doivent jamais être mis dans ce dépôt.
+
+## Installer la connexion Lodgify (une seule fois)
+
+1. Lodgify : Paramètres → API publique → copier la clé API.
+2. Supabase : Edge Functions → « Deploy a new function » → « Via Editor », nom `lodgify`, coller le contenu de `supabase/functions/lodgify/index.ts`, déployer. Dans les réglages de la fonction, désactiver « Verify JWT » (la fonction vérifie elle-même que la demande vient de l'appli connectée ou de la synchro programmée).
+3. Supabase : Edge Functions → Secrets → ajouter `LODGIFY_API_KEY` avec la clé Lodgify.
+4. Dans l'appli : Mon compte → « 📅 Calendriers Lodgify » → « Synchroniser maintenant ». Ensuite l'appli se met à jour toute seule toutes les 15 minutes tant qu'elle est ouverte.
+5. (Conseillé) Pour que la synchro tourne aussi quand personne n'a l'appli ouverte :
+   - Supabase → Edge Functions → Secrets : ajouter `LODGIFY_CRON` avec une phrase inventée (ex. une suite de mots sans espace).
+   - Supabase → SQL Editor → coller le bloc ci-dessous en remplaçant `PHRASE_ICI` par cette même phrase, puis « Run ».
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('lodgify-15min', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://ptgdohwnlvreuheemmrm.supabase.co/functions/v1/lodgify',
+    headers := jsonb_build_object('Content-Type','application/json','apikey','sb_publishable_rMjlkAlmmallLBPbul0i2A_AQPpSMU6','x-cron-secret','PHRASE_ICI'),
+    body := '{}'::jsonb)
+$$);
+```
+
+Pour l'arrêter : `select cron.unschedule('lodgify-15min');`

@@ -254,6 +254,24 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .fstb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .fstq{display:flex;flex-wrap:wrap;gap:6px}.fstq select{flex:1 1 160px;min-width:0}.fstq input{flex:1 1 100%;min-width:0}
 .enregin{margin-top:6px;display:flex;flex-direction:column;gap:4px}.enregin input{font-size:15px}
+.sheethead h2.dlog{font-size:26px;font-weight:800}
+.dtitle{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
+.dtt{margin:0;font-family:var(--f-display);font-size:21px;font-weight:400;color:var(--ink);text-transform:none;letter-spacing:0}
+.sejmore{margin:-6px 0 12px}.sejmore>summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);padding:4px 2px}
+.sejband{display:flex;flex-direction:column;gap:8px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface));border-radius:16px;padding:12px 14px;margin:4px 0 12px}
+.sejband.occ{border-color:var(--mnt);background:color-mix(in srgb,var(--mnt) 12%,var(--surface))}
+.sejband.vite{border-color:var(--crit)}
+.sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
+.sbrow{display:flex;gap:10px;align-items:flex-start}
+.sbi{font-size:24px;line-height:1.1;flex:none}
+.sejband b{font-size:16px;color:var(--ink)}.sejband span{display:block;font-size:13.5px;color:var(--ink);opacity:.85}.sejband span b{font-size:inherit;display:inline}
+.arrl{font-size:12.5px;font-weight:600;color:var(--mnt);background:var(--mnt-bg);border-radius:8px;padding:3px 8px;align-self:flex-start}
+.arrl.vite{color:var(--surface);background:var(--crit)}
+.sejl{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.sejd{flex:0 0 42%;font-size:13px;font-weight:700;color:var(--ink)}
+.sejt{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:10px}
+.lgmap{margin-top:10px}.lgmap>summary{cursor:pointer;font-weight:600}
+.lgrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}.lgrow>span{flex:1;min-width:0;font-size:14px}.lgrow select{flex:0 1 55%;min-width:0}
 .hcard{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .hdel{align-self:flex-end;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:2px 10px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;opacity:.7}
 .hdel.armed{background:var(--crit);border-color:var(--crit);color:var(--surface);opacity:1}
@@ -940,6 +958,54 @@ function openTache(id,pour){const t=id?taches.find(x=>x.id===id):null;let qui=t?
     try{await db.doc("taches/"+t.id).delete();toast("Tâche supprimée");closeSheet()}catch(e){toast(failMsg(e))}}}
   if(!t)setTimeout(()=>$("#tTit")&&$("#tTit").focus(),50)}
 let logements=[], dossiers=[], openId=null, formState=null, logOpen=null, retLog=null;
+/* ---------- Lodgify : séjours (entrées / sorties) synchronisés par la fonction Supabase « lodgify » ---------- */
+let resas=[], lgCfg={}, lgSyncing=false, lgAuto=false;
+const RES_KO=/declin|cancel|annul|open|enquiry|request/i;
+const LG_STOP=new Set(["le","la","les","l","de","du","des","d","au","aux","et","a","appartement","appart","studio","logement","t1","t2","t3","t4","mulhouse","riedisheim","huningue","saint","louis","st","bale","france"]);
+const lgToks=x=>lkey(x).split(" ").filter(t=>t.length>1&&!LG_STOP.has(t));
+const lgMatchCache=new Map();
+function resLogId(r){const M=lgCfg.map||{};if(M[r.pid]){return M[r.pid]==="-"?null:M[r.pid]}const k=lkey(r.pnom);if(!k)return null;
+  const ck=k+"|"+logements.length;if(lgMatchCache.has(ck))return lgMatchCache.get(ck);
+  let L=logements.find(l=>lkey(l.nom)===k);
+  if(!L){const T=lgToks(r.pnom);let best=null,bs=0,tie=false;for(const l of logements){if(l.ancien)continue;const A=lgToks(l.nom);if(!A.length)continue;const c=A.filter(t=>T.includes(t)).length;const sc=c===A.length?c+1:(c/A.length>=.5?c/A.length:0);if(sc>bs){bs=sc;best=l;tie=false}else if(sc&&sc===bs)tie=true}if(best&&!tie)L=best}
+  const id=L?L.id:null;lgMatchCache.set(ck,id);return id}
+function sejoursDe(l){if(!l)return [];return resas.filter(r=>!RES_KO.test(r.statut||"")&&resLogId(r)===l.id).sort((a,b)=>a.arrivee.localeCompare(b.arrivee))}
+const srcLab=r=>{const x=(r.source+" "+(r.sourceTxt||"")).toLowerCase();return /airbnb/.test(x)?"Airbnb":/booking/.test(x)?"Booking.com":/abritel|vrbo|homeaway/.test(x)?"Abritel":/expedia/.test(x)?"Expedia":/manual|direct|website|lodgify/.test(x)?"Direct":(r.source||"")};
+const ddiff=d=>Math.round((Date.parse(d)-Date.parse(today()))/864e5);
+const quand=d=>{const n=ddiff(d);return n===0?"aujourd'hui":n===1?"demain":n===-1?"hier":n>1&&n<7?"dans "+n+" jours":fmt(d)};
+function sejInfo(l){const S=sejoursDe(l),t=today();return{cur:S.find(r=>r.arrivee<=t&&r.depart>t),next:S.find(r=>r.arrivee>t)||S.find(r=>r.arrivee===t&&!(r.arrivee<=t&&r.depart>t)),nextArr:S.find(r=>r.arrivee>=t),S}}
+async function lgSync(manual){if(lgSyncing)return;lgSyncing=true;if(manual)toast("Synchronisation Lodgify…");
+  try{const {data}=await sb.auth.getSession();const tok=data?.session?.access_token;const r=await fetch(SUPA_URL+"/functions/v1/lodgify",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+tok},body:"{}"});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||("http "+r.status));if(manual)toast("Lodgify : "+j.sejours+" séjours, "+j.logements+" logements")}
+  catch(e){if(manual)toast(String(e.message||e).includes("http 404")?"La fonction « lodgify » n'est pas encore installée dans Supabase":"Lodgify : "+(e.message||e))}finally{lgSyncing=false;if($("#lgZone"))$("#lgZone").innerHTML=lgZoneHtml()}}
+/* Synchro automatique : à l'ouverture et toutes les 15 minutes tant que l'appli est ouverte (en plus de la synchro programmée côté Supabase) */
+const LG_EVERY=15*60*1000;
+function lgAutoSync(){if(lgAuto||mode!=="equipe"||!lgCfg.derniereSync)return;lgAuto=true;
+  const tick=()=>{if(document.visibilityState==="visible"&&Date.now()-(Date.parse(lgCfg.derniereSync||0)||0)>LG_EVERY)lgSync(false)};
+  setTimeout(tick,4000);setInterval(tick,60*1000);document.addEventListener("visibilitychange",tick)}
+function lgZoneHtml(){const P=lgCfg.proprietes||[];
+  return `${lgCfg.derniereSync?`<div class="hint">Dernière synchronisation : ${fmtAt(lgCfg.derniereSync)} · ${lgCfg.nbSejours||0} séjours</div>`:`<div class="hint">Pas encore synchronisé.</div>`}${lgCfg.erreur&&String(lgCfg.erreurLe||"")>String(lgCfg.derniereSync||"")?`<div class="band" style="border-color:var(--crit)">⚠ ${esc(lgCfg.erreur)}</div>`:""}
+  <div><button class="btn" type="button" id="lgGo" ${lgSyncing?"disabled":""}>${lgSyncing?"Synchronisation…":"🔄 Synchroniser maintenant"}</button></div>
+  ${P.length?`<details class="lgmap"><summary>Correspondance des logements (${P.filter(x=>resLogId({pid:x.id,pnom:x.nom})).length}/${P.length} reliés)</summary><div class="hint">Relié automatiquement par le nom. Corrigez si besoin.</div>
+    ${P.slice().sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(x=>{const cur=resLogId({pid:x.id,pnom:x.nom}),M=(lgCfg.map||{})[x.id];return `<div class="lgrow"><span>${esc(x.nom)}</span><select data-lgmap="${esc(x.id)}"><option value="">${cur&&!M?"✓ auto : "+esc((logements.find(l=>l.id===cur)||{}).nom||""):"— choisir —"}</option>${logements.filter(l=>!l.ancien).slice().sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(l=>`<option value="${esc(l.id)}" ${M===l.id?"selected":""}>${esc(l.nom)}</option>`).join("")}<option value="-" ${M==="-"?"selected":""}>Ne pas relier</option></select></div>`}).join("")}</details>`:""}`}
+function lgBox(){return `<div class="box"><h3>📅 Calendriers Lodgify</h3><div class="hint">Entrées et sorties des voyageurs, reprises de Lodgify et reliées aux logements (fiche logement, dossiers, litiges). Mise à jour automatique toutes les 15 minutes.</div><div id="lgZone">${lgZoneHtml()}</div></div>`}
+function lgBind(){const z=$("#lgZone");if(!z)return;z.onclick=e=>{if(e.target.closest("#lgGo"))lgSync(true)};
+  z.onchange=async e=>{const sel=e.target.closest("[data-lgmap]");if(!sel)return;const map={...(lgCfg.map||{})};if(sel.value)map[sel.dataset.lgmap]=sel.value;else delete map[sel.dataset.lgmap];
+    try{await db.doc("config/lodgify").set({...lgCfg,map});lgCfg={...lgCfg,map};toast("Correspondance enregistrée");z.innerHTML=lgZoneHtml()}catch(err){toast(failMsg(err))}}}
+/* Même bandeau en haut de l'onglet Suivi d'un logement, avec la liste des prochains séjours dépliable */
+function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";const {S}=sejInfo(l),t=today(),fut=S.filter(r=>r.arrivee>t);const nx=fut.slice(1,6),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
+  const line=r=>`<div class="sejl"><span class="sejd">${fmt(r.arrivee)} → ${fmt(r.depart)}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}${srcLab(r)?` <span class="hint">· ${esc(srcLab(r))}</span>`:""}</span></div>`;
+  return b+(nx.length||past.length?`<details class="sejmore"><summary>📅 ${nx.length?"Séjours suivants ("+nx.length+")":""}${nx.length&&past.length?" · ":""}${past.length?"derniers départs":""}</summary>${nx.map(line).join("")}${past.length?`<div class="sejt">Derniers départs</div>${past.map(line).join("")}`:""}</details>`:"")}
+/* Bandeau séjour tout en haut d'un dossier : voyageur présent + prochaine arrivée */
+function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
+  if(!cur&&!nx)return `<div class="sejband libre"><span class="sbi">🏠</span><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
+  return `<div class="sejband ${cur?"occ":""} ${nx&&ddiff(nx.arrivee)<=1?"vite":""}">${cur?`<div class="sbrow"><span class="sbi">🛌</span><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b><span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b>${srcLab(cur)?" · "+esc(srcLab(cur)):""}</span></div></div>`:`<div class="sbrow"><span class="sbi">🏠</span><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div class="sbrow"><span class="sbi">🛬</span><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b><span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
+function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
+  const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
+  return `<div class="box"><h3>📅 Séjours (Lodgify)</h3>${cur?line(cur,"🛌 En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
+    ${fut.length?`<div class="sejt">Prochaines arrivées</div>${fut.map(r=>line(r,"🛬 "+quand(r.arrivee))).join("")}`:`<div class="hint">Aucune arrivée prévue.</div>`}
+    ${past.length?`<details><summary class="hint">Derniers départs</summary>${past.map(r=>line(r,"🛫 "+fmt(r.depart))).join("")}</details>`:""}</div>`}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s||"").trim().toLowerCase();
@@ -1095,6 +1161,7 @@ function card(d){
     <div class="row1"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
     ${meta?`<div class="meta">${meta}</div>`:""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
+    ${isOpen(d)&&d.statut!=="info"?(()=>{const L=logByName(d.logement);if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;return a||cur?`<div class="arrl ${a&&ddiff(a.arrivee)<=1?"vite":""}">${a?`🛬 Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:""}${a&&cur?" · ":""}${cur&&!a?`🛌 Occupé jusqu'au ${fmt(cur.depart)}`:""}</div>`:""})():""}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
     ${isOpen(d)?`<div class="next">${ns?`<em>Prochaine étape :</em> ${esc(ns)}`:!L&&!s.length?"<em>Aucune étape pour l'instant.</em>":"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${qk?cqDoneBtn(d):""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:""}
@@ -1454,11 +1521,12 @@ function renderDetail(){
     else dlHtml=`<div class="deadline l2">Indiquez la date de sortie du voyageur pour calculer le délai de déclaration.</div>`;
   }
   s.innerHTML=`<div class="wrap">
-  <div class="sheethead"><h2>${esc(d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
-  <div class="cardtop">${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:"<span></span>"}${catBadge(d)}</div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
-  ${dlHtml}
+  <div class="sheethead"><h2 class="dlog">${esc(d.logement||d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
+  ${sejBand(d)}
   ${rappelHtml(d)}
+  <div class="dtitle"><div class="cardtop"><h3 class="dtt">${esc(d.titre)}</h3>${catBadge(d)}</div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div></div>
+  ${dlHtml}
   <div class="box"><h3>${d.type==="litige"?"Détails du litige":"Infos"}</h3><dl class="kv">
     <dt>Logement</dt><dd>${esc(d.logement||"—")}</dd>
     ${d.type==="litige"?`<dt>Voyageur</dt><dd>${esc(d.voyageur||"—")}</dd><dt>Référence</dt><dd>${esc(d.reference||"—")}</dd><dt>Plateforme</dt><dd>${esc(d.plateforme||"—")}</dd><dt>Sortie du voyageur</dt><dd>${fmt(d.depart)}</dd><dt>Montant demandé</dt><dd>${(d.montantDemande??d.montant)!=null?eur(d.montantDemande??d.montant):"—"}</dd>`:""}
@@ -1661,6 +1729,7 @@ function renderForm(){
     ${assets?`<label class="btn photo-btn">${f.envoi?"Envoi en cours…":"📎 Ajouter des photos ou un PDF"}<input type="file" id="fFiles" accept="image/*,application/pdf" multiple hidden ${f.envoi?"disabled":""}></label><span class="hint">Une ou plusieurs photos, et/ou des documents PDF (devis, facture, constat…).</span>`:`<span class="hint">L'ajout de fichiers n'est pas disponible depuis ce compte.</span>`}
   </div>
   ${LT?`<div class="box"><h3>Voyageur et réservation</h3>
+    ${(()=>{const L=logByName(f.logement);const S=L?sejoursDe(L).filter(r=>r.arrivee<=today()&&ddiff(r.depart)>=-60).reverse():[];return S.length?`<div class="field"><label for="fSej">Séjour concerné (Lodgify)</label><select id="fSej"><option value="">Choisir le séjour pour remplir tout seul…</option>${S.map(r=>`<option value="${esc(r.id)}">${esc(r.voyageur||"Voyageur")} · ${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</option>`).join("")}</select></div>`:""})()}
     <div class="grid2"><div class="field"><label for="fVoy">Nom et prénom du voyageur</label><input type="text" id="fVoy" value="${esc(f.voyageur)}" placeholder="Ex. : Marie Dupont"></div>
     <div class="field"><label for="fRef">Référence de réservation</label><input type="text" id="fRef" value="${esc(f.reference)}" placeholder="Ex. : HMABC12345"></div></div>
     <div class="grid2"><div class="field"><label for="fPlat">Plateforme</label><select id="fPlat"><option value="">Choisir…</option>${PLATS.map(p=>`<option ${p===f.plateforme?"selected":""}>${p}</option>`).join("")}</select></div>
@@ -1702,6 +1771,8 @@ function renderForm(){
   s.querySelectorAll("[data-etq]").forEach(x=>x.onchange=()=>{read();f.etNew[+x.dataset.etq].qui=x.value;renderForm();if(x.value==="__autre")s.querySelector(`[data-eta="${x.dataset.etq}"]`)?.focus()});
   s.querySelectorAll("[data-etx]").forEach(x=>x.onclick=()=>{read();f.etNew.splice(+x.dataset.etx,1);renderForm()});
   if($("#fEtAdd"))$("#fEtAdd").onclick=()=>{read();f.etNew=[...(f.etNew||[]),{label:"",qui:""}];renderForm();const L=s.querySelectorAll("[data-etl]");L[L.length-1]?.focus()};
+  if(LT&&$("#fLog"))$("#fLog").addEventListener("change",()=>{const had=!!$("#fSej");read();const L=logByName(f.logement);if(L&&sejoursDe(L).length||had)renderForm()});
+  if($("#fSej"))$("#fSej").onchange=e=>{const r=resas.find(x=>x.id===e.target.value);if(!r)return;read();f.voyageur=r.voyageur||f.voyageur;f.depart=r.depart||f.depart;const src=(r.source+" "+r.sourceTxt).toLowerCase();f.plateforme=/airbnb/.test(src)?"Airbnb":/booking/.test(src)?"Booking.com":/abritel|vrbo|homeaway/.test(src)?"Abritel":/manual|direct|website|site/.test(src)?"Site web":(f.plateforme||"");renderForm();toast("Voyageur, plateforme et date de sortie repris de Lodgify")};
   $("#fSave").onclick=async()=>{read();
     if(f.envoi)return toast("Attendez la fin de l'envoi des fichiers");
     if(!f.origine)return toast("Choisissez d'où vient le souci");
@@ -1862,7 +1933,7 @@ function renderLogSheet(){
     s.querySelectorAll("[data-rqdel]").forEach(b=>b.onclick=async()=>{const id=b.dataset.rqdel;if(rqDel!==id){rqDel=id;renderLogSheet();return}rqDel=null;
       try{await db.doc("logements/"+l.id).update({remarquesMenage:{[id]:{supprime:true}}});toast("Remarque supprimée")}catch(e){toast(failMsg(e))}});
     return}
-  s.innerHTML=head+pnBand(l)+`
+  s.innerHTML=head+(l?sejBandL(l):"")+pnBand(l)+`
   ${l?`<section class="audpanel"><div class="audpanel-t">🔍 Audits</div>`:""}${l?(()=>{const ok=auditDone(l),a=lastAudit(l),hist=auditsOf(l);return `<div class="audit ${ok?"ok":"todo"}"><b>${ok?"✓ Audit fait le "+fmt(a.date):"⚠ Audit à faire"}</b>
     ${ok&&a.note?`<span class="hint" style="white-space:pre-wrap">${esc(a.note)}</span>`:""}${!ok&&a?`<span class="hint">Dernier audit le ${fmt(a.date)}, avant la tournée en cours.</span>`:""}${!ok&&!a?`<span class="hint">Ce logement n'a encore jamais été contrôlé.</span>`:""}
     <div id="auditZone">${(()=>{const ec=enCoursOf(l.nom);if(ec){const st=audStats(ec);return `<button class="btn pri" type="button" data-aud="${esc(ec.id)}">Reprendre l'audit en cours · ${st.c}/${st.tot}</button>`}
@@ -4575,6 +4646,8 @@ async function startApp(user){
       if(prosCur&&$("#sheet").querySelector("[data-ptab]")){const r=prospects.find(x=>x.id===prosCur.id);const ae=document.activeElement;
         if(r&&!prosDirty&&!prosSaving&&String(r.majLe||"")>String(prosCur.majLe||"")&&!(ae&&ae.closest&&ae.closest("#sheet")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){prosCur=JSON.parse(JSON.stringify(r));prosCur.v=prosCur.v||{};prosCur.suivi=prosCur.suivi||{};renderProspect()}}},()=>{});
     db.doc("config/tacListes").onSnapshot(sn=>{tacListes=sn.exists?sn.data():{};if(view==="tac"&&!(document.activeElement&&document.activeElement.id==="tNewList"))render()},()=>{});
+    db.collection("resas").onSnapshot(s=>{resas=s.docs.map(d=>({id:d.id,...d.data()}));if(!busy())render();if(logOpen&&!busy())renderLogSheet()},()=>{});
+    db.doc("config/lodgify").onSnapshot(sn=>{lgCfg=sn.exists?sn.data():{};lgAutoSync();if($("#lgZone")&&!$("#lgZone").contains(document.activeElement))$("#lgZone").innerHTML=lgZoneHtml()},()=>{lgAutoSync()});
     db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));tachesOk=true;setTimeout(fdmMigrate,1500);if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
     db.collection("factures").onSnapshot(s=>{factures=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
     db.collection("audits").onSnapshot(s=>{audits=s.docs.map(d=>({id:d.id,...d.data()}));render();if(auditOpen)renderAudit();else if(logOpen&&!busy())renderLogSheet()},()=>{});
@@ -4605,6 +4678,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
   <div class="box"><h3>Voir l'appli comme…</h3><div class="hint">Pour vérifier ce que voit une femme de ménage.</div><div class="who-pick"><button type="button" data-mode="equipe" aria-pressed="${mode==="equipe"}"><b>Équipe</b><span>Vue complète</span></button>
     ${(cfgM.equipe||[]).map(n=>`<button type="button" data-mode="menage" data-fdm="${esc(n)}" aria-pressed="${mode==="menage"&&moi===n}"><b>${esc(n)}</b><span>Vue ménage</span></button>`).join("")}</div></div>
   ${E?pushBox():""}
+  ${E?lgBox():""}
   <div class="box"><h3>Sauvegarde de secours</h3><div class="hint">Télécharge une copie complète de toutes les données (logements, dossiers, litiges, audits, ménages, réglages). Gardez ce fichier dans un endroit sûr : en cas d'erreur, il permet de tout remettre avec « Importer des données ». Conseillé une fois par mois.</div>
     <div class="hint" id="bkLast">${sauvegarde.lastAt?"Dernière sauvegarde : le "+fmtAt(sauvegarde.lastAt):"Aucune sauvegarde pour l'instant."}</div>
     <div><button class="btn pri" type="button" id="bkBtn">Exporter toutes les données</button></div></div>
@@ -4619,7 +4693,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     $("#pwSave").onclick=async()=>{const v=$("#pwNew").value;if(v.length<8)return toast("8 caractères minimum");const {error}=await sb.auth.updateUser({password:v});toast(error?"Échec : "+error.message:"Mot de passe changé")}};
   s.querySelectorAll("[data-psave]").forEach(b=>b.onclick=async()=>{const id=b.dataset.psave,pr=$("#pp-"+CSS.escape(id)).value.trim(),ro=$("#pr-"+CSS.escape(id)).value;
     const {error}=await sb.from("profiles").update(id===me.id?{prenom:pr}:{prenom:pr,role:ro}).eq("id",id);toast(error?"Échec : "+error.message:"Accès enregistré");if(!error&&id===me.id)me.prenom=pr});
-  if($("#bkBtn"))$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
+  if($("#bkBtn"))lgBind();$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
     try{const docs={};let n=0,from=0;for(;;){const {data,error}=await sb.from("docs").select("coll,id,data").order("coll").order("id").range(from,from+999);if(error)throw error;for(const r of data){(docs[r.coll]=docs[r.coll]||{})[r.id]=r.data;n++}if(data.length<1000)break;from+=1000}
       const now=new Date().toISOString(),day=now.slice(0,10);
       await sbDownloads.save({filename:"suivi-albs-sauvegarde-"+day+".json",data:new Blob([JSON.stringify({app:"suivi-albs",exportedAt:now,count:n,docs})],{type:"application/json"})});
