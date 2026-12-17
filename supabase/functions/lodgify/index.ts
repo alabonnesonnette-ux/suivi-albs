@@ -1,6 +1,6 @@
 // Fonction Supabase « lodgify » — récupère les logements et les réservations Lodgify (Suivi ALBS)
 // Secret à créer dans Supabase (Edge Functions → Secrets) : LODGIFY_API_KEY
-// (CRON_SECRET, déjà créé pour les rappels, sert aussi si on veut la lancer automatiquement)
+// Pour la synchro programmée : secret LODGIFY_CRON (une phrase au choix), à remettre dans le bloc SQL du README
 // La clé Lodgify ne doit JAMAIS être mise dans ce dépôt ni dans l'appli.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -33,7 +33,8 @@ async function allPages(base: string, stop?: (items: any[]) => boolean, maxPages
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const isCron = req.headers.get("x-cron-secret") && req.headers.get("x-cron-secret") === Deno.env.get("CRON_SECRET");
+  const cs = req.headers.get("x-cron-secret") || "";
+  const isCron = !!cs && [Deno.env.get("CRON_SECRET"), Deno.env.get("LODGIFY_CRON")].some((x) => !!x && x === cs);
   if (!isCron) {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data } = await sb.auth.getUser(tok);
