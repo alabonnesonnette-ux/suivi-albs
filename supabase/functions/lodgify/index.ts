@@ -18,6 +18,12 @@ async function lg(path: string) {
   if (!r.ok) throw new Error("Lodgify " + r.status + " sur " + path.split("?")[0]);
   return r.json();
 }
+async function lgPost(path: string, body: unknown) {
+  const r = await fetch(API + path, { method: "POST", headers: { "X-ApiKey": KEY, Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const t = await r.text();
+  if (!r.ok) throw new Error("Lodgify " + r.status + " sur " + path + (t ? " : " + t.slice(0, 200) : ""));
+  try { return JSON.parse(t); } catch { return t; }
+}
 const itemsOf = (x: any): any[] => Array.isArray(x) ? x : (x?.items || x?.Items || []);
 
 async function allPages(base: string, stop?: (items: any[]) => boolean, maxPages = 20) {
@@ -35,12 +41,45 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const cs = req.headers.get("x-cron-secret") || "";
   const isCron = !!cs && [Deno.env.get("CRON_SECRET"), Deno.env.get("LODGIFY_CRON")].some((x) => !!x && x === cs);
+  let userId = "";
   if (!isCron) {
     const tok = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data } = await sb.auth.getUser(tok);
     if (!data?.user) return json({ erreur: "non autorisé" }, 401);
+    userId = data.user.id;
   }
   if (!KEY) return json({ erreur: "La clé Lodgify (LODGIFY_API_KEY) n'est pas encore enregistrée dans Supabase." }, 400);
+  const body = await req.json().catch(() => ({}));
+
+  // Messages d'une réservation (lecture / envoi) : réservé à l'équipe, appelé seulement quand on ouvre une réservation
+  if (body?.action === "messages" || body?.action === "envoyer") {
+    try {
+      const { data: prof } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
+      if (prof?.role !== "equipe") return json({ erreur: "réservé à l'équipe" }, 403);
+      const bid = String(body.id || "").replace(/^lg/, "");
+      if (!/^\d+$/.test(bid)) return json({ erreur: "réservation inconnue" }, 400);
+      if (body.action === "envoyer") {
+        const texte = String(body.texte || "").trim();
+        if (!texte) return json({ erreur: "message vide" }, 400);
+        await lgPost(`/v1/reservation/booking/${bid}/messages`, [{ subject: "Message", message: texte, type: "Owner", send_notification: true }]);
+        return json({ ok: true });
+      }
+      const bk = await lg(`/v2/reservations/bookings/${bid}`);
+      const fil = bk?.thread_uid || bk?.thread_id || "";
+      if (!fil) return json({ ok: true, messages: [], info: "Pas de conversation trouvée pour cette réservation." });
+      const th = await lg(`/v2/messaging/${encodeURIComponent(fil)}`);
+      const raw: any[] = Array.isArray(th?.messages) ? th.messages : [];
+      const messages = raw.map((m: any) => ({
+        texte: String(m.message ?? m.text ?? m.body ?? m.content ?? ""),
+        date: m.created_at || m.date || m.sent_at || m.creation_date || m.created || "",
+        de: String(m.type ?? m.sender_type ?? m.author_type ?? m.from ?? m.sender ?? ""),
+        sujet: m.subject || "",
+      })).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      return json({ ok: true, messages, cles: raw[0] ? Object.keys(raw[0]) : [] });
+    } catch (e) {
+      return json({ erreur: String((e as any)?.message || e) }, 502);
+    }
+  }
 
   try {
     // 1. logements Lodgify
@@ -66,6 +105,8 @@ Deno.serve(async (req) => {
           arrivee: String(b.arrival).slice(0, 10), depart: String(b.departure).slice(0, 10),
           voyageur: b.guest?.name || "", nb: nb || null,
           statut: b.status || "", source: b.source || "", sourceTxt: b.source_text || "",
+          tel: b.guest?.phone || (Array.isArray(b.guest?.phone_numbers) ? b.guest.phone_numbers[0] : "") || "",
+          email: b.guest?.email || "",
           maj: new Date().toISOString(),
         },
       });
