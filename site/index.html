@@ -1862,7 +1862,7 @@ function relance(d){const a=attenteOf(d);if(!a)return null;const L=logByName(d.l
   if(a.k==="plateforme")return null;
   const nom=attLabel(a);const L2=L&&fdmWho(L)&&norm(fdmWho(L))===norm(nom)?E.fdm_tel:"";return {nom,tel:telContact(nom)||telContact(fdmCanon?fdmCanon(nom):nom)||L2||"",a}}
 function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d),st=attenteOf(d)?.step,n=sansAction(d);
-  const msg=`Rappel dossier : ${d.logement||"logement"} – « ${d.titre||"dossier en cours"} ».${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":""}${oublie(d)?" Aucune action depuis "+n+" jour"+(n>1?"s":"")+".":""} Merci de me dire où ça en est !`;
+  const msg=`Relance : ${d.logement||"logement"} – « ${d.titre||"dossier en cours"} ».${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${oublie(d)?" Aucune action depuis "+n+" jour"+(n>1?"s":"")+".":""} Merci de me dire où ça en est !`;
   return `<a class="btn wa" data-wa="${esc(d.id)}" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp</a>`}
 /* Relance d'un dossier oublié sur le groupe WhatsApp de l'équipe : message copié + ouverture du groupe (ou choix de la discussion) */
 function grpMsg(d){const R=relance(d),n=sansAction(d),st=attenteOf(d)?.step;
