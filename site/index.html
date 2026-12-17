@@ -299,7 +299,10 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .lsugi:last-child{border-bottom:0}.lsugi:hover,.lsugi:focus{background:var(--sunk)}.lsugi span{font-size:12px;color:var(--muted)}
 .ltyp{margin-left:8px;font-size:11.5px;font-weight:600;color:var(--muted);opacity:.75;letter-spacing:.03em;vertical-align:middle}
 .arrl.tarr{display:inline-flex;align-items:center;vertical-align:middle;font-size:11px;padding:1px 7px;margin-left:6px;text-transform:none;letter-spacing:0}.arrl.tarr .srci{width:1.15em;height:1.15em}
-.lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:12px;padding:2px 8px;font-weight:700}
+.lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:11.5px;padding:1px 7px;font-weight:600}
+.arrl.p.soft{background:color-mix(in srgb,var(--pc) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--pc) 22%,transparent);color:color-mix(in srgb,var(--pc) 70%,var(--muted))}
+.arrl.p.soft.lgf{color:#5c5820}.arrl.p.soft .srci{opacity:.85}
+.sejchip.vide{opacity:.7}
 .arrl[data-res]{cursor:pointer}.arrl[data-res]:hover{filter:brightness(.95)}
 .dlg.caldlg{width:min(560px,100%)}
 .cbar{cursor:pointer}.cbar:hover{filter:brightness(.97);box-shadow:0 2px 6px rgba(0,0,0,.18)}
@@ -1087,7 +1090,7 @@ function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";calL=l.
   return b+`<details class="sejmore" ${calOpen?"open":""} ontoggle="calOpen=this.open"><summary>Calendrier des séjours</summary><div id="sejcal">${calHtml(l)}</div></details>`}
 /* Calendrier mensuel des séjours (comme dans Lodgify) : une barre par séjour, de la moitié du jour d'arrivée à la moitié du jour de départ */
 let calOff=0,calL=null,calOpen=false;
-const sejChip=l=>{if(mode!=="equipe"||!(resas.length||lgCfg.derniereSync))return "";const b=arrBadge(l,true);return b||`<span class="sejchip vide" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Voir le calendrier">Logement vide</span>`};
+const sejChip=l=>{if(mode!=="equipe"||!(resas.length||lgCfg.derniereSync))return "";const b=arrBadge(l,true,true);return b||`<span class="sejchip vide" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Voir le calendrier">Logement vide</span>`};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-res]");if(!b)return;e.preventDefault();e.stopPropagation();resDlg(b.dataset.res)},true);
 const calBtn=l=>mode==="equipe"&&(resas.length||lgCfg.derniereSync)?`<span class="calbtn" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Calendrier des séjours" aria-label="Calendrier des séjours">📅</span>`:"";
 function calDlg(id){const l=logements.find(x=>x.id===id);if(!l)return;calL=l.id;calOff=0;let o=document.getElementById("calDlg");if(o)o.remove();o=document.createElement("div");o.id="calDlg";o.className="dlgwrap";document.body.appendChild(o);
@@ -1142,9 +1145,9 @@ function calHtml(l){const S=sejoursDe(l),t=today(),b=new Date();const m0=new Dat
   <div class="cleg"><span class="srct air">${srcImg("air")}Airbnb</span><span class="srct bkg">${srcImg("bkg")}Booking.com</span><span class="srct lgf">${srcImg("lgf")}Direct · Lodgify</span></div>`}
 /* Bandeau séjour tout en haut d'un dossier : voyageur présent + prochaine arrivée */
 /* Badge rapide « Arrivée demain » / « Occupé » aux couleurs de la plateforme */
-function arrBadge(L,withCur){if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;const r=a||(withCur?cur:null);if(!r)return "";
+function arrBadge(L,withCur,soft){if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;const r=a||(withCur?cur:null);if(!r)return "";
   const k=SRC_CL[srcLab(r)]||"",pc=SRC_COL[k]||"var(--mnt)";
-  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1?"vite":""}" style="--pc:${pc}" role="button" tabindex="0" data-res="${esc(r.id)}" title="Voir la réservation">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
+  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1&&!soft?"vite":""} ${soft?"soft":""}" style="--pc:${pc}" role="button" tabindex="0" data-res="${esc(r.id)}" title="Voir la réservation">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb&&!soft?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
 function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
   const vite=nx&&ddiff(nx.arrivee)<=1,pc=cur?(SRC_COL[SRC_CL[srcLab(cur)]]||"var(--mnt)"):"";
