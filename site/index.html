@@ -254,6 +254,13 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .fstb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .fstq{display:flex;flex-wrap:wrap;gap:6px}.fstq select{flex:1 1 160px;min-width:0}.fstq input{flex:1 1 100%;min-width:0}
 .enregin{margin-top:6px;display:flex;flex-direction:column;gap:4px}.enregin input{font-size:15px}
+.sejband{display:flex;flex-direction:column;gap:8px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface));border-radius:16px;padding:12px 14px;margin:4px 0 12px}
+.sejband.occ{border-color:var(--mnt);background:color-mix(in srgb,var(--mnt) 12%,var(--surface))}
+.sejband.vite{border-color:var(--crit)}
+.sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
+.sbrow{display:flex;gap:10px;align-items:flex-start}
+.sbi{font-size:24px;line-height:1.1;flex:none}
+.sejband b{font-size:16px;color:var(--ink)}.sejband span{display:block;font-size:13.5px;color:var(--ink);opacity:.85}.sejband span b{font-size:inherit;display:inline}
 .arrl{font-size:12.5px;font-weight:600;color:var(--mnt);background:var(--mnt-bg);border-radius:8px;padding:3px 8px;align-self:flex-start}
 .arrl.vite{color:var(--surface);background:var(--crit)}
 .sejl{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
@@ -967,16 +974,25 @@ async function lgSync(manual){if(lgSyncing)return;lgSyncing=true;if(manual)toast
   try{const {data}=await sb.auth.getSession();const tok=data?.session?.access_token;const r=await fetch(SUPA_URL+"/functions/v1/lodgify",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+tok},body:"{}"});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erreur||("http "+r.status));if(manual)toast("Lodgify : "+j.sejours+" séjours, "+j.logements+" logements")}
   catch(e){if(manual)toast(String(e.message||e).includes("http 404")?"La fonction « lodgify » n'est pas encore installée dans Supabase":"Lodgify : "+(e.message||e))}finally{lgSyncing=false;if($("#lgZone"))$("#lgZone").innerHTML=lgZoneHtml()}}
-function lgAutoSync(){if(lgAuto||mode!=="equipe"||!lgCfg.derniereSync)return;lgAuto=true;const last=Date.parse(lgCfg.derniereSync||0)||0;if(Date.now()-last>60*60*1000)setTimeout(()=>lgSync(false),4000)}
+/* Synchro automatique : à l'ouverture et toutes les 15 minutes tant que l'appli est ouverte (en plus de la synchro programmée côté Supabase) */
+const LG_EVERY=15*60*1000;
+function lgAutoSync(){if(lgAuto||mode!=="equipe"||!lgCfg.derniereSync)return;lgAuto=true;
+  const tick=()=>{if(document.visibilityState==="visible"&&Date.now()-(Date.parse(lgCfg.derniereSync||0)||0)>LG_EVERY)lgSync(false)};
+  setTimeout(tick,4000);setInterval(tick,60*1000);document.addEventListener("visibilitychange",tick)}
 function lgZoneHtml(){const P=lgCfg.proprietes||[];
   return `${lgCfg.derniereSync?`<div class="hint">Dernière synchronisation : ${fmtAt(lgCfg.derniereSync)} · ${lgCfg.nbSejours||0} séjours</div>`:`<div class="hint">Pas encore synchronisé.</div>`}${lgCfg.erreur&&String(lgCfg.erreurLe||"")>String(lgCfg.derniereSync||"")?`<div class="band" style="border-color:var(--crit)">⚠ ${esc(lgCfg.erreur)}</div>`:""}
   <div><button class="btn" type="button" id="lgGo" ${lgSyncing?"disabled":""}>${lgSyncing?"Synchronisation…":"🔄 Synchroniser maintenant"}</button></div>
   ${P.length?`<details class="lgmap"><summary>Correspondance des logements (${P.filter(x=>resLogId({pid:x.id,pnom:x.nom})).length}/${P.length} reliés)</summary><div class="hint">Relié automatiquement par le nom. Corrigez si besoin.</div>
     ${P.slice().sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(x=>{const cur=resLogId({pid:x.id,pnom:x.nom}),M=(lgCfg.map||{})[x.id];return `<div class="lgrow"><span>${esc(x.nom)}</span><select data-lgmap="${esc(x.id)}"><option value="">${cur&&!M?"✓ auto : "+esc((logements.find(l=>l.id===cur)||{}).nom||""):"— choisir —"}</option>${logements.filter(l=>!l.ancien).slice().sort((a,b)=>a.nom.localeCompare(b.nom,"fr")).map(l=>`<option value="${esc(l.id)}" ${M===l.id?"selected":""}>${esc(l.nom)}</option>`).join("")}<option value="-" ${M==="-"?"selected":""}>Ne pas relier</option></select></div>`}).join("")}</details>`:""}`}
-function lgBox(){return `<div class="box"><h3>📅 Calendriers Lodgify</h3><div class="hint">Entrées et sorties des voyageurs, reprises de Lodgify et reliées aux logements (fiche logement, dossiers, litiges). Mise à jour automatique à l'ouverture de l'appli, au plus une fois par heure.</div><div id="lgZone">${lgZoneHtml()}</div></div>`}
+function lgBox(){return `<div class="box"><h3>📅 Calendriers Lodgify</h3><div class="hint">Entrées et sorties des voyageurs, reprises de Lodgify et reliées aux logements (fiche logement, dossiers, litiges). Mise à jour automatique toutes les 15 minutes.</div><div id="lgZone">${lgZoneHtml()}</div></div>`}
 function lgBind(){const z=$("#lgZone");if(!z)return;z.onclick=e=>{if(e.target.closest("#lgGo"))lgSync(true)};
   z.onchange=async e=>{const sel=e.target.closest("[data-lgmap]");if(!sel)return;const map={...(lgCfg.map||{})};if(sel.value)map[sel.dataset.lgmap]=sel.value;else delete map[sel.dataset.lgmap];
     try{await db.doc("config/lodgify").set({...lgCfg,map});lgCfg={...lgCfg,map};toast("Correspondance enregistrée");z.innerHTML=lgZoneHtml()}catch(err){toast(failMsg(err))}}}
+/* Bandeau séjour tout en haut d'un dossier : voyageur présent + prochaine arrivée */
+function sejBand(d){const L=logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
+  if(!cur&&!nx)return `<div class="sejband libre"><span class="sbi">🏠</span><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
+  return `<div class="sejband ${cur?"occ":""} ${nx&&ddiff(nx.arrivee)<=1?"vite":""}">${cur?`<div class="sbrow"><span class="sbi">🛌</span><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b><span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b>${srcLab(cur)?" · "+esc(srcLab(cur)):""}</span></div></div>`:`<div class="sbrow"><span class="sbi">🏠</span><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div class="sbrow"><span class="sbi">🛬</span><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b><span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
 function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
   const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
   return `<div class="box"><h3>📅 Séjours (Lodgify)</h3>${cur?line(cur,"🛌 En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
@@ -1498,6 +1514,7 @@ function renderDetail(){
   }
   s.innerHTML=`<div class="wrap">
   <div class="sheethead"><h2>${esc(d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
+  ${sejBand(d)}
   <div class="cardtop">${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:"<span></span>"}${catBadge(d)}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
   ${dlHtml}

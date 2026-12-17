@@ -32,6 +32,20 @@ Les codes secrets (clés Supabase privées, secret des rappels, clé Lodgify) ne
 ## Installer la connexion Lodgify (une seule fois)
 
 1. Lodgify : Paramètres → API publique → copier la clé API.
-2. Supabase : Edge Functions → « Deploy a new function » → « Via Editor », nom `lodgify`, coller le contenu de `supabase/functions/lodgify/index.ts`, déployer.
+2. Supabase : Edge Functions → « Deploy a new function » → « Via Editor », nom `lodgify`, coller le contenu de `supabase/functions/lodgify/index.ts`, déployer. Dans les réglages de la fonction, désactiver « Verify JWT » (la fonction vérifie elle-même que la demande vient de l'appli connectée ou de la synchro programmée).
 3. Supabase : Edge Functions → Secrets → ajouter `LODGIFY_API_KEY` avec la clé Lodgify.
-4. Dans l'appli : Mon compte → « 📅 Calendriers Lodgify » → « Synchroniser maintenant ». Ensuite la mise à jour se fait toute seule à l'ouverture de l'appli (au plus une fois par heure).
+4. Dans l'appli : Mon compte → « 📅 Calendriers Lodgify » → « Synchroniser maintenant ». Ensuite l'appli se met à jour toute seule toutes les 15 minutes tant qu'elle est ouverte.
+5. (Conseillé) Pour que la synchro tourne aussi quand personne n'a l'appli ouverte : Supabase → SQL Editor → coller le bloc ci-dessous en remplaçant `CRON_SECRET_ICI` par le secret `CRON_SECRET` déjà utilisé pour les rappels, puis « Run ».
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('lodgify-15min', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://ptgdohwnlvreuheemmrm.supabase.co/functions/v1/lodgify',
+    headers := jsonb_build_object('Content-Type','application/json','apikey','sb_publishable_rMjlkAlmmallLBPbul0i2A_AQPpSMU6','x-cron-secret','CRON_SECRET_ICI'),
+    body := '{}'::jsonb)
+$$);
+```
+
+Pour l'arrêter : `select cron.unschedule('lodgify-15min');`
