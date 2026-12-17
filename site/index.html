@@ -302,6 +302,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .livr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
 .livl{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .livo{font:inherit;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px dashed var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.livdlg{width:min(620px,100%)}.livline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line)}.livline .livr{margin:0}
 .livo:hover{border-color:var(--ink);color:var(--ink)}
 .livo[aria-pressed="true"]{border-style:solid;border-color:color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 10%,var(--surface));color:var(--ink)}
 .livo.non[aria-pressed="true"]{border-color:var(--line);background:var(--sunk);color:var(--muted)}
@@ -1679,8 +1680,9 @@ function render(){
     m.innerHTML=`<div class="lsearch"><input type="search" id="lgQ" placeholder="Rechercher un logement…" autocomplete="off" aria-label="Rechercher un logement"><div id="lgSug" class="lsug" hidden></div></div><div class="sec-title" style="margin-top:6px"><span>${actuels.length} logements gérés</span><button class="btn${logOrg?" pri":""}" type="button" id="logOrg" style="padding:6px 12px;font-size:13px">${logOrg?"✓ Terminé":"↕ Ordre et couleurs"}</button></div>${logOrg?`<div class="hint" style="margin-bottom:8px">Déplacez avec ▲ ▼ à l'intérieur de chaque secteur. Touchez le rond à droite pour choisir une couleur.</div>`:""}
       ${groups.length?groups.map(([li,a])=>`<div class="sec-title"><span>${esc(li)}</span><span>${a.length}</span></div>${logOrg?`<div class="lgroup">${logSort(a).map(row).join("")}</div>`:`<div class="lgroup">${logByColor(a).map(row).join("")}</div>`}`).join(""):`<div class="empty">Aucun logement pour l'instant.</div>`}
       ${retires.length?`<details class="pers" style="margin-top:10px"><summary>${retires.length} ancien${retires.length>1?"s":""} logement${retires.length>1?"s":""} retiré${retires.length>1?"s":""} de la liste</summary>${retires.map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(l.nom)}</span><button class="lnk" type="button" data-lunmask="${esc(l.id||"")}|${esc(l.nom)}">Remettre</button></div>`).join("")}</details>`:""}
-      <div class="inline" style="margin-top:16px"><button class="btn" type="button" id="addLog">Ajouter un logement</button><button class="btn" type="button" id="allPdf">Toutes les fiches (PDF)</button>${me.role==="equipe"?`<button class="btn" type="button" id="attAll">🧾 Attestations taxe d'habitation</button>`:""}<button class="btn" type="button" data-view="men">Ménages : récap &amp; protocole photo</button></div>`;
+      <div class="inline" style="margin-top:16px"><button class="btn" type="button" id="addLog">Ajouter un logement</button><button class="btn" type="button" id="livList">📖 Livret d'accueil${(()=>{const n=actuels.filter(l=>l.id&&!l.livret).length;return n?` · ${n} à renseigner`:""})()}</button><button class="btn" type="button" id="allPdf">Toutes les fiches (PDF)</button>${me.role==="equipe"?`<button class="btn" type="button" id="attAll">🧾 Attestations taxe d'habitation</button>`:""}<button class="btn" type="button" data-view="men">Ménages : récap &amp; protocole photo</button></div>`;
     $("#addLog").onclick=()=>openLogForm(null);
+    $("#livList").onclick=()=>livDlg();
     {const q=$("#lgQ"),sg=$("#lgSug");const show=()=>{const v=norm(q.value.trim());if(!v){sg.hidden=true;sg.innerHTML="";return}
       const R=actuels.filter(l=>norm(l.nom+" "+(l.lieu||"")).includes(v)).sort((a,b)=>(norm(a.nom).startsWith(v)?0:1)-(norm(b.nom).startsWith(v)?0:1)||a.nom.localeCompare(b.nom,"fr")).slice(0,8);
       sg.innerHTML=R.length?R.map(l=>`<button type="button" class="lsugi" data-log="${esc(l.nom)}"><b>${esc(l.nom)}</b>${l.lieu?`<span>${esc(l.lieu)}</span>`:""}</button>`).join(""):`<div class="hint" style="padding:8px 10px">Aucun logement trouvé</div>`;sg.hidden=false};
@@ -2133,12 +2135,18 @@ function dupOpen(d){document.getElementById("dupChooser")?.remove();const o=docu
 /* ---------- logement sheet ---------- */
 function openLogSheet(nom){fdmEdit=null;fdmPickOpen=false;attEdit=null;pnEdit=null;rqForm=false;rqDel=null;entEdit=false;entDraft=null;auditForm=false;auditOpen=null;editKey=null;addRub=false;histOpen=null;lsTab=mode==="menage"?"fiche":"suivi";menOpen=null;logOpen=nom;retLog=null;openId=null;formState=null;$("#sheet").hidden=false;renderLogSheet()}
 /* Livret d'accueil souscrit : non souscrit / papier / numérique (numérique remplace le papier) */
-function livHtml(l){const v=l.livret||"non";const opt=[["non","Non souscrit"],["papier","Livret papier"],["numerique","Livret numérique"]];
+/* Liste des logements dont le livret n'est pas encore renseigné : on coche, le logement sort de la liste */
+function livDlg(){let o=document.getElementById("livDlg");if(!o){o=document.createElement("div");o.id="livDlg";o.className="dlgwrap";document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.closest("[data-lvx]")){o.remove();render()}}}
+  const A=groupLog(logements.filter(l=>!l.ancien&&!l.masque&&l.id&&!l.livret));const n=A.reduce((t,[,a])=>t+a.length,0);
+  o.innerHTML=`<div class="dlg livdlg" role="dialog" aria-modal="true" aria-labelledby="lvT"><div class="rdmh"><h3 id="lvT" style="margin:0">Livret d'accueil</h3><button type="button" class="btn" data-lvx>Fermer</button></div>
+    <div class="hint">${n?`${n} logement${n>1?"s":""} à renseigner. Une fois choisi, le logement quitte la liste et le choix apparaît dans sa Fiche info.`:"Tous les logements sont renseignés."}</div>
+    ${A.map(([li,a])=>`<div class="sec-title" style="margin-top:10px"><span>${esc(li)}</span><span>${a.length}</span></div>${logByColor(a).map(l=>`<div class="livline"><b>${esc(l.nom)}</b>${livHtml(l).replace('<span class="livl">Livret d\'accueil</span>','')}</div>`).join("")}`).join("")}</div>`}
+function livHtml(l){const v=l.livret||"";const opt=[["non","Non souscrit"],["papier","Livret papier"],["numerique","Livret numérique"]];
   const vis=v==="numerique"?["numerique"]:v==="papier"?["papier","numerique"]:["non","papier","numerique"];
   return `<div class="livr"><span class="livl">Livret d'accueil</span>${opt.filter(([k])=>vis.includes(k)).map(([k,t])=>`<button type="button" class="livo ${k}" data-livret="${esc(l.id)}|${k}" aria-pressed="${v===k}">${v===k?"✓ ":""}${t}</button>`).join("")}</div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-livret]");if(!b)return;e.preventDefault();const [id,k]=b.dataset.livret.split("|");const l=logements.find(x=>x.id===id);if(!l)return;
-  const cur=l.livret||"non",nv=k==="non"?"non":cur===k?"non":k;if(nv===cur)return;
-  try{await db.doc("logements/"+id).update({livret:nv,livretLe:nowIso(),livretPar:who()});l.livret=nv;renderLogSheet();toast(nv==="non"?"Livret : non souscrit":nv==="papier"?"Livret papier souscrit":"Livret numérique souscrit")}catch(err){toast(failMsg(err))}});
+  const cur=l.livret||"",nv=k==="non"?"non":cur===k?"non":k;if(nv===cur)return;
+  try{await db.doc("logements/"+id).update({livret:nv,livretLe:nowIso(),livretPar:who()});l.livret=nv;if(b.closest("#livDlg"))livDlg();else renderLogSheet();toast(nv==="non"?"Livret : non souscrit":nv==="papier"?"Livret papier souscrit":"Livret numérique souscrit")}catch(err){toast(failMsg(err))}});
 function renderLogSheet(){
   const nom=logOpen, l=logements.find(x=>norm(x.nom)===norm(nom)), s=$("#sheet"), sy=s.scrollTop;
   const mine=dossiers.filter(d=>norm(d.logement)===norm(nom));
