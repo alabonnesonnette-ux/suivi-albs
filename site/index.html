@@ -1320,7 +1320,7 @@ function card(d){
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
     ${(()=>{const A=L?litSteps(d).map(x=>({t:x[1],ok:!!x[2]})):s.map(([k,t])=>({t,ok:!!d.etapes?.[k]?.done}));const ci=A.findIndex(x=>!x.ok),op=isOpen(d);
       const btns=op?`${qk?cqDoneBtn(d):""}`:"";
-      const list=A.length?`<div class="stlist">${A.map((x,i)=>`<div class="st ${x.ok?"done":i===ci&&op?"cur":"todo"}"><span class="stm">${x.ok?"✓":i===ci&&op?"▶":"○"}</span><span class="stt">${i===ci&&op?"<b>"+esc(x.t)+"</b>":esc(x.t)}${i===ci&&op?btns:""}</span></div>`).join("")}</div>`:"";
+      const list=A.length?`<div class="stlist">${A.map((x,i)=>`<div class="st ${x.ok?"done":i===ci&&op?"cur":"todo"}"><span class="stm">${x.ok?"✓":i===ci&&op?"▶":"○"}</span><span class="stt">${esc(x.t)}${i===ci&&op?btns:""}</span></div>`).join("")}</div>`:"";
       const foot=op?`<div class="next">${!A.length?(L?"":"<em>Aucune étape pour l'instant.</em>"):ci<0?"<em>Toutes les étapes sont faites, le dossier peut être clos.</em>"+btns:""}${ot.length?` <em>· ${ot.length} chose${ot.length>1?"s":""} à faire</em>`:""}${L?"":qb("step",!s.length?"+ Ajouter une étape":"+ étape")}</div>`:"";
       return list+foot})()}
   ${q}</div>`;
