@@ -299,7 +299,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .lsugi:last-child{border-bottom:0}.lsugi:hover,.lsugi:focus{background:var(--sunk)}.lsugi span{font-size:12px;color:var(--muted)}
 .ltyp{margin-left:8px;font-size:11.5px;font-weight:600;color:var(--muted);opacity:.75;letter-spacing:.03em;vertical-align:middle}
 .arrl.tarr{display:inline-flex;align-items:center;vertical-align:middle;font-size:11px;padding:1px 7px;margin-left:6px;text-transform:none;letter-spacing:0}.arrl.tarr .srci{width:1.15em;height:1.15em}
-.livr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.livr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
 .livl{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:2px}
 .livo{font:inherit;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;border:1px dashed var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
 .livo:hover{border-color:var(--ink);color:var(--ink)}
@@ -2150,9 +2150,8 @@ function renderLogSheet(){
   const team=mode==="equipe", tab=!l?"suivi":(team?lsTab:"fiche");
   const head=`<div class="wrap"><div class="sheethead"><h2>${esc(l?.nom||nom)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
   <div class="hint">${l?esc((l.lieu||"Sans secteur")+(l.ancien?" · ancien logement":"")):"Nom trouvé dans d'anciens dossiers"}${team?" · "+mine.length+" dossier"+(mine.length>1?"s":"")+" au total":""}</div>
-  ${team&&l&&l.id?livHtml(l):""}
   ${team&&l?`<div class="lstabs">${[["suivi","Suivi","📋","lt-suivi"],["fiche","Fiche info","🏠","lt-fiche"],["entree","Entrée","🔑","lt-entree"],["msg","Message auto","💬","lt-msg"],["menages","Ménage","🧽","lt-men"]].map(([k,t,i,c])=>`<button type="button" class="${c}" data-lstab="${k}" aria-pressed="${tab===k}"><span class="lti" aria-hidden="true">${i}</span><span class="ltt">${t}</span></button>`).join("")}</div>`:""}`;
-  if(tab==="fiche"){s.innerHTML=head+(team?`<div class="inline" style="flex-wrap:wrap"><button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button><button class="btn" type="button" data-lstab="livret">📖 Livret d'accueil</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
+  if(tab==="fiche"){s.innerHTML=head+(team&&l&&l.id?livHtml(l):"")+(team?`<div class="inline" style="flex-wrap:wrap"><button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button><button class="btn" type="button" data-lstab="livret">📖 Livret d'accueil</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
     if($("#lsPdf"))$("#lsPdf").onclick=()=>downloadFiches([l],"Fiche "+l.nom.replace(/œ/g,"oe").replace(/Œ/g,"Oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 '._-]/g,"").trim()+" "+today()+".pdf");
     if($("#rubVal")&&keep.rubVal!=null){$("#rubVal").value=keep.rubVal;if($("#rubLab")&&keep.rubLab!=null)$("#rubLab").value=keep.rubLab;if(keep.rubVis!=null)$("#rubVis").checked=keep.rubVis}
     if($("#asTxt"))$("#asTxt").value=keep.asTxt;bindFiche(l,team);if(team){attBind(l);pnBind(l)}return}
