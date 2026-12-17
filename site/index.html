@@ -254,6 +254,10 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .fstb{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .fstq{display:flex;flex-wrap:wrap;gap:6px}.fstq select{flex:1 1 160px;min-width:0}.fstq input{flex:1 1 100%;min-width:0}
 .enregin{margin-top:6px;display:flex;flex-direction:column;gap:4px}.enregin input{font-size:15px}
+.dlog{font-size:26px}
+.dtitle{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px;padding-top:10px;border-top:1px solid var(--line)}
+.dtt{margin:0;font-family:var(--f-display);font-size:21px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
+.sejmore{margin:-6px 0 12px}.sejmore>summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink);padding:4px 2px}
 .sejband{display:flex;flex-direction:column;gap:8px;border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface));border-radius:16px;padding:12px 14px;margin:4px 0 12px}
 .sejband.occ{border-color:var(--mnt);background:color-mix(in srgb,var(--mnt) 12%,var(--surface))}
 .sejband.vite{border-color:var(--crit)}
@@ -988,8 +992,12 @@ function lgBox(){return `<div class="box"><h3>📅 Calendriers Lodgify</h3><div 
 function lgBind(){const z=$("#lgZone");if(!z)return;z.onclick=e=>{if(e.target.closest("#lgGo"))lgSync(true)};
   z.onchange=async e=>{const sel=e.target.closest("[data-lgmap]");if(!sel)return;const map={...(lgCfg.map||{})};if(sel.value)map[sel.dataset.lgmap]=sel.value;else delete map[sel.dataset.lgmap];
     try{await db.doc("config/lodgify").set({...lgCfg,map});lgCfg={...lgCfg,map};toast("Correspondance enregistrée");z.innerHTML=lgZoneHtml()}catch(err){toast(failMsg(err))}}}
+/* Même bandeau en haut de l'onglet Suivi d'un logement, avec la liste des prochains séjours dépliable */
+function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";const {S}=sejInfo(l),t=today(),fut=S.filter(r=>r.arrivee>t);const nx=fut.slice(1,6),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
+  const line=r=>`<div class="sejl"><span class="sejd">${fmt(r.arrivee)} → ${fmt(r.depart)}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}${srcLab(r)?` <span class="hint">· ${esc(srcLab(r))}</span>`:""}</span></div>`;
+  return b+(nx.length||past.length?`<details class="sejmore"><summary>📅 ${nx.length?"Séjours suivants ("+nx.length+")":""}${nx.length&&past.length?" · ":""}${past.length?"derniers départs":""}</summary>${nx.map(line).join("")}${past.length?`<div class="sejt">Derniers départs</div>${past.map(line).join("")}`:""}</details>`:"")}
 /* Bandeau séjour tout en haut d'un dossier : voyageur présent + prochaine arrivée */
-function sejBand(d){const L=logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
+function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><span class="sbi">🏠</span><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
   return `<div class="sejband ${cur?"occ":""} ${nx&&ddiff(nx.arrivee)<=1?"vite":""}">${cur?`<div class="sbrow"><span class="sbi">🛌</span><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b><span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b>${srcLab(cur)?" · "+esc(srcLab(cur)):""}</span></div></div>`:`<div class="sbrow"><span class="sbi">🏠</span><div><b>Logement libre en ce moment</b></div></div>`}
     ${nx?`<div class="sbrow"><span class="sbi">🛬</span><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b><span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
@@ -1513,12 +1521,12 @@ function renderDetail(){
     else dlHtml=`<div class="deadline l2">Indiquez la date de sortie du voyageur pour calculer le délai de déclaration.</div>`;
   }
   s.innerHTML=`<div class="wrap">
-  <div class="sheethead"><h2>${esc(d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
+  <div class="sheethead"><h2 class="dlog">${esc(d.logement||d.titre)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
   ${sejBand(d)}
-  <div class="cardtop">${d.logement?`<div class="lgname big">${esc(d.logement)}</div>`:"<span></span>"}${catBadge(d)}</div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div>
-  ${dlHtml}
   ${rappelHtml(d)}
+  <div class="dtitle"><div class="cardtop"><h3 class="dtt">${esc(d.titre)}</h3>${catBadge(d)}</div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag">${esc(d.origine||(d.type==="litige"?"Litige":"Suivi logement"))}${d.categorie?" · "+esc(d.categorie):""}</span><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span></div></div>
+  ${dlHtml}
   <div class="box"><h3>${d.type==="litige"?"Détails du litige":"Infos"}</h3><dl class="kv">
     <dt>Logement</dt><dd>${esc(d.logement||"—")}</dd>
     ${d.type==="litige"?`<dt>Voyageur</dt><dd>${esc(d.voyageur||"—")}</dd><dt>Référence</dt><dd>${esc(d.reference||"—")}</dd><dt>Plateforme</dt><dd>${esc(d.plateforme||"—")}</dd><dt>Sortie du voyageur</dt><dd>${fmt(d.depart)}</dd><dt>Montant demandé</dt><dd>${(d.montantDemande??d.montant)!=null?eur(d.montantDemande??d.montant):"—"}</dd>`:""}
@@ -1925,8 +1933,8 @@ function renderLogSheet(){
     s.querySelectorAll("[data-rqdel]").forEach(b=>b.onclick=async()=>{const id=b.dataset.rqdel;if(rqDel!==id){rqDel=id;renderLogSheet();return}rqDel=null;
       try{await db.doc("logements/"+l.id).update({remarquesMenage:{[id]:{supprime:true}}});toast("Remarque supprimée")}catch(e){toast(failMsg(e))}});
     return}
-  s.innerHTML=head+pnBand(l)+`
-  ${l?sejBox(l):""}${l?`<section class="audpanel"><div class="audpanel-t">🔍 Audits</div>`:""}${l?(()=>{const ok=auditDone(l),a=lastAudit(l),hist=auditsOf(l);return `<div class="audit ${ok?"ok":"todo"}"><b>${ok?"✓ Audit fait le "+fmt(a.date):"⚠ Audit à faire"}</b>
+  s.innerHTML=head+(l?sejBandL(l):"")+pnBand(l)+`
+  ${l?`<section class="audpanel"><div class="audpanel-t">🔍 Audits</div>`:""}${l?(()=>{const ok=auditDone(l),a=lastAudit(l),hist=auditsOf(l);return `<div class="audit ${ok?"ok":"todo"}"><b>${ok?"✓ Audit fait le "+fmt(a.date):"⚠ Audit à faire"}</b>
     ${ok&&a.note?`<span class="hint" style="white-space:pre-wrap">${esc(a.note)}</span>`:""}${!ok&&a?`<span class="hint">Dernier audit le ${fmt(a.date)}, avant la tournée en cours.</span>`:""}${!ok&&!a?`<span class="hint">Ce logement n'a encore jamais été contrôlé.</span>`:""}
     <div id="auditZone">${(()=>{const ec=enCoursOf(l.nom);if(ec){const st=audStats(ec);return `<button class="btn pri" type="button" data-aud="${esc(ec.id)}">Reprendre l'audit en cours · ${st.c}/${st.tot}</button>`}
       return auditForm?`<div class="field"><label for="aDate" style="color:inherit">Je fais l'audit le</label><input type="date" id="aDate" value="${today()}"></div><div class="inline" style="margin-top:8px"><button class="btn pri" type="button" id="aGo">Commencer l'audit</button><button class="btn ghost" type="button" id="aCancel">Annuler</button></div>`:`<button class="btn ${ok?"":"pri"}" type="button" id="aOpen">${ok?"Faire un nouvel audit":"Commencer l'audit"}</button>`})()}</div></div>
