@@ -266,7 +266,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .sbnext.vite{opacity:.9}.sbnext.vite b{font-weight:800}
 .sejband.vite{border-color:var(--crit)}
 .sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
-.sbrow{display:flex;gap:7px;align-items:flex-start}
+.sbrow{display:flex;gap:7px;align-items:flex-start}.sbrow[data-res]{cursor:pointer}
 .srct{display:inline-block;margin:5px 0 0;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;background:var(--sunk);color:var(--ink)}
 .srct.air{background:#F73659;color:#fff}.srct.bkg{background:#0A3976;color:#fff}.srct.lgf{background:#F7F05D;color:#1a1a1a}.srct.abr{background:#1E64C8;color:#fff}.srct.exp{background:#FDDB32;color:#1a1a1a}
 .sbrow>div{min-width:0}.sbrow>div>.srct{display:table}
@@ -283,7 +283,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .cbi{flex:none;width:10px;height:10px;border-radius:50%;background:var(--muted)}
 .cbar.air{border-color:#F73659}.cbar.air .cbi{background:#F73659}.cbar.bkg{border-color:#0A3976}.cbar.bkg .cbi{background:#0A3976}.cbar.lgf{border-color:#C9BF1F}.cbar.lgf .cbi{background:#F7F05D}.cbar.abr{border-color:#1E64C8}.cbar.abr .cbi{background:#1E64C8}
 .cbar.done{opacity:.5}
-.calbtn{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--f-body);font-size:11.5px;font-weight:700;letter-spacing:.03em;line-height:1.5;padding:2px 9px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.calbtn{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--f-body);font-size:15px;line-height:1.3;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
 .calbtn:hover{border-color:var(--ink)}
 .sejchip{display:inline-flex;align-items:center;gap:0;font-size:11px;font-weight:700;line-height:1.5;padding:2px 8px;border-radius:6px;white-space:nowrap;cursor:pointer;flex:none;align-self:center;margin-right:6px}
 .sejchip.p{background:color-mix(in srgb,var(--pc) 12%,var(--surface));color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
@@ -295,7 +295,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .lsug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.12);max-height:320px;overflow-y:auto;display:flex;flex-direction:column}
 .lsugi{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .lsugi:last-child{border-bottom:0}.lsugi:hover,.lsugi:focus{background:var(--sunk)}.lsugi span{font-size:12px;color:var(--muted)}
-.lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip{margin:0}
+.lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:12px;padding:2px 8px;font-weight:700}
+.arrl[data-res]{cursor:pointer}.arrl[data-res]:hover{filter:brightness(.95)}
 .dlg.caldlg{width:min(560px,100%)}
 .cbar{cursor:pointer}.cbar:hover{filter:brightness(.97);box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .dlg>.srct{align-self:flex-start;margin:0}
@@ -1074,10 +1075,9 @@ function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";calL=l.
   return b+`<details class="sejmore" ${calOpen?"open":""} ontoggle="calOpen=this.open"><summary>Calendrier des séjours</summary><div id="sejcal">${calHtml(l)}</div></details>`}
 /* Calendrier mensuel des séjours (comme dans Lodgify) : une barre par séjour, de la moitié du jour d'arrivée à la moitié du jour de départ */
 let calOff=0,calL=null,calOpen=false;
-const sejChip=l=>{if(mode!=="equipe"||!(resas.length||lgCfg.derniereSync))return "";const {cur}=sejInfo(l);if(!cur)return `<span class="sejchip vide" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Voir le calendrier">Logement vide</span>`;
-  const k=SRC_CL[srcLab(cur)]||"";return `<span class="sejchip p" role="button" tabindex="0" data-res="${esc(cur.id)}" style="--pc:${SRC_COL[k]||"var(--mnt)"}" title="${esc((cur.voyageur||"Voyageur")+" · jusqu'au "+fmt(cur.depart))}">${srcImg(k)}Séjour en cours</span>`};
+const sejChip=l=>{if(mode!=="equipe"||!(resas.length||lgCfg.derniereSync))return "";const b=arrBadge(l,true);return b||`<span class="sejchip vide" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Voir le calendrier">Logement vide</span>`};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-res]");if(!b)return;e.preventDefault();e.stopPropagation();resDlg(b.dataset.res)},true);
-const calBtn=l=>mode==="equipe"&&(resas.length||lgCfg.derniereSync)?`<span class="calbtn" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Calendrier des séjours">Calendrier</span>`:"";
+const calBtn=l=>mode==="equipe"&&(resas.length||lgCfg.derniereSync)?`<span class="calbtn" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Calendrier des séjours" aria-label="Calendrier des séjours">📅</span>`:"";
 function calDlg(id){const l=logements.find(x=>x.id===id);if(!l)return;calL=l.id;calOff=0;let o=document.getElementById("calDlg");if(o)o.remove();o=document.createElement("div");o.id="calDlg";o.className="dlgwrap";document.body.appendChild(o);
   o.innerHTML=`<div class="dlg caldlg" role="dialog" aria-modal="true" aria-label="Calendrier ${esc(l.nom)}"><div class="rdmh"><h3 style="margin:0">${esc(l.nom)}</h3><button type="button" class="btn" data-cdx>Fermer</button></div><div id="sejcal">${calHtml(l)}</div></div>`;
   o.onclick=e=>{if(e.target===o||e.target.closest("[data-cdx]"))o.remove()}}
@@ -1128,13 +1128,13 @@ function calHtml(l){const S=sejoursDe(l),t=today(),b=new Date();const m0=new Dat
 /* Badge rapide « Arrivée demain » / « Occupé » aux couleurs de la plateforme */
 function arrBadge(L,withCur){if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;const r=a||(withCur?cur:null);if(!r)return "";
   const k=SRC_CL[srcLab(r)]||"",pc=SRC_COL[k]||"var(--mnt)";
-  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1?"vite":""}" style="--pc:${pc}">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
+  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1?"vite":""}" style="--pc:${pc}" role="button" tabindex="0" data-res="${esc(r.id)}" title="Voir la réservation">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
 function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
   const vite=nx&&ddiff(nx.arrivee)<=1,pc=cur?(SRC_COL[SRC_CL[srcLab(cur)]]||"var(--mnt)"):"";
   const npc=nx?(SRC_COL[SRC_CL[srcLab(nx)]]||"var(--mnt)"):"";
-  return `<div class="sejband ${cur?"occ":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
-    ${nx?`<div class="sbrow sbnext ${cur?"":"sol"} ${vite?"vite":""}" style="--npc:${npc}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
+  return `<div class="sejband ${cur?"occ":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow" data-res="${esc(cur.id)}" role="button" tabindex="0" title="Voir la réservation"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div data-res="${esc(nx.id)}" role="button" tabindex="0" title="Voir la réservation" class="sbrow sbnext ${cur?"":"sol"} ${vite?"vite":""}" style="--npc:${npc}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
 function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
   const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
   return `<div class="box"><h3>Séjours (Lodgify)</h3>${cur?line(cur,"En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
