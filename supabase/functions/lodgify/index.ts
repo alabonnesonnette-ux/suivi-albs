@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
 
   // Messages d'une réservation (lecture / envoi) : réservé à l'équipe, appelé seulement quand on ouvre une réservation
-  if (body?.action === "messages" || body?.action === "envoyer") {
+  if (body?.action === "messages" || body?.action === "envoyer" || body?.action === "detail") {
     try {
       const { data: prof } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
       if (prof?.role !== "equipe") return json({ erreur: "réservé à l'équipe" }, 403);
@@ -65,6 +65,15 @@ Deno.serve(async (req) => {
         return json({ ok: true });
       }
       const bk = await lg(`/v2/reservations/bookings/${bid}`);
+      // téléphone et e-mail : on les prend dans le détail de la réservation (plus complet que la liste) et on les garde
+      const g = bk?.guest || {};
+      const tel = g.phone || (Array.isArray(g.phone_numbers) ? g.phone_numbers.find((x: any) => !!x) : "") || g.phone_number || "";
+      const email = g.email || "";
+      if (tel || email) {
+        const { data: row } = await sb.from("docs").select("data").eq("coll", "resas").eq("id", "lg" + bid).maybeSingle();
+        if (row) await sb.from("docs").update({ data: { ...row.data, tel: tel || row.data?.tel || "", email: email || row.data?.email || "" } }).eq("coll", "resas").eq("id", "lg" + bid);
+      }
+      if (body.action === "detail") return json({ ok: true, tel, email });
       const fil = bk?.thread_uid || bk?.thread_id || "";
       if (!fil) return json({ ok: true, messages: [], info: "Pas de conversation trouvée pour cette réservation." });
       const th = await lg(`/v2/messaging/${encodeURIComponent(fil)}`);
