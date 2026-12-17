@@ -66,6 +66,10 @@ Deno.serve(async (req) => {
           arrivee: String(b.arrival).slice(0, 10), depart: String(b.departure).slice(0, 10),
           voyageur: b.guest?.name || "", nb: nb || null,
           statut: b.status || "", source: b.source || "", sourceTxt: b.source_text || "",
+          montant: (() => { const t = b.total_amount ?? b.total; const v = t && typeof t === "object" ? t.amount : t; return v == null || v === "" ? null : Number(v); })(),
+          devise: b.currency_code || b.total_amount?.currency_code || b.currency?.code || "EUR",
+          tel: b.guest?.phone || (Array.isArray(b.guest?.phone_numbers) ? b.guest.phone_numbers[0] : "") || "",
+          email: b.guest?.email || "",
           maj: new Date().toISOString(),
         },
       });
