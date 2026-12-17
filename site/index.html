@@ -235,6 +235,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .chiplbl{font-size:12px;font-weight:600;color:var(--muted);align-self:center;margin-right:2px}
 .attchips{margin-top:2px}
 .stale{font-size:12.5px;font-weight:600;color:var(--mnt);background:var(--mnt-bg);border-radius:8px;padding:4px 8px;align-self:flex-start}
+.pillrow{display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.stale.sm{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--mnt-bg) 45%,var(--surface));color:color-mix(in srgb,var(--mnt) 60%,var(--muted));align-self:center}
 .audpanel{background:var(--surface);border:2px solid var(--brand);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
 .audpanel-t{font-family:var(--f-display);font-size:20px;font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:.06em;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .audpanel .box{margin:0}
@@ -295,6 +297,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .lsug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.12);max-height:320px;overflow-y:auto;display:flex;flex-direction:column}
 .lsugi{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}
 .lsugi:last-child{border-bottom:0}.lsugi:hover,.lsugi:focus{background:var(--sunk)}.lsugi span{font-size:12px;color:var(--muted)}
+.ltyp{margin-left:8px;font-size:11.5px;font-weight:600;color:var(--muted);opacity:.75;letter-spacing:.03em;vertical-align:middle}
+.arrl.tarr{display:inline-flex;align-items:center;vertical-align:middle;font-size:11px;padding:1px 7px;margin-left:6px;text-transform:none;letter-spacing:0}.arrl.tarr .srci{width:1.15em;height:1.15em}
 .lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:12px;padding:2px 8px;font-weight:700}
 .arrl[data-res]{cursor:pointer}.arrl[data-res]:hover{filter:brightness(.95)}
 .dlg.caldlg{width:min(560px,100%)}
@@ -1304,11 +1308,9 @@ function card(d){
   const qb=(k,t)=>qk?` <button type="button" class="cqi" data-cq="${id}|${k}" aria-expanded="${op===k}">${t}</button>`:"";
   return `<div class="card ${catK(d)?"cat-"+catK(d):""}" role="button" tabindex="0" data-open="${id}">
     <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div></div>
-    <div class="row1"><div class="cleft"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div>
+    <div class="row1"><div class="cleft"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp).replace('class="arrl','class="arrl tarr'):""} ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div>
       ${meta?`<div class="meta">${meta}</div>`:""}
-    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
-    ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp):""}
-    ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>${mode==="equipe"?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}" title="Relancer sur le groupe WhatsApp"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:""}`:""}
+    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><div class="pillrow"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>${oublie(d)?`<span class="stale sm">Aucune action depuis ${sansAction(d)} j</span>`:""}</div>
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
@@ -1505,6 +1507,9 @@ function logType(l){if(l.typeLog)return l.typeLog;const p=prospectOf(l),v=p?pV(p
   const n=String(l.nom||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(/studio/.test(n))return "Studio";if(/maison/.test(n))return "Maison";
   const m=n.match(/\b[tf] ?(\d)\b/);if(m)return +m[1]>=4?"T4 et +":"T"+m[1];return ""}
 /* Même rangement que l'onglet Dossiers : par taille (Studio, T1, T2…), puis code couleur (propriétaire), propriétaire, nom */
+/* Onglet Logements : le code couleur (même propriétaire / domaine) prime, puis propriétaire, taille, nom */
+function logByColor(a){const k=l=>{const p=prospectOf(l),v=p?pV(p):{};return {l,typ:logType(l),ci:LCOUL.findIndex(c=>c[0]===l.couleur),prop:String(v.prop_nom||v.soc_nom||"").trim()}};
+  return a.map(k).sort((x,y)=>(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"})).map(e=>e.l)}
 function logByType(a){const k=l=>{const p=prospectOf(l),v=p?pV(p):{};return {l,typ:logType(l),ci:LCOUL.findIndex(c=>c[0]===l.couleur),prop:String(v.prop_nom||v.soc_nom||"").trim()}};
   const T=new Map();for(const e of a.map(k).sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e.l)}
   return [...T]}
@@ -1660,9 +1665,9 @@ function render(){
         <span class="n" style="flex:1;min-width:0;padding-left:4px">${esc(l.nom)}</span><button class="cbtn" type="button" data-lcol="${esc(l.id)}" aria-label="Couleur de ${esc(l.nom)}" style="${col?`background:${col};border:2px solid ${col}`:""}"></button></div>
         ${colPick===l.id?`<div class="lpal">${LCOUL.map(([k,h])=>`<button type="button" data-lsetcol="${esc(l.id)}|${k}" aria-label="${k}" aria-pressed="${l.couleur===k}" style="background:${h}"></button>`).join("")}<button type="button" class="lnk" data-lsetcol="${esc(l.id)}|" style="width:auto;height:auto;border:0">Aucune</button></div>`:""}`;
       const fw=l.id?fdmWho(l):"";
-      return `<div class="lrow"${col?` style="box-shadow:inset 5px 0 0 ${col}"`:""}><button class="go" type="button" data-log="${esc(l.nom)}"><span class="n">${col?`<span class="dot" style="background:${col}"></span>`:""}${esc(l.nom)}${!l.old&&l.id?`<span class="lchips">${calBtn(l)}${sejChip(l)}</span>`:""}${fw?`<span class="hint" style="font-weight:400;margin-left:6px">🧹 ${esc(fw)}</span>`:""}</span><span class="c ${n?"on":""}">${n?n+" ouvert"+(n>1?"s":""):(c?c+" clos":"—")}</span></button>${l.old?"":`<button class="ed" type="button" data-edlog="${esc(l.id)}" aria-label="Modifier ${esc(l.nom)}">Modifier</button>`}${l.ancien||l.old?`<button class="lx" type="button" data-lmask="${esc(l.id||"")}|${esc(l.nom)}" aria-label="Retirer ${esc(l.nom)} de la liste">✕</button>`:""}</div>`};
+      return `<div class="lrow"${col?` style="box-shadow:inset 5px 0 0 ${col}"`:""}><button class="go" type="button" data-log="${esc(l.nom)}"><span class="n">${col?`<span class="dot" style="background:${col}"></span>`:""}${esc(l.nom)}${l.id&&!l.old&&logType(l)?`<span class="ltyp">${esc(logType(l))}</span>`:""}${!l.old&&l.id?`<span class="lchips">${calBtn(l)}${sejChip(l)}</span>`:""}${fw?`<span class="hint" style="font-weight:400;margin-left:6px">🧹 ${esc(fw)}</span>`:""}</span><span class="c ${n?"on":""}">${n?n+" ouvert"+(n>1?"s":""):(c?c+" clos":"—")}</span></button>${l.old?"":`<button class="ed" type="button" data-edlog="${esc(l.id)}" aria-label="Modifier ${esc(l.nom)}">Modifier</button>`}${l.ancien||l.old?`<button class="lx" type="button" data-lmask="${esc(l.id||"")}|${esc(l.nom)}" aria-label="Retirer ${esc(l.nom)} de la liste">✕</button>`:""}</div>`};
     m.innerHTML=`<div class="lsearch"><input type="search" id="lgQ" placeholder="Rechercher un logement…" autocomplete="off" aria-label="Rechercher un logement"><div id="lgSug" class="lsug" hidden></div></div><div class="sec-title" style="margin-top:6px"><span>${actuels.length} logements gérés</span><button class="btn${logOrg?" pri":""}" type="button" id="logOrg" style="padding:6px 12px;font-size:13px">${logOrg?"✓ Terminé":"↕ Ordre et couleurs"}</button></div>${logOrg?`<div class="hint" style="margin-bottom:8px">Déplacez avec ▲ ▼ à l'intérieur de chaque secteur. Touchez le rond à droite pour choisir une couleur.</div>`:""}
-      ${groups.length?groups.map(([li,a])=>`<div class="sec-title"><span>${esc(li)}</span><span>${a.length}</span></div>${logOrg?`<div class="lgroup">${logSort(a).map(row).join("")}</div>`:logByType(a).map(([t,ls])=>`<div class="dgtype"><span>${esc(t)}</span><i></i></div><div class="lgroup">${ls.map(row).join("")}</div>`).join("")}`).join(""):`<div class="empty">Aucun logement pour l'instant.</div>`}
+      ${groups.length?groups.map(([li,a])=>`<div class="sec-title"><span>${esc(li)}</span><span>${a.length}</span></div>${logOrg?`<div class="lgroup">${logSort(a).map(row).join("")}</div>`:`<div class="lgroup">${logByColor(a).map(row).join("")}</div>`}`).join(""):`<div class="empty">Aucun logement pour l'instant.</div>`}
       ${retires.length?`<details class="pers" style="margin-top:10px"><summary>${retires.length} ancien${retires.length>1?"s":""} logement${retires.length>1?"s":""} retiré${retires.length>1?"s":""} de la liste</summary>${retires.map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(l.nom)}</span><button class="lnk" type="button" data-lunmask="${esc(l.id||"")}|${esc(l.nom)}">Remettre</button></div>`).join("")}</details>`:""}
       <div class="inline" style="margin-top:16px"><button class="btn" type="button" id="addLog">Ajouter un logement</button><button class="btn" type="button" id="allPdf">Toutes les fiches (PDF)</button>${me.role==="equipe"?`<button class="btn" type="button" id="attAll">🧾 Attestations taxe d'habitation</button>`:""}<button class="btn" type="button" data-view="men">Ménages : récap &amp; protocole photo</button></div>`;
     $("#addLog").onclick=()=>openLogForm(null);
@@ -1852,13 +1857,9 @@ function relance(d){const a=attenteOf(d);if(!a)return null;const L=logByName(d.l
   if(a.k==="menage"){const nom=L?fdmWho(L):"";return {nom:nom||"l'équipe ménage",tel:(nom&&telContact(nom))||E.fdm_tel||"",a}}
   if(a.k==="plateforme")return null;
   const nom=attLabel(a);const L2=L&&fdmWho(L)&&norm(fdmWho(L))===norm(nom)?E.fdm_tel:"";return {nom,tel:telContact(nom)||telContact(fdmCanon?fdmCanon(nom):nom)||L2||"",a}}
-function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d);if(!R)return "";
-  const pr=String(R.nom).split(/\s+/)[0];const st=R.a.step&&R.a.step!=="Intervention"?R.a.step:"";
-  const msg=R.vous?`Bonjour ${R.nom}, petit rappel concernant ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Pouvez-vous nous dire où cela en est ? Merci beaucoup, À La Bonne Sonnette.`
-    :`Bonjour ${pr}, petit rappel pour ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Peux-tu me dire où ça en est ? Merci !`;
-  const t=telIntl(R.tel),dg=t.replace(/\D/g,"");
-  return dg.length>=8?`<a class="btn wa" data-wa="${esc(d.id)}|${esc(R.nom)}" href="https://wa.me/${dg}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp à ${esc(pr)}</a>`
-    :`<span class="hint">Pour relancer ${esc(R.nom)} sur WhatsApp, ajoutez son numéro dans Mon compte → Contacts WhatsApp.</span>`}
+function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d),st=attenteOf(d)?.step,n=sansAction(d);
+  const msg=`Rappel dossier : ${d.logement||"logement"} – « ${d.titre||"dossier en cours"} ».${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":""}${oublie(d)?" Aucune action depuis "+n+" jour"+(n>1?"s":"")+".":""} Merci de me dire où ça en est !`;
+  return `<a class="btn wa" data-wa="${esc(d.id)}" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp</a>`}
 /* Relance d'un dossier oublié sur le groupe WhatsApp de l'équipe : message copié + ouverture du groupe (ou choix de la discussion) */
 function grpMsg(d){const R=relance(d),n=sansAction(d),st=attenteOf(d)?.step;
   return `Rappel dossier en attente : ${d.logement||"logement"} – « ${d.titre||"dossier"} ». Aucune action depuis ${n} jour${n>1?"s":""}.${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":" Personne n'est attribué."} Qui peut s'en occuper ?`}
@@ -1869,9 +1870,9 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
   patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:"groupe WhatsApp",par:who()}}})},true);
 /* Historique des rappels envoyés (on note le clic sur le bouton WhatsApp) */
 function relHist(d){const H=Object.values(d.relances||{}).filter(x=>x&&x.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!H.length)return "";
-  return `<div class="relh">${H.slice(0,5).map(x=>`<div>Rappel envoyé à <b>${esc(x.pour||"")}</b> le ${fmtAt(x.at)}${x.par?` · par ${esc(x.par)}`:""}</div>`).join("")}${H.length>5?`<div class="hint">+ ${H.length-5} plus ancien${H.length-5>1?"s":""}</div>`:""}</div>`}
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-wa]");if(!a)return;const [id,nom]=a.dataset.wa.split("|");const d=dossiers.find(x=>x.id===id);if(!d)return;
-  patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:nom,par:who()}}},"Rappel WhatsApp noté")},true);
+  return `<div class="relh">${H.slice(0,5).map(x=>`<div>Rappel envoyé${x.pour?` à <b>${esc(x.pour)}</b>`:""} le ${fmtAt(x.at)}${x.par?` · par ${esc(x.par)}`:""}</div>`).join("")}${H.length>5?`<div class="hint">+ ${H.length-5} plus ancien${H.length-5>1?"s":""}</div>`:""}</div>`}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-wa]");if(!a)return;e.stopPropagation();const d=dossiers.find(x=>x.id===a.dataset.wa);if(!d)return;
+  patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),par:who()}}},"Rappel WhatsApp noté")},true);
 function contactsBox(){const N=new Map();for(const n of [...P_TEAM,"PH",...fdmTeam(),...Object.keys(contacts.noms||{})]){const k=norm(n);if(k&&!N.has(k))N.set(k,n)}
   return `<div class="box"><h3>Contacts WhatsApp</h3><div class="hint">Numéros utilisés par le bouton « Rappel WhatsApp » des dossiers. Le lien du groupe sert au bouton « Relancer le groupe » des dossiers oubliés (WhatsApp → groupe → Inviter via un lien → copier). Avec l'indicatif du pays (+33…). Le numéro des propriétaires et des femmes de ménage est aussi repris de leur fiche s'il n'est pas noté ici.</div>
   <div id="ctZone">${[...N.values()].map(n=>`<div class="ctrow"><span>${esc(n)}</span><input type="tel" data-ct="${esc(n)}" value="${esc(telContact(n))}" placeholder="+33 6…" autocomplete="off"></div>`).join("")}
@@ -1894,7 +1895,7 @@ function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
   if(R.actif)return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel actif</h3><div><b>${esc(R.pour)}</b> · ${(RP_FREQ.find(f=>f[0]===R.freq)||["","Chaque jour"])[1].toLowerCase()} à ${esc(R.heure||"09:00")}${R.debut>today()?" · à partir du "+fmt(R.debut):""}</div>
     <div class="hint">${R.dernier?"Dernier envoi le "+fmt(R.dernier)+(R.dernierOk===0?" · ⚠ aucun téléphone de "+esc(R.pour)+" n'est inscrit aux rappels":""):"Pas encore envoyé"}${d.statut==="clos"?" · le dossier est clos : plus d'envoi":""}</div>
     <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button>${waRappel(d)}</div>${relHist(d)}</div>`;
-  const g=isOpen(d)&&oublie(d)?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:"";
+  const g="";
   const w=waRappel(d),h=relHist(d);return w||h||g?`<div class="relbox">${w||g?`<div class="inline" style="margin:4px 0 2px;align-items:center;gap:8px;flex-wrap:wrap">${w}${g}</div>`:""}${h}</div>`:""}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-rpact]");if(!b)return;const d=dossiers.find(x=>x.id===openId);if(!d)return;const a=b.dataset.rpact;
   if(a==="edit"){rpForm=d.id;renderDetail();return}
@@ -4907,7 +4908,6 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     ${(cfgM.equipe||[]).map(n=>`<button type="button" data-mode="menage" data-fdm="${esc(n)}" aria-pressed="${mode==="menage"&&moi===n}"><b>${esc(n)}</b><span>Vue ménage</span></button>`).join("")}</div></div>
   ${E?pushBox():""}
   ${E?lgBox():""}
-  ${E?contactsBox():""}
   <div class="box"><h3>Sauvegarde de secours</h3><div class="hint">Télécharge une copie complète de toutes les données (logements, dossiers, litiges, audits, ménages, réglages). Gardez ce fichier dans un endroit sûr : en cas d'erreur, il permet de tout remettre avec « Importer des données ». Conseillé une fois par mois.</div>
     <div class="hint" id="bkLast">${sauvegarde.lastAt?"Dernière sauvegarde : le "+fmtAt(sauvegarde.lastAt):"Aucune sauvegarde pour l'instant."}</div>
     <div><button class="btn pri" type="button" id="bkBtn">Exporter toutes les données</button></div></div>
