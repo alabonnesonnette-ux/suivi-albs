@@ -300,8 +300,8 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .ltyp{margin-left:8px;font-size:11.5px;font-weight:600;color:var(--muted);opacity:.75;letter-spacing:.03em;vertical-align:middle}
 .arrl.tarr{display:inline-flex;align-items:center;vertical-align:middle;font-size:11px;padding:1px 7px;margin-left:6px;text-transform:none;letter-spacing:0}.arrl.tarr .srci{width:1.15em;height:1.15em}
 .lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:11.5px;padding:1px 7px;font-weight:600}
-.arrl.p.soft{background:color-mix(in srgb,var(--pc) 6%,var(--surface));border:1px solid color-mix(in srgb,var(--pc) 22%,transparent);color:color-mix(in srgb,var(--pc) 70%,var(--muted))}
-.arrl.p.soft.lgf{color:#5c5820}.arrl.p.soft .srci{opacity:.85}
+.arrl.p.soft{background:color-mix(in srgb,var(--pc) 3%,var(--surface));border:1px solid color-mix(in srgb,var(--pc) 14%,transparent);color:color-mix(in srgb,var(--pc) 45%,var(--muted));font-weight:500}
+.arrl.p.soft.lgf{color:#6e6a3a}.arrl.p.soft .srci{opacity:.7}
 .sejchip.vide{opacity:.7}
 .arrl[data-res]{cursor:pointer}.arrl[data-res]:hover{filter:brightness(.95)}
 .dlg.caldlg{width:min(560px,100%)}
@@ -1512,7 +1512,7 @@ function logType(l){if(l.typeLog)return l.typeLog;const p=prospectOf(l),v=p?pV(p
 /* Même rangement que l'onglet Dossiers : par taille (Studio, T1, T2…), puis code couleur (propriétaire), propriétaire, nom */
 /* Onglet Logements : le code couleur (même propriétaire / domaine) prime, puis propriétaire, taille, nom */
 function logByColor(a){const k=l=>{const p=prospectOf(l),v=p?pV(p):{};return {l,typ:logType(l),ci:LCOUL.findIndex(c=>c[0]===l.couleur),prop:String(v.prop_nom||v.soc_nom||"").trim()}};
-  return a.map(k).sort((x,y)=>(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"})).map(e=>e.l)}
+  return a.map(k).sort((x,y)=>(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||(x.ci<0?0:x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"}))||LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"})).map(e=>e.l)}
 function logByType(a){const k=l=>{const p=prospectOf(l),v=p?pV(p):{};return {l,typ:logType(l),ci:LCOUL.findIndex(c=>c[0]===l.couleur),prop:String(v.prop_nom||v.soc_nom||"").trim()}};
   const T=new Map();for(const e of a.map(k).sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e.l)}
   return [...T]}
