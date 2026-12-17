@@ -690,7 +690,9 @@ details.pers .list{margin-top:10px}
 .dgrp .card .cardtop:not(:has(.catb)){display:none}
 .cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .cardtop .lgname{min-width:0}
-.catb{flex:none;font-size:12.5px;font-weight:800;letter-spacing:.02em;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.catb{flex:none;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:6px 14px;white-space:nowrap}
+.card .cmid{flex:0 0 auto;align-self:flex-start;display:flex;justify-content:center}
+.card .row1:has(.cmid)>.cleft,.card .row1:has(.cmid)>.cright{flex:1 1 0;max-width:none}
 .catb.mnt{background:var(--mnt);color:var(--surface)}
 .catb.men{background:var(--men);color:var(--surface)}
 .card.cat-mnt{border-left:6px solid var(--mnt)}
@@ -1255,7 +1257,7 @@ function byUrgency(a,b){const ka=sortKey(a),kb=sortKey(b);for(let i=0;i<3;i++){i
 /* ---------- render ---------- */
 /* Catégorie bien visible : bandeau de couleur à gauche et étiquette 🔧 Maintenance / 🧽 Ménage */
 const catK=d=>d.categorie==="Maintenance"?"mnt":d.categorie==="Ménage"?"men":"";
-const catBadge=d=>{const k=catK(d);return k?`<span class="catb ${k}">${k==="mnt"?"🔧 Maintenance":"🧽 Ménage"}</span>`:""};
+const catBadge=d=>{const k=catK(d);return k?`<span class="catb ${k}">${k==="mnt"?"Maintenance":"Ménage"}</span>`:""};
 function card(d){
   const u=urgency(d), s=stepsOf(d), ns=nextStep(d), ot=openTasks(d);
   const L=d.type==="litige",mt=L?(d.montantDemande??d.montant):d.montant;
@@ -1264,10 +1266,10 @@ function card(d){
   const qk=cqOk(d),q=qk?cardQuick(d):"",id=esc(d.id),op=qk&&cqOpen&&cqOpen.split("|")[0]===d.id?cqOpen.split("|")[1]:null;
   const qb=(k,t)=>qk?` <button type="button" class="cqi" data-cq="${id}|${k}" aria-expanded="${op===k}">${t}</button>`:"";
   return `<div class="card ${catK(d)?"cat-"+catK(d):""}" role="button" tabindex="0" data-open="${id}">
-    <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div>${catBadge(d)}</div>
+    <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div></div>
     <div class="row1"><div class="cleft"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div>
       ${meta?`<div class="meta">${meta}</div>`:""}
-    </div><div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
+    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp):""}
     ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>`:""}
