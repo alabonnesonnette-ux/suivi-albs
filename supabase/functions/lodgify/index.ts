@@ -66,14 +66,29 @@ Deno.serve(async (req) => {
       }
       const bk = await lg(`/v2/reservations/bookings/${bid}`);
       // téléphone et e-mail : on les prend dans le détail de la réservation (plus complet que la liste) et on les garde
-      const g = bk?.guest || {};
-      const tel = g.phone || (Array.isArray(g.phone_numbers) ? g.phone_numbers.find((x: any) => !!x) : "") || g.phone_number || "";
-      const email = g.email || "";
+      // le téléphone peut être rangé à différents endroits selon la plateforme : on cherche partout
+      const telDe = (g: any): string => {
+        if (!g || typeof g !== "object") return "";
+        const c = [g.phone, g.phone_number, g.phoneNumber, g.mobile, g.telephone, g.tel,
+          ...(Array.isArray(g.phone_numbers) ? g.phone_numbers : []), ...(Array.isArray(g.phones) ? g.phones : [])];
+        for (const x of c) { const v = typeof x === "object" && x ? (x.number || x.phone || x.value || "") : x; if (v && String(v).replace(/\D/g, "").length >= 6) return String(v).trim(); }
+        return "";
+      };
+      let g = bk?.guest || {};
+      let tel = telDe(g) || telDe(bk) || telDe(bk?.contact);
+      let email = g.email || bk?.email || "";
+      let v1: any = null;
+      if (!tel) {
+        try { v1 = await lg(`/v1/reservation/booking/${bid}`); } catch { v1 = null; }
+        tel = telDe(v1?.guest) || telDe(v1) || "";
+        email = email || v1?.guest?.email || "";
+      }
+      const champs = { v2: Object.keys(g || {}), v1: v1?.guest ? Object.keys(v1.guest) : [] };
       if (tel || email) {
         const { data: row } = await sb.from("docs").select("data").eq("coll", "resas").eq("id", "lg" + bid).maybeSingle();
         if (row) await sb.from("docs").update({ data: { ...row.data, tel: tel || row.data?.tel || "", email: email || row.data?.email || "" } }).eq("coll", "resas").eq("id", "lg" + bid);
       }
-      if (body.action === "detail") return json({ ok: true, tel, email });
+      if (body.action === "detail") return json({ ok: true, tel, email, champs, version: "2026-12-17-tel2" });
       const fil = bk?.thread_uid || bk?.thread_id || "";
       if (!fil) return json({ ok: true, messages: [], info: "Pas de conversation trouvée pour cette réservation." });
       const th = await lg(`/v2/messaging/${encodeURIComponent(fil)}`);

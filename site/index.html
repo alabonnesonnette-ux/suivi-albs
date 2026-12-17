@@ -266,7 +266,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .sbnext.vite{opacity:.9}.sbnext.vite b{font-weight:800}
 .sejband.vite{border-color:var(--crit)}
 .sejband.libre{flex-direction:row;align-items:center;gap:10px;border-style:dashed;background:var(--surface)}
-.sbrow{display:flex;gap:7px;align-items:flex-start}
+.sbrow{display:flex;gap:7px;align-items:flex-start}.sbrow[data-res]{cursor:pointer}
 .srct{display:inline-block;margin:5px 0 0;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5;background:var(--sunk);color:var(--ink)}
 .srct.air{background:#F73659;color:#fff}.srct.bkg{background:#0A3976;color:#fff}.srct.lgf{background:#F7F05D;color:#1a1a1a}.srct.abr{background:#1E64C8;color:#fff}.srct.exp{background:#FDDB32;color:#1a1a1a}
 .sbrow>div{min-width:0}.sbrow>div>.srct{display:table}
@@ -283,6 +283,21 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .cbi{flex:none;width:10px;height:10px;border-radius:50%;background:var(--muted)}
 .cbar.air{border-color:#F73659}.cbar.air .cbi{background:#F73659}.cbar.bkg{border-color:#0A3976}.cbar.bkg .cbi{background:#0A3976}.cbar.lgf{border-color:#C9BF1F}.cbar.lgf .cbi{background:#F7F05D}.cbar.abr{border-color:#1E64C8}.cbar.abr .cbi{background:#1E64C8}
 .cbar.done{opacity:.5}
+.calbtn{display:inline-block;vertical-align:middle;margin-left:10px;font-family:var(--f-body);font-size:15px;line-height:1.3;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.calbtn:hover{border-color:var(--ink)}
+.sejchip{display:inline-flex;align-items:center;gap:0;font-size:11px;font-weight:700;line-height:1.5;padding:2px 8px;border-radius:6px;white-space:nowrap;cursor:pointer;flex:none;align-self:center;margin-right:6px}
+.sejchip.p{background:color-mix(in srgb,var(--pc) 12%,var(--surface));color:var(--pc);border:1px solid color-mix(in srgb,var(--pc) 35%,transparent)}
+.sejchip.vide{background:var(--surface);color:var(--muted);border:1px dashed var(--line);font-weight:600}
+.sejchip .srci{width:1.2em;height:1.2em;border-radius:3px}
+.lsearch{position:relative;margin:2px 0 6px}
+#lgQ{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--surface);color:var(--ink)}
+#lgQ:focus{outline:2px solid color-mix(in srgb,var(--brand) 40%,transparent);border-color:var(--brand)}
+.lsug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:8;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0/.12);max-height:320px;overflow-y:auto;display:flex;flex-direction:column}
+.lsugi{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font:inherit;color:var(--ink);cursor:pointer}
+.lsugi:last-child{border-bottom:0}.lsugi:hover,.lsugi:focus{background:var(--sunk)}.lsugi span{font-size:12px;color:var(--muted)}
+.lchips{display:inline-flex;gap:6px;align-items:center;margin-left:10px;vertical-align:middle}.lchips .calbtn,.lchips .sejchip,.lchips .arrl{margin:0;font-size:12px;padding:2px 8px;font-weight:700}
+.arrl[data-res]{cursor:pointer}.arrl[data-res]:hover{filter:brightness(.95)}
+.dlg.caldlg{width:min(560px,100%)}
 .cbar{cursor:pointer}.cbar:hover{filter:brightness(.97);box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .dlg>.srct{align-self:flex-start;margin:0}
 .dlg{max-height:calc(100dvh - 32px);overflow-y:auto}
@@ -297,6 +312,14 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .rdgrid{display:flex;flex-direction:column;margin:10px 0 4px}
 .rdrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
 .rdk{flex:0 0 112px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.rdbtns{display:flex;gap:6px;flex-wrap:wrap}.ctrow{display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.ctrow span{font-weight:600;overflow-wrap:anywhere}.ctrow.ctnew{grid-template-columns:1fr 1fr}
+.ctrow input{width:100%;min-width:0;box-sizing:border-box}
+.btn.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:7px;width:auto;flex:0 0 auto;justify-self:start;align-self:flex-start;padding:6px 12px;font-size:13.5px}
+.relbox .inline{display:flex}
+.wagrp{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#128C4B;background:color-mix(in srgb,#25D366 12%,var(--surface));border:1px solid color-mix(in srgb,#25D366 45%,transparent);border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap}.wagrp img{width:16px;height:16px;border-radius:4px}
+.waic{width:18px;height:18px;border-radius:6px;flex:none}
+.relh{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);margin:4px 0 6px}.relh b{color:var(--ink);font-weight:600}
+.cqi.wa{text-decoration:none;border-style:solid;color:#fff;background:#25D366;border-color:#25D366;font-weight:700}
 .rdv{flex:1;min-width:0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
 .cleg{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.cleg .srct{margin:0}
 .sbi{font-size:13px;line-height:1.3;flex:none}
@@ -1060,11 +1083,23 @@ function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";calL=l.
   return b+`<details class="sejmore" ${calOpen?"open":""} ontoggle="calOpen=this.open"><summary>Calendrier des séjours</summary><div id="sejcal">${calHtml(l)}</div></details>`}
 /* Calendrier mensuel des séjours (comme dans Lodgify) : une barre par séjour, de la moitié du jour d'arrivée à la moitié du jour de départ */
 let calOff=0,calL=null,calOpen=false;
+const sejChip=l=>{if(mode!=="equipe"||!(resas.length||lgCfg.derniereSync))return "";const b=arrBadge(l,true);return b||`<span class="sejchip vide" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Voir le calendrier">Logement vide</span>`};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-res]");if(!b)return;e.preventDefault();e.stopPropagation();resDlg(b.dataset.res)},true);
+const calBtn=l=>mode==="equipe"&&(resas.length||lgCfg.derniereSync)?`<span class="calbtn" role="button" tabindex="0" data-cal="${esc(l.id)}" title="Calendrier des séjours" aria-label="Calendrier des séjours">📅</span>`:"";
+function calDlg(id){const l=logements.find(x=>x.id===id);if(!l)return;calL=l.id;calOff=0;let o=document.getElementById("calDlg");if(o)o.remove();o=document.createElement("div");o.id="calDlg";o.className="dlgwrap";document.body.appendChild(o);
+  o.innerHTML=`<div class="dlg caldlg" role="dialog" aria-modal="true" aria-label="Calendrier ${esc(l.nom)}"><div class="rdmh"><h3 style="margin:0">${esc(l.nom)}</h3><button type="button" class="btn" data-cdx>Fermer</button></div><div id="sejcal">${calHtml(l)}</div></div>`;
+  o.onclick=e=>{if(e.target===o||e.target.closest("[data-cdx]"))o.remove()}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-cal]");if(!b)return;e.preventDefault();e.stopPropagation();calDlg(b.dataset.cal)},true);
+document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const b=e.target.closest&&e.target.closest("[data-cal]");if(b){e.preventDefault();calDlg(b.dataset.cal)}});
 function calNav(n){calOff=n===0?0:calOff+n;const l=logements.find(x=>x.id===calL),z=document.getElementById("sejcal");if(l&&z)z.innerHTML=calHtml(l)}
 const htmlTxt=h=>{const x=String(h||"");if(!/<[a-z][\s\S]*>/i.test(x))return x.trim();try{const d=new DOMParser().parseFromString(x.replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h\d)>/gi,"\n"),"text/html");return (d.body.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}catch(e){return x.replace(/<[^>]+>/g,"").trim()}};
+/* Numéro au format international : +34…, 0034… → +34…, 06… (France) → +336… */
+const telIntl=t=>{let x=String(t||"").trim();if(!x)return "";const plus=x.startsWith("+");let d=x.replace(/\D/g,"");if(!d)return x;
+  if(plus)return "+"+d;if(d.startsWith("00"))return "+"+d.slice(2);if(d.length===10&&d.startsWith("0"))return "+33"+d.slice(1);return "+"+d};
 function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document.getElementById("resDlg");if(o)o.remove();o=document.createElement("div");o.id="resDlg";o.className="dlgwrap";document.body.appendChild(o);
   const nuits=Math.round((Date.parse(r.depart)-Date.parse(r.arrivee))/864e5),eq=mode==="equipe";
-  const ctHtml=()=>(r.tel?cp(r.tel,"Téléphone"):`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?"Non communiqué par la plateforme":"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel;
+  const telRow=()=>{const t=telIntl(r.tel),d=t.replace(/\D/g,"");return `<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv" style="white-space:nowrap;overflow-wrap:normal">${esc(t)}</span><span class="rdbtns"><button type="button" class="cqi" data-cp="${esc(t)}">Copier</button><a class="cqi wa" href="https://wa.me/${d}" target="_blank" rel="noopener">WhatsApp</a></span></div>`};
+  const ctHtml=()=>(r.tel?telRow():`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?(telInfo||"Non communiqué par la plateforme"):"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel,telInfo="";
   const cp=(v,lab)=>`<div class="rdrow"><span class="rdk">${lab}</span><span class="rdv">${esc(v)}</span><button type="button" class="cqi" data-cp="${esc(v)}">Copier</button></div>`;
   o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdT"><h3 id="rdT">${esc(r.voyageur||"Voyageur")}</h3>${srcTag(r)}
     <div class="rdgrid">
@@ -1076,7 +1111,7 @@ function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document
       <textarea id="rdTxt" rows="3" placeholder="Écrire au voyageur…"></textarea><div class="rdsend"><span class="hint" id="rdHint"></span><button type="button" class="btn pri" data-rdsend>Envoyer au voyageur</button></div></div>`:""}
     <div class="dlgbtns"><button type="button" class="btn pri" data-rdx>Fermer</button></div></div>`;
   let conf=false;
-  if(eq&&!r.tel)lgCall({action:"detail",id:r.id}).then(j=>{if(j.tel)r.tel=j.tel;if(j.email)r.email=j.email}).catch(()=>{}).finally(()=>{tried=true;const z=o.querySelector("#rdCt");if(z)z.innerHTML=ctHtml()});
+  if(eq&&!r.tel)lgCall({action:"detail",id:r.id}).then(j=>{if(j.tel)r.tel=j.tel;if(j.email)r.email=j.email;if(!j.tel)telInfo=!j.version?"Non trouvé — la fonction Lodgify dans Supabase n'est pas à jour":"Non communiqué par Lodgify pour cette réservation"+(j.champs?` <small style="display:block;opacity:.6">(champs reçus : ${esc([...(j.champs.v2||[]),...(j.champs.v1||[])].join(", ")||"aucun")})</small>`:"")}).catch(e=>{telInfo="Erreur : "+esc(e.message||e)}).finally(()=>{tried=true;const z=o.querySelector("#rdCt");if(z)z.innerHTML=ctHtml()});
   const load=async()=>{const z=o.querySelector("#rdList");z.hidden=false;z.innerHTML=`<div class="hint">Chargement…</div>`;
     try{const j=await lgCall({action:"messages",id:r.id});const M=j.messages||[];
       z.innerHTML=M.length?M.map(m=>{const nous=/owner|host|propri|manager/i.test(m.de);return `<div class="rdm ${nous?"nous":""}"><div>${esc(htmlTxt(m.texte)).replace(/\n/g,"<br>")}</div><span>${nous?"Nous":esc(r.voyageur||"Voyageur")}${m.date?" · "+fmtAt(m.date):""}</span></div>`}).join(""):`<div class="hint">${esc(j.info||"Aucun message pour l'instant.")}</div>`;z.scrollTop=z.scrollHeight}
@@ -1105,13 +1140,13 @@ function calHtml(l){const S=sejoursDe(l),t=today(),b=new Date();const m0=new Dat
 /* Badge rapide « Arrivée demain » / « Occupé » aux couleurs de la plateforme */
 function arrBadge(L,withCur){if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;const r=a||(withCur?cur:null);if(!r)return "";
   const k=SRC_CL[srcLab(r)]||"",pc=SRC_COL[k]||"var(--mnt)";
-  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1?"vite":""}" style="--pc:${pc}">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
+  return `<span class="arrl p ${k} ${a&&ddiff(a.arrivee)<=1?"vite":""}" style="--pc:${pc}" role="button" tabindex="0" data-res="${esc(r.id)}" title="Voir la réservation">${srcImg(k)}${a?`Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:`Occupé jusqu'au ${fmt(cur.depart)}`}</span>`}
 function sejBand(d,LL){const L=LL||logByName(d.logement);if(!L||(!resas.length&&!lgCfg.derniereSync))return "";const {cur,nextArr}=sejInfo(L),t=today();const nx=nextArr&&nextArr!==cur?nextArr:null;
   if(!cur&&!nx)return `<div class="sejband libre"><div><b>Logement libre</b><span>Aucun séjour prévu pour l'instant</span></div></div>`;
   const vite=nx&&ddiff(nx.arrivee)<=1,pc=cur?(SRC_COL[SRC_CL[srcLab(cur)]]||"var(--mnt)"):"";
   const npc=nx?(SRC_COL[SRC_CL[srcLab(nx)]]||"var(--mnt)"):"";
-  return `<div class="sejband ${cur?"occ":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
-    ${nx?`<div class="sbrow sbnext ${cur?"":"sol"} ${vite?"vite":""}" style="--npc:${npc}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
+  return `<div class="sejband ${cur?"occ":""}" ${cur?`style="--pc:${pc}"`:""}>${cur?`<div class="sbrow" data-res="${esc(cur.id)}" role="button" tabindex="0" title="Voir la réservation"><div><b>Séjour en cours · ${esc(cur.voyageur||"Voyageur")}</b>${srcTag(cur)}<span>${cur.nb?cur.nb+" pers. · ":""}arrivé le ${fmt(cur.arrivee)} · sortie <b>${quand(cur.depart)}</b></span></div></div>`:`<div class="sbrow"><div><b>Logement libre en ce moment</b></div></div>`}
+    ${nx?`<div data-res="${esc(nx.id)}" role="button" tabindex="0" title="Voir la réservation" class="sbrow sbnext ${cur?"":"sol"} ${vite?"vite":""}" style="--npc:${npc}"><div><b>Prochaine arrivée ${quand(nx.arrivee)}</b>${srcTag(nx)}<span>${esc(nx.voyageur||"Voyageur")}${nx.nb?" · "+nx.nb+" pers.":""} · jusqu'au ${fmt(nx.depart)}</span></div></div>`:""}</div>`}
 function sejBox(l){if(!resas.length&&!lgCfg.derniereSync)return "";const {cur,S}=sejInfo(l),t=today();const fut=S.filter(r=>r.arrivee>t).slice(0,5),past=S.filter(r=>r.depart<=t).slice(-3).reverse();
   const line=(r,lab)=>`<div class="sejl"><span class="sejd">${lab}</span><span><b>${esc(r.voyageur||"Voyageur")}</b>${r.nb?" · "+r.nb+" pers.":""}<br><span class="hint">${fmt(r.arrivee)} → ${fmt(r.depart)}${srcLab(r)?" · "+esc(srcLab(r)):""}</span></span></div>`;
   return `<div class="box"><h3>Séjours (Lodgify)</h3>${cur?line(cur,"En ce moment · sortie "+quand(cur.depart)):`<div class="hint">Personne en ce moment.</div>`}
@@ -1273,7 +1308,7 @@ function card(d){
       ${meta?`<div class="meta">${meta}</div>`:""}
     </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
     ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp):""}
-    ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>`:""}
+    ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>${mode==="equipe"?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}" title="Relancer sur le groupe WhatsApp"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:""}`:""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
@@ -1469,6 +1504,10 @@ const LOG_TYPES_ORD=t=>{const i=LOG_TYPES.indexOf(t);return i<0?99:i};
 function logType(l){if(l.typeLog)return l.typeLog;const p=prospectOf(l),v=p?pV(p):{};if(v.log_type&&LOG_TYPES.includes(v.log_type))return v.log_type;
   const n=String(l.nom||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();if(/studio/.test(n))return "Studio";if(/maison/.test(n))return "Maison";
   const m=n.match(/\b[tf] ?(\d)\b/);if(m)return +m[1]>=4?"T4 et +":"T"+m[1];return ""}
+/* Même rangement que l'onglet Dossiers : par taille (Studio, T1, T2…), puis code couleur (propriétaire), propriétaire, nom */
+function logByType(a){const k=l=>{const p=prospectOf(l),v=p?pV(p):{};return {l,typ:logType(l),ci:LCOUL.findIndex(c=>c[0]===l.couleur),prop:String(v.prop_nom||v.soc_nom||"").trim()}};
+  const T=new Map();for(const e of a.map(k).sort((x,y)=>LOG_TYPES_ORD(x.typ)-LOG_TYPES_ORD(y.typ)||(x.ci<0?99:x.ci)-(y.ci<0?99:y.ci)||x.prop.localeCompare(y.prop,"fr",{sensitivity:"base"})||x.l.nom.localeCompare(y.l.nom,"fr",{sensitivity:"base"}))){const t=e.typ||"Taille non renseignée";if(!T.has(t))T.set(t,[]);T.get(t).push(e.l)}
+  return [...T]}
 function groupLog(L){const lieux=[];for(const x of [...LIEUX,...L.map(l=>l.lieu)])if(x&&!lieux.some(y=>lieuKey(y)===lieuKey(x)))lieux.push(x);const LORD=k=>{k=lieuKey(k).trim();return k==="mulhouse"?0:k==="riedisheim"?1:2};const g=lieux.map(li=>[li,L.filter(l=>l.lieu&&lieuKey(l.lieu)===lieuKey(li))]).filter(([,a])=>a.length).sort((a,b)=>LORD(a[0])-LORD(b[0]));const sans=L.filter(l=>!l.lieu);if(sans.length)g.push(["Sans localisation",sans]);return g}
 async function saveCfg(patchObj,msg){try{await db.doc("config/menage").set({protocole:cfgM.protocole||[],equipe:cfgM.equipe||[],...patchObj,at:nowIso()});toast(msg)}catch(e){toast(failMsg(e))}}
 async function exportCsv(rows){
@@ -1571,7 +1610,7 @@ function render(){
       const colOrd=e=>e.ci<0?99:e.ci;
       const villes=groupLog(ent.filter(e=>e.l).map(e=>({...e,lieu:e.lieu}))).sort((a,b)=>(lieuKey(b[0])==="mulhouse")-(lieuKey(a[0])==="mulhouse"));const sansLog=ent.filter(e=>!e.l);if(sansLog.length)villes.push(["Logement non retrouvé",sansLog]);
       const box=e=>{const a=G.get(e.k),u=a.filter(d=>urgency(d).l===3).length,w=a.filter(d=>urgency(d).l===2).length,o=a.filter(oublie).length;
-        return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosOpen.has(e.k)||fQ||fLog?"open":""} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.l?arrBadge(e.l,true).replace('class="arrl','class="arrl dgarr'):""}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
+        return `<details class="dgrp${e.col?" hascol":""}" data-dg="${esc(e.k)}" ${dosOpen.has(e.k)||fQ||fLog?"open":""} ${e.col?`style="--lc:${e.col}"`:""}><summary><span class="dgn">${esc(e.k)}${e.l?calBtn(e.l):""}${e.l?arrBadge(e.l,true).replace('class="arrl','class="arrl dgarr'):""}${e.prop?`<small>${esc(e.prop)}</small>`:""}</span><span class="dgc">${u?`<span class="dgb c">${u} urgent${u>1?"s":""}</span>`:""}${w?`<span class="dgb w">${w} à surveiller</span>`:""}${o?`<span class="dgb o">${o} oublié${o>1?"s":""}</span>`:""}<span class="dgb">${a.length}</span></span></summary>
           ${e.l&&!e.typ&&me.role==="equipe"?`<div class="dgtyp"><span class="hint">Taille du logement :</span>${LOG_TYPES.map(t=>`<button type="button" class="chip" data-settyp="${esc(e.l.id)}|${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
           ${e.l?sejBand({logement:e.k},e.l):""}<div class="list">${(()=>{inGrp=true;try{return a.map(card).join("")}finally{inGrp=false}})()}</div></details>`};
       const nL=ent.length;
@@ -1621,12 +1660,17 @@ function render(){
         <span class="n" style="flex:1;min-width:0;padding-left:4px">${esc(l.nom)}</span><button class="cbtn" type="button" data-lcol="${esc(l.id)}" aria-label="Couleur de ${esc(l.nom)}" style="${col?`background:${col};border:2px solid ${col}`:""}"></button></div>
         ${colPick===l.id?`<div class="lpal">${LCOUL.map(([k,h])=>`<button type="button" data-lsetcol="${esc(l.id)}|${k}" aria-label="${k}" aria-pressed="${l.couleur===k}" style="background:${h}"></button>`).join("")}<button type="button" class="lnk" data-lsetcol="${esc(l.id)}|" style="width:auto;height:auto;border:0">Aucune</button></div>`:""}`;
       const fw=l.id?fdmWho(l):"";
-      return `<div class="lrow"${col?` style="box-shadow:inset 5px 0 0 ${col}"`:""}><button class="go" type="button" data-log="${esc(l.nom)}"><span class="n">${col?`<span class="dot" style="background:${col}"></span>`:""}${esc(l.nom)}${fw?`<span class="hint" style="font-weight:400;margin-left:6px">🧹 ${esc(fw)}</span>`:""}</span><span class="c ${n?"on":""}">${n?n+" ouvert"+(n>1?"s":""):(c?c+" clos":"—")}</span></button>${l.old?"":`<button class="ed" type="button" data-edlog="${esc(l.id)}" aria-label="Modifier ${esc(l.nom)}">Modifier</button>`}${l.ancien||l.old?`<button class="lx" type="button" data-lmask="${esc(l.id||"")}|${esc(l.nom)}" aria-label="Retirer ${esc(l.nom)} de la liste">✕</button>`:""}</div>`};
-    m.innerHTML=`<div class="sec-title" style="margin-top:6px"><span>${actuels.length} logements gérés</span><button class="btn${logOrg?" pri":""}" type="button" id="logOrg" style="padding:6px 12px;font-size:13px">${logOrg?"✓ Terminé":"↕ Ordre et couleurs"}</button></div>${logOrg?`<div class="hint" style="margin-bottom:8px">Déplacez avec ▲ ▼ à l'intérieur de chaque secteur. Touchez le rond à droite pour choisir une couleur.</div>`:""}
-      ${groups.length?groups.map(([li,a])=>`<div class="sec-title"><span>${esc(li)}</span><span>${a.length}</span></div><div class="lgroup">${logSort(a).map(row).join("")}</div>`).join(""):`<div class="empty">Aucun logement pour l'instant.</div>`}
+      return `<div class="lrow"${col?` style="box-shadow:inset 5px 0 0 ${col}"`:""}><button class="go" type="button" data-log="${esc(l.nom)}"><span class="n">${col?`<span class="dot" style="background:${col}"></span>`:""}${esc(l.nom)}${!l.old&&l.id?`<span class="lchips">${calBtn(l)}${sejChip(l)}</span>`:""}${fw?`<span class="hint" style="font-weight:400;margin-left:6px">🧹 ${esc(fw)}</span>`:""}</span><span class="c ${n?"on":""}">${n?n+" ouvert"+(n>1?"s":""):(c?c+" clos":"—")}</span></button>${l.old?"":`<button class="ed" type="button" data-edlog="${esc(l.id)}" aria-label="Modifier ${esc(l.nom)}">Modifier</button>`}${l.ancien||l.old?`<button class="lx" type="button" data-lmask="${esc(l.id||"")}|${esc(l.nom)}" aria-label="Retirer ${esc(l.nom)} de la liste">✕</button>`:""}</div>`};
+    m.innerHTML=`<div class="lsearch"><input type="search" id="lgQ" placeholder="Rechercher un logement…" autocomplete="off" aria-label="Rechercher un logement"><div id="lgSug" class="lsug" hidden></div></div><div class="sec-title" style="margin-top:6px"><span>${actuels.length} logements gérés</span><button class="btn${logOrg?" pri":""}" type="button" id="logOrg" style="padding:6px 12px;font-size:13px">${logOrg?"✓ Terminé":"↕ Ordre et couleurs"}</button></div>${logOrg?`<div class="hint" style="margin-bottom:8px">Déplacez avec ▲ ▼ à l'intérieur de chaque secteur. Touchez le rond à droite pour choisir une couleur.</div>`:""}
+      ${groups.length?groups.map(([li,a])=>`<div class="sec-title"><span>${esc(li)}</span><span>${a.length}</span></div>${logOrg?`<div class="lgroup">${logSort(a).map(row).join("")}</div>`:logByType(a).map(([t,ls])=>`<div class="dgtype"><span>${esc(t)}</span><i></i></div><div class="lgroup">${ls.map(row).join("")}</div>`).join("")}`).join(""):`<div class="empty">Aucun logement pour l'instant.</div>`}
       ${retires.length?`<details class="pers" style="margin-top:10px"><summary>${retires.length} ancien${retires.length>1?"s":""} logement${retires.length>1?"s":""} retiré${retires.length>1?"s":""} de la liste</summary>${retires.map(l=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(l.nom)}</span><button class="lnk" type="button" data-lunmask="${esc(l.id||"")}|${esc(l.nom)}">Remettre</button></div>`).join("")}</details>`:""}
       <div class="inline" style="margin-top:16px"><button class="btn" type="button" id="addLog">Ajouter un logement</button><button class="btn" type="button" id="allPdf">Toutes les fiches (PDF)</button>${me.role==="equipe"?`<button class="btn" type="button" id="attAll">🧾 Attestations taxe d'habitation</button>`:""}<button class="btn" type="button" data-view="men">Ménages : récap &amp; protocole photo</button></div>`;
     $("#addLog").onclick=()=>openLogForm(null);
+    {const q=$("#lgQ"),sg=$("#lgSug");const show=()=>{const v=norm(q.value.trim());if(!v){sg.hidden=true;sg.innerHTML="";return}
+      const R=actuels.filter(l=>norm(l.nom+" "+(l.lieu||"")).includes(v)).sort((a,b)=>(norm(a.nom).startsWith(v)?0:1)-(norm(b.nom).startsWith(v)?0:1)||a.nom.localeCompare(b.nom,"fr")).slice(0,8);
+      sg.innerHTML=R.length?R.map(l=>`<button type="button" class="lsugi" data-log="${esc(l.nom)}"><b>${esc(l.nom)}</b>${l.lieu?`<span>${esc(l.lieu)}</span>`:""}</button>`).join(""):`<div class="hint" style="padding:8px 10px">Aucun logement trouvé</div>`;sg.hidden=false};
+      q.oninput=show;q.onfocus=show;q.onkeydown=e=>{if(e.key==="Enter"){const f=sg.querySelector("[data-log]");if(f){e.preventDefault();openLogSheet(f.dataset.log)}}else if(e.key==="Escape"){q.value="";show()}};
+      q.onblur=()=>setTimeout(()=>{sg.hidden=true},200)}
     m.querySelectorAll("[data-lmask]").forEach(b=>b.onclick=async e=>{e.stopPropagation();if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Retirer ?";b.classList.add("ask");setTimeout(()=>{if(b.isConnected){b.dataset.ok="";b.textContent="✕";b.classList.remove("ask")}},4000);return}
       const [id,...nm]=b.dataset.lmask.split("|"),nom=nm.join("|");try{if(id)await db.doc("logements/"+id).update({masque:true,masqueLe:nowIso(),masquePar:who()});else{const L=[...new Set([...(logMasq.noms||[]),nom])];logMasq={...logMasq,noms:L};await db.doc("config/logmasques").set({noms:L,at:nowIso()})}
         const l=logements.find(x=>x.id===id);if(l)l.masque=true;toast("« "+nom+" » retiré de la liste (ses anciens dossiers sont gardés)");render()}catch(err){toast(failMsg(err))}});
@@ -1798,6 +1842,46 @@ const RP_FREQ=[["jour","Chaque jour"],["2j","Tous les 2 jours"],["semaine","Chaq
 let rpForm=null;const openFromUrl={done:false};
 const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+/* Contacts WhatsApp de l'équipe et des intervenants (réglés dans Mon compte, gardés dans Supabase, jamais dans le code) */
+let contacts={};
+const WA_IMG="data:image/png;base64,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";
+function telContact(nom){const k=norm(nom||"");if(!k)return "";for(const [n,t] of Object.entries(contacts.noms||{}))if(norm(n)===k&&String(t||"").trim())return String(t).trim();return ""}
+/* Qui relancer pour ce dossier, et son numéro */
+function relance(d){const a=attenteOf(d);if(!a)return null;const L=logByName(d.logement),p=L?prospectOf(L):null,v=p?pV(p):{},E=L?(L.menageEnt||{}):{};
+  if(a.k==="proprietaire"){const nom=String(v.prop_nom||"le propriétaire").trim();return {nom,tel:telContact(nom)||v.prop_tel||"",vous:true,a}}
+  if(a.k==="menage"){const nom=L?fdmWho(L):"";return {nom:nom||"l'équipe ménage",tel:(nom&&telContact(nom))||E.fdm_tel||"",a}}
+  if(a.k==="plateforme")return null;
+  const nom=attLabel(a);const L2=L&&fdmWho(L)&&norm(fdmWho(L))===norm(nom)?E.fdm_tel:"";return {nom,tel:telContact(nom)||telContact(fdmCanon?fdmCanon(nom):nom)||L2||"",a}}
+function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d);if(!R)return "";
+  const pr=String(R.nom).split(/\s+/)[0];const st=R.a.step&&R.a.step!=="Intervention"?R.a.step:"";
+  const msg=R.vous?`Bonjour ${R.nom}, petit rappel concernant ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Pouvez-vous nous dire où cela en est ? Merci beaucoup, À La Bonne Sonnette.`
+    :`Bonjour ${pr}, petit rappel pour ${d.logement||"le logement"} : « ${d.titre||"dossier en cours"} ».${st?" Prochaine étape : "+st+".":""} Peux-tu me dire où ça en est ? Merci !`;
+  const t=telIntl(R.tel),dg=t.replace(/\D/g,"");
+  return dg.length>=8?`<a class="btn wa" data-wa="${esc(d.id)}|${esc(R.nom)}" href="https://wa.me/${dg}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp à ${esc(pr)}</a>`
+    :`<span class="hint">Pour relancer ${esc(R.nom)} sur WhatsApp, ajoutez son numéro dans Mon compte → Contacts WhatsApp.</span>`}
+/* Relance d'un dossier oublié sur le groupe WhatsApp de l'équipe : message copié + ouverture du groupe (ou choix de la discussion) */
+function grpMsg(d){const R=relance(d),n=sansAction(d),st=attenteOf(d)?.step;
+  return `Rappel dossier en attente : ${d.logement||"logement"} – « ${d.titre||"dossier"} ». Aucune action depuis ${n} jour${n>1?"s":""}.${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":" Personne n'est attribué."} Qui peut s'en occuper ?`}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-wagrp]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const d=dossiers.find(x=>x.id===b.dataset.wagrp);if(!d)return;const msg=grpMsg(d),G=String(contacts.groupe||"").trim();
+  if(G){try{await navigator.clipboard.writeText(msg);toast("Message copié : collez-le dans le groupe")}catch(err){toast("Ouvrez le groupe puis écrivez le rappel")}window.open(G,"_blank","noopener")}
+  else window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener");
+  patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:"groupe WhatsApp",par:who()}}})},true);
+/* Historique des rappels envoyés (on note le clic sur le bouton WhatsApp) */
+function relHist(d){const H=Object.values(d.relances||{}).filter(x=>x&&x.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!H.length)return "";
+  return `<div class="relh">${H.slice(0,5).map(x=>`<div>Rappel envoyé à <b>${esc(x.pour||"")}</b> le ${fmtAt(x.at)}${x.par?` · par ${esc(x.par)}`:""}</div>`).join("")}${H.length>5?`<div class="hint">+ ${H.length-5} plus ancien${H.length-5>1?"s":""}</div>`:""}</div>`}
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-wa]");if(!a)return;const [id,nom]=a.dataset.wa.split("|");const d=dossiers.find(x=>x.id===id);if(!d)return;
+  patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:nom,par:who()}}},"Rappel WhatsApp noté")},true);
+function contactsBox(){const N=new Map();for(const n of [...P_TEAM,"PH",...fdmTeam(),...Object.keys(contacts.noms||{})]){const k=norm(n);if(k&&!N.has(k))N.set(k,n)}
+  return `<div class="box"><h3>Contacts WhatsApp</h3><div class="hint">Numéros utilisés par le bouton « Rappel WhatsApp » des dossiers. Le lien du groupe sert au bouton « Relancer le groupe » des dossiers oubliés (WhatsApp → groupe → Inviter via un lien → copier). Avec l'indicatif du pays (+33…). Le numéro des propriétaires et des femmes de ménage est aussi repris de leur fiche s'il n'est pas noté ici.</div>
+  <div id="ctZone">${[...N.values()].map(n=>`<div class="ctrow"><span>${esc(n)}</span><input type="tel" data-ct="${esc(n)}" value="${esc(telContact(n))}" placeholder="+33 6…" autocomplete="off"></div>`).join("")}
+  <div class="ctrow"><span>Lien du groupe</span><input type="url" id="ctGrp" value="${esc(contacts.groupe||"")}" placeholder="https://chat.whatsapp.com/…" autocomplete="off"></div>
+  <div class="ctrow ctnew"><input type="text" id="ctNewN" placeholder="Autre nom (artisan…)"><input type="tel" id="ctNewT" placeholder="+33 6…"></div><div><button class="btn" type="button" id="ctAdd">Ajouter</button></div></div></div>`}
+function ctBind(){const z=$("#ctZone");if(!z)return;const save=async(n,t)=>{const noms={...(contacts.noms||{})};for(const k of Object.keys(noms))if(norm(k)===norm(n))delete noms[k];if(t)noms[n]=telIntl(t);
+    try{await db.doc("config/contacts").set({...contacts,noms});contacts={...contacts,noms};toast(t?"Numéro de "+n+" enregistré":"Numéro de "+n+" retiré")}catch(err){toast(failMsg(err))}};
+  z.onchange=async e=>{if(e.target.id==="ctGrp"){const g=e.target.value.trim();if(g&&!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(g))return toast("Le lien doit commencer par https://chat.whatsapp.com/");try{await db.doc("config/contacts").set({...contacts,groupe:g});contacts={...contacts,groupe:g};toast(g?"Lien du groupe enregistré":"Lien du groupe retiré")}catch(err){toast(failMsg(err))}return}
+    const i=e.target.closest("[data-ct]");if(i)save(i.dataset.ct,i.value.trim())};
+  $("#ctAdd").onclick=async()=>{const n=$("#ctNewN").value.trim(),t=$("#ctNewT").value.trim();if(!n||!t)return toast("Indiquez le nom et le numéro");await save(n,t);const b=z.closest(".box");if(b)b.outerHTML=contactsBox();ctBind()}}
 function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
   if(rpForm===d.id){const v=R.actif?R:{pour:"",debut:today(),heure:"09:00",freq:"jour"};
     return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel par notification</h3>
@@ -1809,8 +1893,9 @@ function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
     <div class="inline" style="margin-top:8px"><button class="btn pri" type="button" data-rpact="save">Enregistrer le rappel</button><button class="btn ghost" type="button" data-rpact="cancel">Annuler</button></div></div>`}
   if(R.actif)return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel actif</h3><div><b>${esc(R.pour)}</b> · ${(RP_FREQ.find(f=>f[0]===R.freq)||["","Chaque jour"])[1].toLowerCase()} à ${esc(R.heure||"09:00")}${R.debut>today()?" · à partir du "+fmt(R.debut):""}</div>
     <div class="hint">${R.dernier?"Dernier envoi le "+fmt(R.dernier)+(R.dernierOk===0?" · ⚠ aucun téléphone de "+esc(R.pour)+" n'est inscrit aux rappels":""):"Pas encore envoyé"}${d.statut==="clos"?" · le dossier est clos : plus d'envoi":""}</div>
-    <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button></div></div>`;
-  return `<div class="inline" style="margin:4px 0 2px"><button class="btn" type="button" data-rpact="edit">🔔 Créer un rappel</button></div>`}
+    <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button>${waRappel(d)}</div>${relHist(d)}</div>`;
+  const g=isOpen(d)&&oublie(d)?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:"";
+  const w=waRappel(d),h=relHist(d);return w||h||g?`<div class="relbox">${w||g?`<div class="inline" style="margin:4px 0 2px;align-items:center;gap:8px;flex-wrap:wrap">${w}${g}</div>`:""}${h}</div>`:""}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-rpact]");if(!b)return;const d=dossiers.find(x=>x.id===openId);if(!d)return;const a=b.dataset.rpact;
   if(a==="edit"){rpForm=d.id;renderDetail();return}
   if(a==="cancel"){rpForm=null;renderDetail();return}
@@ -4789,6 +4874,7 @@ async function startApp(user){
         if(r&&!prosDirty&&!prosSaving&&String(r.majLe||"")>String(prosCur.majLe||"")&&!(ae&&ae.closest&&ae.closest("#sheet")&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))){prosCur=JSON.parse(JSON.stringify(r));prosCur.v=prosCur.v||{};prosCur.suivi=prosCur.suivi||{};renderProspect()}}},()=>{});
     db.doc("config/tacListes").onSnapshot(sn=>{tacListes=sn.exists?sn.data():{};if(view==="tac"&&!(document.activeElement&&document.activeElement.id==="tNewList"))render()},()=>{});
     db.collection("resas").onSnapshot(s=>{resas=s.docs.map(d=>({id:d.id,...d.data()}));if(!busy())render();if(logOpen&&!busy())renderLogSheet()},()=>{});
+    db.doc("config/contacts").onSnapshot(sn=>{contacts=sn.exists?sn.data():{};if(openId&&!formState&&!$("#sheet").hidden&&typeof renderDetail==="function"&&!document.activeElement?.closest?.("#sheet input,#sheet textarea"))try{renderDetail()}catch(e){}},()=>{});
     db.doc("config/lodgify").onSnapshot(sn=>{lgCfg=sn.exists?sn.data():{};lgAutoSync();if($("#lgZone")&&!$("#lgZone").contains(document.activeElement))$("#lgZone").innerHTML=lgZoneHtml()},()=>{lgAutoSync()});
     db.collection("taches").onSnapshot(s=>{taches=s.docs.map(d=>({id:d.id,...d.data()}));tachesOk=true;setTimeout(fdmMigrate,1500);if(view==="tac"&&!$("#sheet").querySelector("#tSave"))render()},()=>{});
     db.collection("factures").onSnapshot(s=>{factures=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
@@ -4821,6 +4907,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     ${(cfgM.equipe||[]).map(n=>`<button type="button" data-mode="menage" data-fdm="${esc(n)}" aria-pressed="${mode==="menage"&&moi===n}"><b>${esc(n)}</b><span>Vue ménage</span></button>`).join("")}</div></div>
   ${E?pushBox():""}
   ${E?lgBox():""}
+  ${E?contactsBox():""}
   <div class="box"><h3>Sauvegarde de secours</h3><div class="hint">Télécharge une copie complète de toutes les données (logements, dossiers, litiges, audits, ménages, réglages). Gardez ce fichier dans un endroit sûr : en cas d'erreur, il permet de tout remettre avec « Importer des données ». Conseillé une fois par mois.</div>
     <div class="hint" id="bkLast">${sauvegarde.lastAt?"Dernière sauvegarde : le "+fmtAt(sauvegarde.lastAt):"Aucune sauvegarde pour l'instant."}</div>
     <div><button class="btn pri" type="button" id="bkBtn">Exporter toutes les données</button></div></div>
@@ -4835,7 +4922,7 @@ async function openAccount(){(function w(n){if($("#pushZone")&&$("#pushZone").te
     $("#pwSave").onclick=async()=>{const v=$("#pwNew").value;if(v.length<8)return toast("8 caractères minimum");const {error}=await sb.auth.updateUser({password:v});toast(error?"Échec : "+error.message:"Mot de passe changé")}};
   s.querySelectorAll("[data-psave]").forEach(b=>b.onclick=async()=>{const id=b.dataset.psave,pr=$("#pp-"+CSS.escape(id)).value.trim(),ro=$("#pr-"+CSS.escape(id)).value;
     const {error}=await sb.from("profiles").update(id===me.id?{prenom:pr}:{prenom:pr,role:ro}).eq("id",id);toast(error?"Échec : "+error.message:"Accès enregistré");if(!error&&id===me.id)me.prenom=pr});
-  if($("#bkBtn"))lgBind();$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
+  if($("#bkBtn"))lgBind();ctBind();$("#bkBtn").onclick=async()=>{const b=$("#bkBtn");b.disabled=true;b.textContent="Préparation…";
     try{const docs={};let n=0,from=0;for(;;){const {data,error}=await sb.from("docs").select("coll,id,data").order("coll").order("id").range(from,from+999);if(error)throw error;for(const r of data){(docs[r.coll]=docs[r.coll]||{})[r.id]=r.data;n++}if(data.length<1000)break;from+=1000}
       const now=new Date().toISOString(),day=now.slice(0,10);
       await sbDownloads.save({filename:"suivi-albs-sauvegarde-"+day+".json",data:new Blob([JSON.stringify({app:"suivi-albs",exportedAt:now,count:n,docs})],{type:"application/json"})});
