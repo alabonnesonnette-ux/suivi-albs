@@ -1029,7 +1029,6 @@ function sejBandL(l){const b=sejBand({logement:l.nom},l);if(!b)return "";calL=l.
 /* Calendrier mensuel des séjours (comme dans Lodgify) : une barre par séjour, de la moitié du jour d'arrivée à la moitié du jour de départ */
 let calOff=0,calL=null,calOpen=false;
 function calNav(n){calOff=n===0?0:calOff+n;const l=logements.find(x=>x.id===calL),z=document.getElementById("sejcal");if(l&&z)z.innerHTML=calHtml(l)}
-const eurX=(v,c)=>{try{return Number(v).toLocaleString("fr-FR",{style:"currency",currency:c||"EUR"})}catch(e){return Number(v).toFixed(2)+" "+(c||"€")}};
 function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document.getElementById("resDlg");if(o)o.remove();o=document.createElement("div");o.id="resDlg";o.className="dlgwrap";document.body.appendChild(o);
   const nuits=Math.round((Date.parse(r.depart)-Date.parse(r.arrivee))/864e5),eq=mode==="equipe";
   const cp=(v,lab)=>`<div class="rdrow"><span class="rdk">${lab}</span><span class="rdv">${esc(v)}</span><button type="button" class="cqi" data-cp="${esc(v)}">📋 Copier</button></div>`;
@@ -1037,8 +1036,7 @@ function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document
     <div class="rdgrid">
       <div class="rdrow"><span class="rdk">Séjour</span><span class="rdv">${fmt(r.arrivee)} → ${fmt(r.depart)} · ${nuits} nuit${nuits>1?"s":""}</span></div>
       <div class="rdrow"><span class="rdk">Voyageurs</span><span class="rdv">${r.nb?r.nb+" personne"+(r.nb>1?"s":""):"Non précisé"}</span></div>
-      <div class="rdrow"><span class="rdk">Prix du séjour</span><span class="rdv"><b>${r.montant!=null?eurX(r.montant,r.devise):"—"}</b></span></div>
-      ${eq&&r.tel?cp(r.tel,"Téléphone"):eq?`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${r.maj&&r.montant===undefined?"Pas encore récupéré (mettre à jour la fonction Lodgify)":"Non communiqué"}</span></div>`:""}
+      ${eq&&r.tel?cp(r.tel,"Téléphone"):eq?`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${r.tel===undefined?"Pas encore récupéré (mettre à jour la fonction Lodgify)":"Non communiqué"}</span></div>`:""}
       ${eq&&r.email?cp(r.email,"E-mail"):""}
     </div>
     <div class="dlgbtns"><button type="button" class="btn pri" data-rdx>Fermer</button></div></div>`;
@@ -1223,7 +1221,7 @@ function card(d){
       ${meta?`<div class="meta">${meta}</div>`:""}
     </div><div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
-    ${isOpen(d)&&d.statut!=="info"&&!inGrp?(()=>{const L=logByName(d.logement);if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;return a||cur?`<div class="arrl ${a&&ddiff(a.arrivee)<=1?"vite":""}">${a?`🛬 Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:""}${cur&&!a?`🛌 Occupé jusqu'au ${fmt(cur.depart)}`:""}</div>`:""})():""}
+    ${isOpen(d)&&d.statut!=="info"?(()=>{const L=logByName(d.logement);if(!L)return "";const {cur,nextArr}=sejInfo(L);const a=nextArr&&ddiff(nextArr.arrivee)<=3?nextArr:null;return a||(cur&&!inGrp)?`<div class="arrl ${a&&ddiff(a.arrivee)<=1?"vite":""}">${a?`🛬 Arrivée ${quand(a.arrivee)}${a.nb?" · "+a.nb+" pers.":""}`:""}${cur&&!a?`🛌 Occupé jusqu'au ${fmt(cur.depart)}`:""}</div>`:""})():""}
     ${oublie(d)?`<div class="stale">⏳ Aucune action depuis ${sansAction(d)} jours</div>`:""}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
