@@ -323,7 +323,7 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .ctrow input{width:100%;min-width:0;box-sizing:border-box}
 .btn.wa{background:color-mix(in srgb,#25D366 8%,var(--surface));border:1px solid color-mix(in srgb,#25D366 30%,transparent);color:#1f7a45;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:7px;width:auto;flex:0 0 auto;justify-self:start;align-self:flex-start;padding:6px 12px;font-size:13.5px}
 .relbox .inline{display:flex}
-.wagrp{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#128C4B;background:color-mix(in srgb,#25D366 12%,var(--surface));border:1px solid color-mix(in srgb,#25D366 45%,transparent);border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap}.wagrp img{width:16px;height:16px;border-radius:4px}
+.wagrp{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#1f7a45;text-decoration:none;background:color-mix(in srgb,#25D366 8%,var(--surface));border:1px solid color-mix(in srgb,#25D366 30%,transparent);border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap}.wagrp img{width:16px;height:16px;border-radius:4px}
 .waic{width:18px;height:18px;border-radius:6px;flex:none}
 .relh{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);margin:4px 0 6px}.relh b{color:var(--ink);font-weight:600}
 .cqi.wa{text-decoration:none;border-style:solid;color:#1f7a45;background:color-mix(in srgb,#25D366 8%,var(--surface));border-color:color-mix(in srgb,#25D366 30%,transparent);font-weight:600}
@@ -1314,7 +1314,7 @@ function card(d){
     <div class="cardtop"><div class="lgname ${d.logement?"":"vide"}">${d.logement?esc(d.logement):"Logement non précisé"}</div></div>
     <div class="row1"><div class="cleft"><div class="ttl"><span class="tag">${esc(d.type!=="litige"&&d.litigeId?"Suivi logement · suite d'un litige":(d.origine||(d.type==="litige"?"Litige":"Suivi")))}${d.categorie&&!catK(d)?` · ${esc(d.categorie)}`:""}</span> ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp).replace('class="arrl','class="arrl tarr'):""} ${L?decBadge(d):""}<br>${esc(d.titre||"Sans titre")}</div>
       ${meta?`<div class="meta">${meta}</div>`:""}
-    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><div class="pillrow"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>${oublie(d)?`<span class="stale sm">Aucune action depuis ${sansAction(d)} j</span>`:""}</div>
+    </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><div class="pillrow"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>${oublie(d)?`<span class="stale sm">Aucune action depuis ${sansAction(d)} j</span>`:""}</div>${oublie(d)&&mode==="equipe"?waRappel(d).replace('class="btn wa"','class="wagrp"').replace('<img class="waic"','<img').replace(">Rappel WhatsApp<",">Relancer<"):""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
