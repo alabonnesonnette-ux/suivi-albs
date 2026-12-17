@@ -1064,7 +1064,7 @@ function calNav(n){calOff=n===0?0:calOff+n;const l=logements.find(x=>x.id===calL
 const htmlTxt=h=>{const x=String(h||"");if(!/<[a-z][\s\S]*>/i.test(x))return x.trim();try{const d=new DOMParser().parseFromString(x.replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|li|h\d)>/gi,"\n"),"text/html");return (d.body.textContent||"").replace(/\u00a0/g," ").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim()}catch(e){return x.replace(/<[^>]+>/g,"").trim()}};
 function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document.getElementById("resDlg");if(o)o.remove();o=document.createElement("div");o.id="resDlg";o.className="dlgwrap";document.body.appendChild(o);
   const nuits=Math.round((Date.parse(r.depart)-Date.parse(r.arrivee))/864e5),eq=mode==="equipe";
-  const ctHtml=()=>(r.tel?cp(r.tel,"Téléphone"):`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?"Non communiqué par la plateforme":"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel;
+  const ctHtml=()=>(r.tel?cp(r.tel,"Téléphone"):`<div class="rdrow"><span class="rdk">Téléphone</span><span class="rdv hint">${tried?(telInfo||"Non communiqué par la plateforme"):"Recherche…"}</span></div>`)+(r.email?cp(r.email,"E-mail"):"");let tried=!!r.tel,telInfo="";
   const cp=(v,lab)=>`<div class="rdrow"><span class="rdk">${lab}</span><span class="rdv">${esc(v)}</span><button type="button" class="cqi" data-cp="${esc(v)}">Copier</button></div>`;
   o.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="rdT"><h3 id="rdT">${esc(r.voyageur||"Voyageur")}</h3>${srcTag(r)}
     <div class="rdgrid">
@@ -1076,7 +1076,7 @@ function resDlg(id){const r=resas.find(x=>x.id===id);if(!r)return;let o=document
       <textarea id="rdTxt" rows="3" placeholder="Écrire au voyageur…"></textarea><div class="rdsend"><span class="hint" id="rdHint"></span><button type="button" class="btn pri" data-rdsend>Envoyer au voyageur</button></div></div>`:""}
     <div class="dlgbtns"><button type="button" class="btn pri" data-rdx>Fermer</button></div></div>`;
   let conf=false;
-  if(eq&&!r.tel)lgCall({action:"detail",id:r.id}).then(j=>{if(j.tel)r.tel=j.tel;if(j.email)r.email=j.email}).catch(()=>{}).finally(()=>{tried=true;const z=o.querySelector("#rdCt");if(z)z.innerHTML=ctHtml()});
+  if(eq&&!r.tel)lgCall({action:"detail",id:r.id}).then(j=>{if(j.tel)r.tel=j.tel;if(j.email)r.email=j.email;if(!j.tel)telInfo=!j.version?"Non trouvé — la fonction Lodgify dans Supabase n'est pas à jour":"Non communiqué par Lodgify pour cette réservation"+(j.champs?` <small style="display:block;opacity:.6">(champs reçus : ${esc([...(j.champs.v2||[]),...(j.champs.v1||[])].join(", ")||"aucun")})</small>`:"")}).catch(e=>{telInfo="Erreur : "+esc(e.message||e)}).finally(()=>{tried=true;const z=o.querySelector("#rdCt");if(z)z.innerHTML=ctHtml()});
   const load=async()=>{const z=o.querySelector("#rdList");z.hidden=false;z.innerHTML=`<div class="hint">Chargement…</div>`;
     try{const j=await lgCall({action:"messages",id:r.id});const M=j.messages||[];
       z.innerHTML=M.length?M.map(m=>{const nous=/owner|host|propri|manager/i.test(m.de);return `<div class="rdm ${nous?"nous":""}"><div>${esc(htmlTxt(m.texte)).replace(/\n/g,"<br>")}</div><span>${nous?"Nous":esc(r.voyageur||"Voyageur")}${m.date?" · "+fmtAt(m.date):""}</span></div>`}).join(""):`<div class="hint">${esc(j.info||"Aucun message pour l'instant.")}</div>`;z.scrollTop=z.scrollHeight}
