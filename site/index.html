@@ -4579,7 +4579,7 @@ function micAuto(){micRaf=0;if(!SR)return;document.querySelectorAll('textarea,in
   const par=el.parentElement;if(par&&par.classList.contains("field")&&par.lastElementChild===el){par.classList.add("micf");el.after(b)}else{const w=document.createElement("span");w.className="micw";el.replaceWith(w);w.append(el,b)}})}
 new MutationObserver(()=>{if(!micRaf)micRaf=requestAnimationFrame(micAuto)}).observe(document.body,{childList:true,subtree:true});
 /* ---- onglet Entrée ---- */
-const ENT_MAX=10;
+const ENT_MAX=30;
 const entPhotos=e=>Array.isArray(e.photos)?e.photos.filter(x=>x&&x.a):(Array.isArray(e.ph)?e.ph:[]).map(a=>({a,txt:""}));
 const trKey=t=>{let h=5381;const x=String(t).trim();for(let i=0;i<x.length;i++)h=((h*33)^x.charCodeAt(i))>>>0;return "t"+h.toString(36)+x.length.toString(36)};
 /* textes à traduire : étapes écrites + légendes des photos */
