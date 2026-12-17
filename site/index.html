@@ -314,8 +314,10 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .rdk{flex:0 0 112px;font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .rdbtns{display:flex;gap:6px;flex-wrap:wrap}.ctrow{display:grid;grid-template-columns:minmax(90px,140px) 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}.ctrow span{font-weight:600;overflow-wrap:anywhere}.ctrow.ctnew{grid-template-columns:1fr 1fr}
 .ctrow input{width:100%;min-width:0;box-sizing:border-box}
-.btn.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:8px}
-.waic{width:22px;height:22px;border-radius:6px;flex:none}
+.btn.wa{background:#25D366;border-color:#25D366;color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:7px;width:auto;flex:0 0 auto;justify-self:start;align-self:flex-start;padding:6px 12px;font-size:13.5px}
+.relbox .inline{display:flex}
+.wagrp{flex:0 0 auto;width:auto;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#128C4B;background:color-mix(in srgb,#25D366 12%,var(--surface));border:1px solid color-mix(in srgb,#25D366 45%,transparent);border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap}.wagrp img{width:16px;height:16px;border-radius:4px}
+.waic{width:18px;height:18px;border-radius:6px;flex:none}
 .relh{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);margin:4px 0 6px}.relh b{color:var(--ink);font-weight:600}
 .cqi.wa{text-decoration:none;border-style:solid;color:#fff;background:#25D366;border-color:#25D366;font-weight:700}
 .rdv{flex:1;min-width:0;font-size:15px;color:var(--ink);overflow-wrap:anywhere}
@@ -1306,7 +1308,7 @@ function card(d){
       ${meta?`<div class="meta">${meta}</div>`:""}
     </div>${catK(d)?`<div class="cmid">${catBadge(d)}</div>`:""}<div class="cright"><span class="pill ${u.l==="info"?"info":"l"+u.l}">${esc(u.t)}</span>
     ${isOpen(d)&&d.statut!=="info"?arrBadge(logByName(d.logement),!inGrp):""}
-    ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>`:""}
+    ${oublie(d)?`<div class="stale">Aucune action depuis ${sansAction(d)} jours</div>${mode==="equipe"?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}" title="Relancer sur le groupe WhatsApp"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:""}`:""}
     ${(()=>{const a=attenteOf(d);const fi=a&&a.k==="autre"?fdmTeam().findIndex(x=>norm(x)===norm(fdmCanon(a.nom))):-1,com=a&&a.k==="autre"&&norm(a.nom)===norm(TAC_COM);return a?`<div class="attrow"><div class="attline ${com?"tcom":fi>=0?"tcf"+(fi%8):"att-"+a.k}"><i class="adot"></i>On attend sur <b>${esc(attLabel(a))}</b></div>${qb("att","Changer")}</div>`:qk?`<div class="attrow">${qb("att","👤 Attribuer à…").trim()}</div>`:""})()}
     </div></div>
     <div class="steps" aria-hidden="true">${bars.map(b=>`<i class="${b?"on":""}"></i>`).join("")}</div>
@@ -1857,18 +1859,28 @@ function waRappel(d){if(mode!=="equipe"||!isOpen(d))return "";const R=relance(d)
   const t=telIntl(R.tel),dg=t.replace(/\D/g,"");
   return dg.length>=8?`<a class="btn wa" data-wa="${esc(d.id)}|${esc(R.nom)}" href="https://wa.me/${dg}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"><img class="waic" src="${WA_IMG}" alt="">Rappel WhatsApp à ${esc(pr)}</a>`
     :`<span class="hint">Pour relancer ${esc(R.nom)} sur WhatsApp, ajoutez son numéro dans Mon compte → Contacts WhatsApp.</span>`}
+/* Relance d'un dossier oublié sur le groupe WhatsApp de l'équipe : message copié + ouverture du groupe (ou choix de la discussion) */
+function grpMsg(d){const R=relance(d),n=sansAction(d),st=attenteOf(d)?.step;
+  return `Rappel dossier en attente : ${d.logement||"logement"} – « ${d.titre||"dossier"} ». Aucune action depuis ${n} jour${n>1?"s":""}.${st&&st!=="Intervention"?" Prochaine étape : "+st+".":""}${R?" En charge : "+R.nom+".":" Personne n'est attribué."} Qui peut s'en occuper ?`}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-wagrp]");if(!b)return;e.preventDefault();e.stopPropagation();
+  const d=dossiers.find(x=>x.id===b.dataset.wagrp);if(!d)return;const msg=grpMsg(d),G=String(contacts.groupe||"").trim();
+  if(G){try{await navigator.clipboard.writeText(msg);toast("Message copié : collez-le dans le groupe")}catch(err){toast("Ouvrez le groupe puis écrivez le rappel")}window.open(G,"_blank","noopener")}
+  else window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank","noopener");
+  patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:"groupe WhatsApp",par:who()}}})},true);
 /* Historique des rappels envoyés (on note le clic sur le bouton WhatsApp) */
 function relHist(d){const H=Object.values(d.relances||{}).filter(x=>x&&x.at).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!H.length)return "";
   return `<div class="relh">${H.slice(0,5).map(x=>`<div>Rappel envoyé à <b>${esc(x.pour||"")}</b> le ${fmtAt(x.at)}${x.par?` · par ${esc(x.par)}`:""}</div>`).join("")}${H.length>5?`<div class="hint">+ ${H.length-5} plus ancien${H.length-5>1?"s":""}</div>`:""}</div>`}
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-wa]");if(!a)return;const [id,nom]=a.dataset.wa.split("|");const d=dossiers.find(x=>x.id===id);if(!d)return;
   patch(d,{relances:{["r"+Date.now().toString(36)]:{at:nowIso(),pour:nom,par:who()}}},"Rappel WhatsApp noté")},true);
 function contactsBox(){const N=new Map();for(const n of [...P_TEAM,"PH",...fdmTeam(),...Object.keys(contacts.noms||{})]){const k=norm(n);if(k&&!N.has(k))N.set(k,n)}
-  return `<div class="box"><h3>Contacts WhatsApp</h3><div class="hint">Numéros utilisés par le bouton « Rappel WhatsApp » des dossiers. Avec l'indicatif du pays (+33…). Le numéro des propriétaires et des femmes de ménage est aussi repris de leur fiche s'il n'est pas noté ici.</div>
+  return `<div class="box"><h3>Contacts WhatsApp</h3><div class="hint">Numéros utilisés par le bouton « Rappel WhatsApp » des dossiers. Le lien du groupe sert au bouton « Relancer le groupe » des dossiers oubliés (WhatsApp → groupe → Inviter via un lien → copier). Avec l'indicatif du pays (+33…). Le numéro des propriétaires et des femmes de ménage est aussi repris de leur fiche s'il n'est pas noté ici.</div>
   <div id="ctZone">${[...N.values()].map(n=>`<div class="ctrow"><span>${esc(n)}</span><input type="tel" data-ct="${esc(n)}" value="${esc(telContact(n))}" placeholder="+33 6…" autocomplete="off"></div>`).join("")}
+  <div class="ctrow"><span>Lien du groupe</span><input type="url" id="ctGrp" value="${esc(contacts.groupe||"")}" placeholder="https://chat.whatsapp.com/…" autocomplete="off"></div>
   <div class="ctrow ctnew"><input type="text" id="ctNewN" placeholder="Autre nom (artisan…)"><input type="tel" id="ctNewT" placeholder="+33 6…"></div><div><button class="btn" type="button" id="ctAdd">Ajouter</button></div></div></div>`}
 function ctBind(){const z=$("#ctZone");if(!z)return;const save=async(n,t)=>{const noms={...(contacts.noms||{})};for(const k of Object.keys(noms))if(norm(k)===norm(n))delete noms[k];if(t)noms[n]=telIntl(t);
     try{await db.doc("config/contacts").set({...contacts,noms});contacts={...contacts,noms};toast(t?"Numéro de "+n+" enregistré":"Numéro de "+n+" retiré")}catch(err){toast(failMsg(err))}};
-  z.onchange=e=>{const i=e.target.closest("[data-ct]");if(i)save(i.dataset.ct,i.value.trim())};
+  z.onchange=async e=>{if(e.target.id==="ctGrp"){const g=e.target.value.trim();if(g&&!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(g))return toast("Le lien doit commencer par https://chat.whatsapp.com/");try{await db.doc("config/contacts").set({...contacts,groupe:g});contacts={...contacts,groupe:g};toast(g?"Lien du groupe enregistré":"Lien du groupe retiré")}catch(err){toast(failMsg(err))}return}
+    const i=e.target.closest("[data-ct]");if(i)save(i.dataset.ct,i.value.trim())};
   $("#ctAdd").onclick=async()=>{const n=$("#ctNewN").value.trim(),t=$("#ctNewT").value.trim();if(!n||!t)return toast("Indiquez le nom et le numéro");await save(n,t);const b=z.closest(".box");if(b)b.outerHTML=contactsBox();ctBind()}}
 function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
   if(rpForm===d.id){const v=R.actif?R:{pour:"",debut:today(),heure:"09:00",freq:"jour"};
@@ -1882,7 +1894,8 @@ function rappelHtml(d){if(mode!=="equipe")return "";const R=d.rappel||{};
   if(R.actif)return `<div class="box" style="border-color:var(--gold)"><h3>🔔 Rappel actif</h3><div><b>${esc(R.pour)}</b> · ${(RP_FREQ.find(f=>f[0]===R.freq)||["","Chaque jour"])[1].toLowerCase()} à ${esc(R.heure||"09:00")}${R.debut>today()?" · à partir du "+fmt(R.debut):""}</div>
     <div class="hint">${R.dernier?"Dernier envoi le "+fmt(R.dernier)+(R.dernierOk===0?" · ⚠ aucun téléphone de "+esc(R.pour)+" n'est inscrit aux rappels":""):"Pas encore envoyé"}${d.statut==="clos"?" · le dossier est clos : plus d'envoi":""}</div>
     <div class="inline" style="margin-top:8px"><button class="btn" type="button" data-rpact="edit">Modifier</button><button class="btn ghost" type="button" data-rpact="stop">Arrêter le rappel</button>${waRappel(d)}</div>${relHist(d)}</div>`;
-  const w=waRappel(d),h=relHist(d);return w||h?`<div class="relbox">${w?`<div class="inline" style="margin:4px 0 2px;align-items:center">${w}</div>`:""}${h}</div>`:""}
+  const g=isOpen(d)&&oublie(d)?`<span class="wagrp" role="button" tabindex="0" data-wagrp="${esc(d.id)}"><img src="${WA_IMG}" alt="">Relancer le groupe</span>`:"";
+  const w=waRappel(d),h=relHist(d);return w||h||g?`<div class="relbox">${w||g?`<div class="inline" style="margin:4px 0 2px;align-items:center;gap:8px;flex-wrap:wrap">${w}${g}</div>`:""}${h}</div>`:""}
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-rpact]");if(!b)return;const d=dossiers.find(x=>x.id===openId);if(!d)return;const a=b.dataset.rpact;
   if(a==="edit"){rpForm=d.id;renderDetail();return}
   if(a==="cancel"){rpForm=null;renderDetail();return}
