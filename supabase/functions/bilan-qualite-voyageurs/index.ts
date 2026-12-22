@@ -1,4 +1,4 @@
-// Fonction Supabase « bilan-voyageurs » — prépare, pour l'agent qualité (Make), les messages voyageurs Lodgify de la veille.
+// Fonction Supabase « bilan-qualite-voyageurs » — prépare, pour l'agent qualité (Make), les messages voyageurs Lodgify de la veille.
 // LECTURE SEULE : elle n'envoie aucun message et ne modifie ni Lodgify ni les données de l'appli.
 // Secrets Supabase (Edge Functions → Secrets) :
 //   LODGIFY_API_KEY : déjà utilisé par la fonction « lodgify »
