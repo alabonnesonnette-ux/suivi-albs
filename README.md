@@ -12,6 +12,7 @@ En ligne : https://suivi-albs.netlify.app
   - `_headers` : réglages d'affichage pour Netlify.
 - `supabase/functions/rappels/` : la fonction qui envoie les rappels (elle tourne chez Supabase, pas sur Netlify).
 - `supabase/functions/lodgify/` : la fonction qui récupère les logements et les réservations Lodgify (entrées / sorties). Elle tourne chez Supabase ; la clé Lodgify est un secret Supabase `LODGIFY_API_KEY`, jamais dans ce dépôt.
+- `supabase/functions/bilan-voyageurs/` : la fonction qui prépare chaque matin les messages voyageurs Lodgify de la veille pour l'agent qualité (Make). Lecture seule.
 - `netlify.toml` : dit à Netlify de publier le dossier `site`.
 
 ## Pour faire une modification
@@ -51,3 +52,12 @@ $$);
 ```
 
 Pour l'arrêter : `select cron.unschedule('lodgify-15min');`
+
+## Installer le bilan voyageurs pour l'agent qualité (une seule fois)
+
+1. Supabase : Edge Functions → « Deploy a new function » → « Via Editor », nom `bilan-voyageurs`, coller le contenu de `supabase/functions/bilan-voyageurs/index.ts`, déployer.
+2. Dans les réglages de cette fonction, désactiver « Verify JWT » (la fonction vérifie elle-même le code secret).
+3. Supabase : Edge Functions → Secrets → ajouter `BILAN_SECRET` avec une longue phrase inventée, sans espace ni accent (20 caractères minimum). `LODGIFY_API_KEY` est déjà en place.
+4. Dans Make : enregistrer cette même phrase dans une connexion HTTP « API key », en-tête `x-bilan-secret`, limitée à `https://ptgdohwnlvreuheemmrm.supabase.co`.
+
+La fonction lit les séjours en cours, ceux terminés depuis 14 jours au plus, les arrivées des 7 prochains jours et les dossiers modifiés depuis la veille. Elle retire les messages automatiques et masque les codes d'accès, mots de passe, téléphones, e-mails et liens.
