@@ -1278,7 +1278,7 @@ const DECS=[["attente","En attente"],["accepte","Accepté"],["refuse","Refusé"]
 const decOf=d=>d.decision||(d.etapes?.accepte?.done?"accepte":"attente");
 const declared=d=>!!(d.dateDeclaration||d.etapes?.declare?.done);
 const num=v=>{const x=parseFloat(String(v??"").replace(/\s/g,"").replace(",","."));return isNaN(x)?null:x};
-function litSteps(d){const dec=decOf(d);return[["declare","Déclarer le litige",declared(d)],["decision","Attendre la décision",dec!=="attente"],["proprio","Informer le propriétaire du litige",!!d.etapes?.proprio?.done],...(dec==="accepte"?[["proprioFin","Prévenir le propriétaire du paiement",!!d.etapes?.proprioFin?.done]]:[])]}
+function litSteps(d){const dec=decOf(d);return[["declare","Créer le litige sur la plateforme",declared(d)],["decision","Attendre la décision",dec!=="attente"],["proprio","Informer le propriétaire du litige",!!d.etapes?.proprio?.done],...(dec==="accepte"?[["proprioFin","Prévenir le propriétaire du paiement",!!d.etapes?.proprioFin?.done]]:[])]}
 function decBadge(d){const dec=decOf(d);if(dec==="attente")return "";const lab=DECS.find(x=>x[0]===dec)[1];return `<span class="dec dec-${dec}">${lab}${dec==="accepte"&&d.montantRecu!=null?" · "+eur(d.montantRecu):""}</span>`}
 /* ---------- urgency ---------- */
 function deadlineOf(d){if(d.type!=="litige")return null;return d.dateLimite||(d.depart?addDays(d.depart,14):d.dateIncident?addDays(d.dateIncident,14):null)}
@@ -1854,8 +1854,33 @@ function bindLitige(d){
     try{await db.doc("dossiers/"+d.id).update({quiIntervient:nv,updatedAt:nowIso()});const msg=await syncAuto(d,nv);toast(msg)}catch(e){toast(failMsg(e))}});
   $("#toSuivi").onclick=()=>openForm(null,"suivi",{origine:"",logement:d.logement,titre:d.titre,categorie:CATS.includes(d.categorie)?d.categorie:"",litigeId:d.id,desc:"Suite du litige « "+d.titre+" »"+(d.voyageur?" ("+d.voyageur+")":"")+"."});
 }
+/* Litige → dossier de Manon : créé à la création du litige, notes automatiques à chaque étape (clés fixes : pas de doublon) */
+const litMain=d=>dossiers.find(x=>x.litigeId===d.id&&x.auto);
+async function litSync(d,create){
+  const now=nowIso(),dl=deadlineOf(d),dec=decOf(d),qui=d.plateforme||"la plateforme";
+  let ex=litMain(d),id=ex?ex.id:null;
+  if(!ex&&d._mainId)id=d._mainId;
+  if(!id){if(!create)return;
+    const ref=db.collection("dossiers").doc();id=ref.id;
+    await ref.set({type:"suivi",origine:"Litige",categorie:CATS.includes(d.categorie)?d.categorie:"Autre",titre:d.titre,logement:d.logement,dateIncident:d.dateIncident||today(),mois:(d.dateIncident||today()).slice(0,7),dateLimite:null,statut:"ouvert",urgent:false,
+      etapes:{},taches:{},notes:{n0:{texte:"Créé automatiquement depuis le litige « "+d.titre+" »"+(d.voyageur?" ("+d.voyageur+")":"")+".",at:new Date(Date.now()-1000).toISOString()}},litigeId:d.id,auto:true,suiviLit:true,creeLe:now,updatedAt:now})}
+  const N={},cur=(ex&&ex.notes)||{};
+  const put=(k,t,at)=>{if(!cur[k]||cur[k].texte!==t)N[k]={texte:t,at:(cur[k]&&cur[k].at)||at||now}};
+  if(!declared(d)&&(create||cur.lit_afaire))put("lit_afaire","⏳ Franck doit déclarer le litige sur "+qui+(dl?" avant le "+fmt(dl)+" (14 jours après "+(d.depart?"la sortie du voyageur":"la dégradation")+")":"")+".");
+  if(declared(d)){const dt=d.dateDeclaration||(d.etapes?.declare?.at||now).slice(0,10);put("lit_decl","✅ Franck a créé le litige sur "+qui+" le "+fmt(dt)+".")}
+  if(dec==="accepte")put("lit_dec","👍 Litige validé par "+qui+(d.dateDecision?" le "+fmt(d.dateDecision):"")+".");
+  else if(dec==="refuse")put("lit_dec","❌ Litige refusé par "+qui+(d.dateDecision?" le "+fmt(d.dateDecision):"")+".");
+  else if(dec==="neutre")put("lit_dec","➖ Décision neutre de "+qui+".");
+  let cmd=null;
+  if(dec==="accepte"&&d.montantRecu!=null&&d.montantRecu>0){
+    cmd=(typeof taches!=="undefined"?taches:[]).find(x=>x.litigeId===d.id);
+    if(!cmd&&!(cur.lit_paye)){await db.collection("taches").doc().set({titre:"Commander / remplacer : "+d.titre,pour:TAC_COM,logement:d.logement||"",echeance:null,urgent:false,note:"Litige payé par "+qui+" ("+eur(d.montantRecu)+" reçus).",majLe:now,fait:false,creeLe:now,par:who(),litigeId:d.id});cmd=true}
+    put("lit_paye","💶 Litige payé : "+eur(d.montantRecu)+" reçus. La commande « "+d.titre+" » a été ajoutée dans la liste Commande (Tâches).")}
+  if(Object.keys(N).length)await db.doc("dossiers/"+id).update({notes:N,updatedAt:now});
+  return id;
+}
 async function syncAuto(d,nv){
-  const ex=dossiers.find(x=>x.litigeId===d.id&&x.auto), now=nowIso();
+  const ex=litMain(d), now=nowIso();
   const titre=d.titre+(nv==="nous"?" · réparation / remplacement à faire":" · géré par le propriétaire");
   if(nv==="nous"||nv==="proprietaire"){
     const st=nv==="nous"?{statut:"ouvert",urgent:true,closLe:null}:{statut:"info",urgent:false,closLe:null};
@@ -1866,6 +1891,7 @@ async function syncAuto(d,nv){
         intervenant:nv==="proprietaire"?"Propriétaire":(d.intervenant||null),montant:d.montant!=null?d.montant:null,aFacturer:d.aFacturer!=null?d.aFacturer:null,litigeId:d.id,auto:true,creeLe:now,updatedAt:now})}
     return nv==="nous"?"Suivi urgent créé dans Dossiers":"Suivi classé en Info dans Dossiers et le logement";
   }
+  if(ex&&ex.suiviLit){await db.doc("dossiers/"+ex.id).update({titre:d.titre,statut:"ouvert",urgent:false,closLe:null,updatedAt:now});return "Enregistré"}
   if(ex&&ex.statut!=="clos"){await db.doc("dossiers/"+ex.id).update({statut:"clos",urgent:false,closLe:now,updatedAt:now});return "Suivi automatique clos"}
   return "Enregistré";
 }
@@ -1957,7 +1983,9 @@ async function subId(sub){const h=await crypto.subtle.digest("SHA-256",new TextE
 async function callRappels(body){const {data}=await sb.auth.getSession();const tok=data?.session?.access_token;
   const r=await fetch(SUPA_URL+"/functions/v1/rappels",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPA_KEY,Authorization:"Bearer "+tok},body:JSON.stringify(body)});if(!r.ok)throw new Error("http "+r.status);return r.json()}
 async function patch(d,data,msg){
-  try{await db.doc("dossiers/"+d.id).update({...data,updatedAt:nowIso()});if(msg)toast(msg)}catch(e){toast(failMsg(e))}
+  try{await db.doc("dossiers/"+d.id).update({...data,updatedAt:nowIso()});if(msg)toast(msg);
+    if(d.type==="litige"){const m={...d,...data,etapes:{...(d.etapes||{}),...(data.etapes||{})}};litSync(m).catch(e=>console.warn("litSync",e))}
+  }catch(e){toast(failMsg(e))}
 }
 
 /* ---------- dossier form ---------- */
@@ -2048,11 +2076,13 @@ function renderForm(){
         let msg="Dossier mis à jour";
         if(f.type==="litige"){const kids=dossiers.filter(x=>x.litigeId===f.id&&x.type!=="litige");
           for(const k of kids){await db.doc("dossiers/"+k.id).update({aFacturer:body.aFacturer,montant:body.montant!=null?body.montant:(body.montantDemande!=null?body.montantDemande:null),updatedAt:nowIso()})}
-          if(kids.length)msg="Litige et suivi logement mis à jour"}
+          if(kids.length)msg="Litige et suivi logement mis à jour";
+          const od=dossiers.find(x=>x.id===f.id)||{};litSync({...od,...body,id:f.id,etapes:{...(od.etapes||{}),...(body.etapes||{})}}).catch(e=>console.warn("litSync",e))}
         toast(msg);openDetail(f.id)}
       else{const ref=db.collection("dossiers").doc();const notes={};if(f.desc.trim())notes["n"+Date.now().toString(36)]={texte:f.desc.trim(),at:nowIso()};
         const EL={},EQ={};if(f.type!=="litige"){const t0=Date.now();(f.etNew||[]).filter(e=>(e.label||"").trim()).forEach((e,i)=>{const k="x"+(t0+i).toString(36);EL[k]={label:e.label.trim(),at:new Date(t0+i*1000).toISOString()};const q=e.qui&&e.qui!=="__autre"?e.qui.trim():"";if(q)EQ[k]=quiVal(q)})}
-        await ref.set({etapes:{},...body,...(Object.keys(EL).length?{etapesLibres:EL,etapesQui:EQ}:{}),statut:f.type==="litige"?"ouvert":f.statut,taches:{},notes,creeLe:nowIso()});toast(Object.keys(EL).length?"Dossier créé avec "+Object.keys(EL).length+" étape"+(Object.keys(EL).length>1?"s":""):"Dossier créé");openDetail(ref.id)}
+        await ref.set({etapes:{},...body,...(Object.keys(EL).length?{etapesLibres:EL,etapesQui:EQ}:{}),statut:f.type==="litige"?"ouvert":f.statut,taches:{},notes,creeLe:nowIso()});
+        if(f.type==="litige"){try{await litSync({...body,id:ref.id,etapes:body.etapes||{}},true);toast("Litige créé · dossier ajouté dans Dossiers")}catch(e){console.warn("litSync",e)}}toast(Object.keys(EL).length?"Dossier créé avec "+Object.keys(EL).length+" étape"+(Object.keys(EL).length>1?"s":""):"Dossier créé");openDetail(ref.id)}
     }catch(e){$("#fSave").disabled=false;toast(failMsg(e))}
   };
 }
@@ -2175,7 +2205,7 @@ function renderLogSheet(){
   const head=`<div class="wrap"><div class="sheethead"><h2>${esc(l?.nom||nom)}</h2><button class="btn ghost" type="button" data-close>Fermer</button></div>
   <div class="hint">${l?esc((l.lieu||"Sans secteur")+(l.ancien?" · ancien logement":"")):"Nom trouvé dans d'anciens dossiers"}${team?" · "+mine.length+" dossier"+(mine.length>1?"s":"")+" au total":""}</div>
   ${team&&l?`<div class="lstabs">${[["suivi","Suivi","📋","lt-suivi"],["fiche","Fiche info","🏠","lt-fiche"],["entree","Entrée","🔑","lt-entree"],["msg","Message auto","💬","lt-msg"],["menages","Ménage","🧽","lt-men"]].map(([k,t,i,c])=>`<button type="button" class="${c}" data-lstab="${k}" aria-pressed="${tab===k}"><span class="lti" aria-hidden="true">${i}</span><span class="ltt">${t}</span></button>`).join("")}</div>`:""}`;
-  if(tab==="fiche"){s.innerHTML=head+(team&&l&&l.id?livHtml(l):"")+(team?`<div class="inline" style="flex-wrap:wrap"><button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button><button class="btn" type="button" data-lstab="livret">📖 Livret d'accueil</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
+  if(tab==="fiche"){s.innerHTML=head+(team&&l&&l.id?sejBandL(l):"")+(team&&l&&l.id?livHtml(l):"")+(team?`<div class="inline" style="flex-wrap:wrap">${l&&l.id&&(resas.length||lgCfg.derniereSync)?`<button class="btn" type="button" data-cal="${esc(l.id)}">📅 Calendrier des séjours</button>`:""}<button class="btn" type="button" id="lsPdf">⬇ Fiche complète (PDF)</button><button class="btn" type="button" data-lstab="livret">📖 Livret d'accueil</button></div>`:"")+ficheHtml(l,team)+(team?attBoxHtml(l):"")+`</div>`;s.scrollTop=sy;
     if($("#lsPdf"))$("#lsPdf").onclick=()=>downloadFiches([l],"Fiche "+l.nom.replace(/œ/g,"oe").replace(/Œ/g,"Oe").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9 '._-]/g,"").trim()+" "+today()+".pdf");
     if($("#rubVal")&&keep.rubVal!=null){$("#rubVal").value=keep.rubVal;if($("#rubLab")&&keep.rubLab!=null)$("#rubLab").value=keep.rubLab;if(keep.rubVis!=null)$("#rubVis").checked=keep.rubVis}
     if($("#asTxt"))$("#asTxt").value=keep.asTxt;bindFiche(l,team);if(team){attBind(l);pnBind(l)}return}
@@ -3277,6 +3307,7 @@ function renderMenage(){
       const titre=(txt||"Dégradation constatée au ménage").split("\n")[0].slice(0,90);
       const ref=db.collection("dossiers").doc();
       await ref.set({type:"litige",origine:"Litige",categorie:"Autre",titre,logement:m.logement,dateIncident:m.date,mois:m.date.slice(0,7),dateLimite:null,urgent:false,statut:"ouvert",etapes:{},taches:{},notes:{["n"+Date.now().toString(36)]:{texte:"Signalé par "+m.femme+" pendant le ménage du "+fmt(m.date)+"."+(txt?"\n"+txt:""),at:nowIso()}},photos:ids,menageId:m.id,intervenant:m.femme,creeLe:nowIso(),updatedAt:nowIso()});
+       litSync({id:ref.id,type:"litige",titre,logement:m.logement,dateIncident:m.date,categorie:"Autre",etapes:{}},true).catch(e=>console.warn("litSync",e));
       await enqueue(()=>db.doc("menages/"+m.id).update({degradations:{[ref.id]:{titre,at:nowIso()}}}));
       degForm=false;toast("Dégradation envoyée à l'équipe");renderMenage()}
     catch(e){b.disabled=false;b.textContent="Envoyer au suivi litiges";toast(e&&e.code&&!/invalid_argument/.test(e.code)?upErr(e):failMsg(e))}};
