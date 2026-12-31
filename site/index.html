@@ -366,6 +366,19 @@ button.sum[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1
 .histo .card .catb{background:color-mix(in srgb,var(--muted) 70%,var(--surface))}
 .histo .card.cat-mnt,.histo .card.cat-men{border-left-color:color-mix(in srgb,var(--muted) 60%,var(--surface))}
 .histo .card .pill{background:color-mix(in srgb,var(--muted) 22%,var(--surface))}
+.mcctrl{border:1.5px solid var(--line,#ddd);border-radius:14px;padding:10px 12px;margin:0 0 12px;background:#fff8e6}
+.mcctrl.all{background:#e9f6ec;border-color:#7bbf8a}
+.mcctrlh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}.mcctrlh span{color:var(--muted);font-size:13px}
+.mcctrll{display:grid;gap:6px}
+.mcokw{border-radius:12px;border:1.5px dashed #d9b65c;background:#fffdf6;margin:0 0 8px;padding:9px 11px}
+.mcctrll .mcokw{margin:0}
+.mcokw.on{border:1.5px solid #7bbf8a;background:#e9f6ec}
+.mcokw.pb{border:1.5px solid #e0895f;background:#fdeee6}
+.mcok{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+.mcrem{width:100%;margin-top:8px;font-size:14px;padding:7px 9px;border-radius:9px;border:1px solid var(--line,#ddd);background:#fff}
+.mcokw.pb .mcrem{border-color:#e0895f;font-weight:600;color:#8a3a14}
+.mcok input{width:22px;height:22px;flex:none;accent-color:#2f8a4a}
+.mcok small{display:block;color:var(--muted);font-size:12px;font-weight:400}
 .sec-title{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:20px 0 8px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
 .list{display:flex;flex-direction:column;gap:8px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:6px;text-align:left;width:100%}
@@ -2117,10 +2130,16 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
       ${clos?"":mcFac===l.id?`<div class="mcff"><input data-nomic type="text" id="mcfD" placeholder="Ex. : frais de déplacement, envoi colis…" aria-label="Détail à facturer"><input data-nomic type="text" inputmode="decimal" id="mcfM" placeholder="€" aria-label="Montant" style="width:80px"><button class="btn pri" type="button" data-mcfok="${esc(l.id)}">Ajouter</button><button class="lnk" type="button" data-mcfno="1">Annuler</button></div>`:`<button class="lnk" type="button" data-mcfadd="${esc(l.id)}" style="font-size:13px">💶 + À facturer</button>`}</div></div>`};
   const head=(t,a)=>{const n=totN(a),c=totC(a);return `<div class="sec-title"><span>${t}</span><span>${n} ménage${n>1?"s":""}${c?" · communs "+eur(c):""}</span></div>`};
   let body="";
+  /* Contrôle des factures ménage par équipe : Julien coche quand il a contrôlé et payé */
+  const CT=mcDoc.ctrl||{},TE=new Map();for(const l of act){const w=fdmWhoLong(l);if(!w)continue;const k=norm(fdmWho(l));if(!TE.has(k))TE.set(k,w)}
+  const teams=[...TE.entries()].sort((a,b)=>a[1].localeCompare(b[1],"fr")),nOk=teams.filter(([k])=>CT[k]&&CT[k].ok).length,nPb=teams.filter(([k])=>CT[k]&&!CT[k].ok&&String(CT[k].rem||"").trim()).length;
+  const okBox=(k,nom)=>{const c=CT[k]||{},rm=String(c.rem||"").trim(),pb=rm&&!c.ok;return `<div class="mcokw ${c.ok?"on":pb?"pb":""}"><label class="mcok"><input type="checkbox" data-mcok="${esc(k)}" ${c.ok?"checked":""}><span><b>${c.ok?"✅ Contrôlée et payée":pb?"⚠️ Problème sur la facture":"Facture à contrôler et payer"}</b>${nom?` · ${esc(nom)}`:""}<small>${c.ok?"par "+esc(c.par||"Julien")+(c.at?" le "+esc(fmtAt(c.at)):""):"Julien coche quand c'est fait"}</small></span></label>
+    <input data-nomic type="text" class="mcrem" data-mcrem="${esc(k)}" value="${esc(c.rem||"")}" placeholder="✏️ Remarque si quelque chose ne va pas" aria-label="Remarque facture ${esc(nom||k)}">${c.remPar&&rm?`<small class="hint">Remarque de ${esc(c.remPar)}${c.remAt?" le "+esc(fmtAt(c.remAt)):""}</small>`:""}</div>`};
+  const ctrlBand=teams.length?`<div class="mcctrl ${nOk===teams.length?"all":""}"><div class="mcctrlh"><b>${nOk===teams.length?"✅ Tout est bon : les factures peuvent être envoyées":"🧾 Factures des équipes ménage"}</b><span>${nOk}/${teams.length} contrôlée${nOk>1?"s":""} et payée${nOk>1?"s":""}${nPb?` · <b style="color:#b5562b">⚠️ ${nPb} remarque${nPb>1?"s":""}</b>`:""}</span></div><div class="mcctrll">${teams.map(([k,n])=>okBox(k,n)).join("")}</div></div>`:"";
   if(mcGrp==="equipe"){const G=new Map();for(const l of act){const w=fdmWhoLong(l),k=w?norm(fdmWho(l)):"~";if(!G.has(k))G.set(k,{nom:w,a:[]});G.get(k).a.push(l)}
     let gs=[...G.entries()].map(([k,g])=>({k,...g})).sort((x,y)=>(x.k==="~")-(y.k==="~")||x.nom.localeCompare(y.nom,"fr"));const all=gs;if(mcEq)gs=gs.filter(g=>g.k===mcEq);
     body=`<div class="inline" style="align-items:center;gap:10px;margin:0 0 10px"><label for="mcEqS" class="hint" style="margin:0">Équipe</label><select id="mcEqS" data-nomic style="flex:1;min-width:190px"><option value="">Toutes les équipes</option>${all.map(g=>`<option value="${esc(g.k)}" ${g.k===mcEq?"selected":""}>${esc(g.nom||"Personne renseignée")} (${g.a.length})</option>`).join("")}</select></div>`
-      +gs.map(g=>head((g.k!=="~"?"🧹 ":"⚠ ")+esc(g.nom||"Équipe non renseignée")+` · ${g.a.length} logement${g.a.length>1?"s":""}`,g.a)+`<div class="mcg">${[...g.a].sort((x,y)=>String(x.lieu||"").localeCompare(String(y.lieu||""),"fr")||x.nom.localeCompare(y.nom,"fr")).map(row).join("")}</div>`).join("")}
+      +gs.map(g=>head((g.k!=="~"?"🧹 ":"⚠ ")+esc(g.nom||"Équipe non renseignée")+` · ${g.a.length} logement${g.a.length>1?"s":""}`,g.a)+(g.k!=="~"?okBox(g.k,""):"")+`<div class="mcg">${[...g.a].sort((x,y)=>String(x.lieu||"").localeCompare(String(y.lieu||""),"fr")||x.nom.localeCompare(y.nom,"fr")).map(row).join("")}</div>`).join("")}
   else body=groupLog(act).map(([li,a])=>{const byO=new Map();for(const l of a){const o=mcOwner(l);const k=o?normA(o):"~"+l.id;if(!byO.has(k))byO.set(k,{o,a:[]});byO.get(k).a.push(l)}
       const gs=[...byO.values()].sort((x,y)=>(y.a.length>1)-(x.a.length>1)||String(x.o||x.a[0].nom).localeCompare(String(y.o||y.a[0].nom),"fr"));
       return head(esc(li),a)+`<div class="mcg">${gs.map(g=>(g.a.length>1&&g.o?`<div class="mco">👤 ${esc(g.o)} · ${g.a.length} logements</div>`:"")+logSort(g.a).map(row).join("")).join("")}</div>`}).join("");
@@ -2128,7 +2147,7 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
   m.innerHTML=facSubHtml()+`<div id="mcpt"><div class="inline" style="align-items:center;gap:10px;margin-bottom:10px"><label for="mcMo" class="hint" style="margin:0">Mois</label><select id="mcMo" data-nomic style="flex:1;min-width:190px">${months.map(mo=>`<option value="${mo}" ${mo===mcMois?"selected":""}>${(mcIdx.clos||{})[mo]?"🔒 ":""}${mcLab(mo)}</option>`).join("")}</select></div>
     <div class="seg" style="margin:0 0 12px;display:grid;grid-template-columns:1fr 1fr"><button type="button" data-mcgrp="secteur" aria-pressed="${mcGrp!=="equipe"}">Par secteur</button><button type="button" data-mcgrp="equipe" aria-pressed="${mcGrp==="equipe"}">Par équipe ménage</button></div>
     ${clos?`<div class="pavoir" style="margin-bottom:12px">🔒 <b>${esc(mcLab(mcMois))} est clôturé</b>${mcDoc.closLe?" le "+esc(fmtAt(mcDoc.closLe)):""}${mcDoc.closPar?" par "+esc(mcDoc.closPar):""}. Il reste consultable ici. <button class="lnk" type="button" id="mcOpen">Rouvrir</button></div>`:""}
-    <div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum"><b id="mcTotN">${totN(sel)}</b><span>ménages de logements</span></div><div class="sum"><b id="mcTotC">${eur(totC(sel))}</b><span>ménages des communs</span></div></div>
+    ${mcGrp==="equipe"?"":ctrlBand}<div class="summary" style="grid-template-columns:1fr 1fr"><div class="sum"><b id="mcTotN">${totN(sel)}</b><span>ménages de logements</span></div><div class="sum"><b id="mcTotC">${eur(totC(sel))}</b><span>ménages des communs</span></div></div>
     ${body||`<div class="empty">Aucun logement.</div>`}
     <div class="hint" style="margin-top:8px">Les ménages des communs (nombre et forfait) de chaque logement sont repris automatiquement les mois suivants ; modifiez-les seulement s'ils changent.</div>
     ${clos?"":`<div style="margin-top:22px"><button class="btn pri" type="button" id="mcClose" style="width:100%">🔒 Clôturer ${esc(mcLab(mcMois))} et préparer ${esc(mcLab(mcNext(mcMois)))}</button><div class="hint" style="margin-top:4px">Le mois est gardé en archive (sélecteur « Mois » en haut) et n'est plus modifiable, sauf si vous le rouvrez.</div></div>`}</div>`;
@@ -2145,6 +2164,8 @@ function mcptView(m){mcWatch();const clos=!!mcDoc.clos,L=mcDoc.lignes||{},dis=cl
   m.querySelectorAll("[data-mccm]").forEach(i=>i.onchange=async()=>{const id=i.dataset.mccm,v=i.value.trim().replace(",",".");await sv({lignes:{[id]:{cm:v,maj:nowIso(),par:who()}}});
     try{mcIdx={...mcIdx,cm:{...(mcIdx.cm||{}),[id]:v}};await db.doc("config/mcpt").set(mcIdx)}catch(err){}});
   m.querySelectorAll("[data-mci]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mci]:{info:i.value.trim(),maj:nowIso(),par:who()}}}));
+  m.querySelectorAll("[data-mcok]").forEach(i=>i.onchange=async()=>{const k=i.dataset.mcok;try{await mcSave({ctrl:{[k]:{ok:i.checked,at:nowIso(),par:who()}}});toast(i.checked?"Facture contrôlée et payée ✓":"Contrôle retiré");render()}catch(err){toast(failMsg(err))}});
+  m.querySelectorAll("[data-mcrem]").forEach(i=>i.onchange=async()=>{const k=i.dataset.mcrem,v=i.value.trim();try{await mcSave({ctrl:{[k]:{rem:v,remAt:nowIso(),remPar:who()}}});toast(v?"Remarque enregistrée":"Remarque effacée");render()}catch(err){toast(failMsg(err))}});
   m.querySelectorAll("[data-mcp]").forEach(i=>i.onchange=()=>sv({lignes:{[i.dataset.mcp]:{prolong:i.checked,maj:nowIso(),par:who()}}}));
   m.querySelectorAll("[data-mcfadd]").forEach(b=>b.onclick=()=>{mcFac=b.dataset.mcfadd;render();setTimeout(()=>$("#mcfD")?.focus(),50)});
   m.querySelectorAll("[data-mcfno]").forEach(b=>b.onclick=()=>{mcFac=null;render()});
